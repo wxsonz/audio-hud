@@ -53,3 +53,8 @@ Commit when `check:folder` is green: one commit, message `ui/controls: <what>`, 
 
 ## Done when
 `npm run check:folder ui/controls` passes, the goldens above pass, and your report (COMMON.md) lists each B with the test that proves it.
+
+## Carried over from card 08 (ui/view): key policy that lives here, not in view
+- `j` / `k` on the spectrogram: when its depth would become 1, it jumps to 2 (or 0), as the old handler did; `view.set_depth("spec", 1)` itself allows 1.
+- `n`: clamp focus to the number of shown modules, and post "heard" to the worker, as the old handler did; `view.set_focus` takes any index.
+Pin both with a test in `tests/ui/controls/`.
