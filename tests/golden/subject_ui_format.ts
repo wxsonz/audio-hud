@@ -1,6 +1,6 @@
-// The text helpers the ui_format golden reads. When ui/format is built, only
-// this file changes (import from ui/format/index.ts); the golden must not.
-import { load_hud_names } from "./hud_cut.ts";
+// The text helpers the ui_format golden reads, now from ui/format/index.ts.
+// The golden test itself is unchanged; only the names it asks for are mapped.
+import * as format from "../../ui/format/index.ts";
 
 export type t_ui_format =
 {
@@ -21,11 +21,19 @@ export type t_ui_format =
 
 export function subject_ui_format(): t_ui_format
 {
-	const names = [
-		"fmt", "sgn", "pad", "esc", "hz", "mmss", "short", "ck", "word",
-		"plrWord", "tempoWord", "brightWord", "textureWord", "widthWord",
-	];
-	const returns = names.filter((n) => n !== "word");
-
-	return load_hud_names(names, returns, {}) as unknown as t_ui_format;
+	return {
+		fmt: format.format_num,
+		sgn: format.format_signed,
+		pad: format.format_pad,
+		esc: format.format_escape,
+		hz: format.format_hz,
+		mmss: format.format_mmss,
+		short: format.format_key_short,
+		ck: format.format_key_chord,
+		plrWord: format.format_word_plr,
+		tempoWord: format.format_word_tempo,
+		brightWord: format.format_word_bright,
+		textureWord: format.format_word_texture,
+		widthWord: format.format_word_width,
+	};
 }
