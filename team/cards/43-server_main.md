@@ -49,3 +49,4 @@ All goldens above pass, `node server/main.ts` starts and `curl -s http://127.0.0
 - card 13 (server/assets): `/` serves `ui/page/index.html`; the old `/hud.js` `/dsp.js` `/worker.js` routes are gone (decision 003; the Spotify pane only uses /theme and /?embed=1).
 - card 19 (server/mpris): call `mpris.refresh` from events' `on_connect`; refresh-on-exit is already inside mpris (exec `on_exit`, B7). The 5 s poll now starts on the first client and stops when none are left.
 - card 22 (server/win): win readers share one line buffer across respawns; reset it from exec's `on_exit` (now exists) if cheap.
+- card 15 (server/kwin): start kwin only on the non-Windows branch, and its recheck on connect only when not Windows (old server.ts ~203, `if (!WIN)`), or Windows would start gdbus/busctl. SSE connect sends `kwin.vis_json()`; mount `kwin.route()` for POST /vis. Its gdbus line buffer could be reset from exec `on_exit` too.
