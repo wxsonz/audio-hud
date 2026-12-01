@@ -7,7 +7,7 @@ Windows replacements for the Linux sources: capture with hudcap, now-playing fro
 - `win.ts`; the last `now` and apps list read from `hudcap.exe` and `media.ps1`
 
 ## Publishes (others may use this, and only this)
-- `win_start(deps) -> t_win`: `deps = { exec, publish, hudcap_path, repo_dir }`; starts the two JSON-line readers
+- `win_start(deps) -> t_win`: `deps = { exec, publish, hudcap_path, repo_dir, now_ms? }`; starts the two JSON-line readers; `now_ms` (ms epoch, default `Date.now`) stamps `at`, tests pass a fixed one
 - `t_win.routes() -> t_route_entry[]`: `GET /pcm` (hudcap capture, `tap=apps` include/exclude by pid), `GET /win`, `POST /win?cmd=min|max|close|drag|clip`
 - `t_win.refresh()`: publish `now` from the last media line
 
