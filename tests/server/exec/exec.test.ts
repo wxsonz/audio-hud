@@ -1,34 +1,180 @@
 // Tests of server/exec, one per behaviour of its CONTRACT.md (PROOF-2).
-// Each starts as todo: write the body and the full title, then drop `todo`.
 import { test } from "node:test";
-import * as folder from "../../../server/exec/index.ts";
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { exec_create, exec_watch } from "../../../server/exec/index.ts";
 
-test("B1 When the program is missing, then run resolves", { todo: true }, () =>
+const SH = "/bin/sh";
+
+/* a fresh temp dir for one test; the test removes it */
+function temp_dir(): string
 {
-	void folder;
+	return mkdtempSync(join(tmpdir(), "exec-test-"));
+}
+
+/* poll until check() is true, or fail after timeout_ms */
+async function wait_for(check: () => boolean, timeout_ms = 5000): Promise<void>
+{
+	const deadline = Date.now() + timeout_ms;
+
+	while (!check())
+	{
+		if (Date.now() > deadline)
+			throw new Error("timeout waiting for the child");
+		await new Promise((resolve) => setTimeout(resolve, 20));
+	}
+}
+
+/* the numbers written one per line to a file (empty when none yet) */
+function read_numbers(file: string): number[]
+{
+	if (!existsSync(file))
+		return [];
+	return readFileSync(file, "utf8").split("\n").filter(Boolean).map(Number);
+}
+
+/* true when no process with this pid is left */
+function is_gone(pid: number): boolean
+{
+	try
+	{
+		process.kill(pid, 0);
+		return false;
+	}
+	catch
+	{
+		return true;
+	}
+}
+
+function ignore_text(): void
+{
+	return undefined;
+}
+
+test("B1 When the program is missing, then run resolves \"\" and nothing throws", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+{
+	const out = await exec_create().run("no-such-program-exec-test", []);
+
+	assert.equal(out, "");
 });
 
-test("B2 When the program prints, then run resolves its", { todo: true }, () =>
+test("B2 When the program prints, then run resolves its stdout as text", async () => // style-ok: test title is the behaviour name in CONTRACT.md
 {
-	void folder;
+	const out = await exec_create().run(SH, ["-c", "printf 'hello\\nworld'"]);
+
+	assert.equal(out, "hello\nworld");
 });
 
-test("B3 When the program runs longer than timeout_ms, t", { todo: true }, () =>
+test("B3 When the program runs past timeout_ms, then run resolves \"\" and kills it", async () => // style-ok: test title is the behaviour name in CONTRACT.md
 {
-	void folder;
+	const dir = temp_dir();
+	const pid_file = join(dir, "pid");
+
+	try
+	{
+		const script = `echo $$ > "${pid_file}"; exec sleep 30`;
+		const started = Date.now();
+		const out = await exec_create().run(SH, ["-c", script], 500);
+
+		assert.equal(out, "");
+		assert.ok(Date.now() - started < 5000,
+			"run did not wait for the child");
+		assert.ok(is_gone(read_numbers(pid_file)[0] ?? 0), "child still alive");
+	}
+	finally
+	{
+		rmSync(dir, { recursive: true, force: true });
+	}
 });
 
-test("B4 When a watched program exits, then it is starte", { todo: true }, () =>
+test("B4 When a watched program exits, then it starts again after restart_ms once per exit", async () => // style-ok: test title is the behaviour name in CONTRACT.md
 {
-	void folder;
+	const dir = temp_dir();
+	const log = join(dir, "starts");
+
+	try
+	{
+		const stop = exec_watch(exec_create(), {
+			cmd: SH,
+			args: ["-c", `date +%s%3N >> "${log}"`],
+			on_text: ignore_text,
+			restart_ms: 100,
+		});
+
+		await wait_for(() => read_numbers(log).length >= 4);
+		stop();
+		const at = read_numbers(log);
+
+		/* each start follows its exit by restart_ms: a double restart would
+		   show as two starts almost together */
+		for (let i = 1; i < at.length; i += 1)
+			assert.ok(at[i] - at[i - 1] >= 99,
+				`gap ${i} was ${at[i] - at[i - 1]} ms`);
+	}
+	finally
+	{
+		rmSync(dir, { recursive: true, force: true });
+	}
 });
 
-test("B5 When the stop function is called, then the chil", { todo: true }, () =>
+test("B5 When the stop function is called, then the child is killed and not restarted", async () => // style-ok: test title is the behaviour name in CONTRACT.md
 {
-	void folder;
+	const dir = temp_dir();
+	const log = join(dir, "pids");
+
+	try
+	{
+		const script = `echo $$ >> "${log}"; exec sleep 30`;
+		const stop = exec_watch(exec_create(), {
+			cmd: SH,
+			args: ["-c", script],
+			on_text: ignore_text,
+			restart_ms: 50,
+		});
+
+		await wait_for(() => read_numbers(log).length >= 1);
+		const pid = read_numbers(log)[0] ?? 0;
+
+		stop();
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		assert.equal(read_numbers(log).length, 1, "started again after stop");
+		assert.ok(is_gone(pid), "child still alive after stop");
+	}
+	finally
+	{
+		rmSync(dir, { recursive: true, force: true });
+	}
 });
 
-test("B6 When env is given, then the child sees only tha", { todo: true }, () =>
+test("B6 When env is given, then the child sees only that environment", async () => // style-ok: test title is the behaviour name in CONTRACT.md
 {
-	void folder;
+	process.env.EXEC_TEST_PARENT_ONLY = "parent";
+	try
+	{
+		const exec = exec_create({
+			PATH: "/usr/bin:/bin",
+			EXEC_TEST_MARK: "only",
+		});
+		const script = "echo \"[$EXEC_TEST_PARENT_ONLY][$EXEC_TEST_MARK]\"";
+
+		assert.equal(await exec.run(SH, ["-c", script]), "[][only]\n");
+
+		const child = exec.spawn(SH, ["-c", script]);
+		let text = "";
+
+		child.stdout?.on("data", (d: Buffer) =>
+		{
+			text += d.toString();
+		});
+		await once(child, "close");
+		assert.equal(text, "[][only]\n");
+	}
+	finally
+	{
+		delete process.env.EXEC_TEST_PARENT_ONLY;
+	}
 });
