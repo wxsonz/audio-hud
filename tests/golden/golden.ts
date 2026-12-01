@@ -1,5 +1,6 @@
-// Golden files: record what code produces today, compare byte for byte (PROOF-3).
-// Re-record only on purpose: GOLDEN_UPDATE=1 node --test tests/golden/ (then say why in the commit).
+// Golden files: record what code produces today, compare byte for byte
+// (PROOF-3). Re-record only on purpose, with GOLDEN_UPDATE=1 node --test
+// tests/golden/, and say why in the commit.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -14,6 +15,7 @@ export function golden_encode(value: unknown): string
 
 function golden_replacer(_key: string, v: unknown): unknown
 {
+	/* 1. numbers JSON cannot hold become strings */
 	if (typeof v === "number")
 	{
 		if (Number.isNaN(v))
@@ -26,6 +28,7 @@ function golden_replacer(_key: string, v: unknown): unknown
 			return "-0";
 		return v;
 	}
+	/* 2. typed arrays become lists */
 	if (ArrayBuffer.isView(v) && !(v instanceof DataView))
 		return Array.from(v as unknown as ArrayLike<number>);
 	return v;
@@ -47,6 +50,7 @@ export function golden_sha_text(text: string | Uint8Array): string
 /* Compare `value` with tests/golden/data/<name>.json, byte for byte. */
 export function golden_check(name: string, value: unknown): void
 {
+	/* 1. record, when asked to */
 	const path = `${data_dir}/${name}.json`;
 	const text = golden_encode(value);
 
@@ -61,7 +65,7 @@ export function golden_check(name: string, value: unknown): void
 
 	if (want === text)
 		return;
-	/* find the first differing line so the failure says where */
+	/* 2. compare; on a difference say where it starts */
 	const a = want.split("\n");
 	const b = text.split("\n");
 	let line = 0;

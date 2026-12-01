@@ -35,7 +35,9 @@ const sink_inputs = [
 		index: 9, sink: 2, corked: true,
 		sample_specification: "float32le 2ch 48000Hz",
 		volume: volume(100, "0.00 dB"),
-		properties: { "application.name": "audio-hud", "node.name": "audio-hud-track" },
+		properties: {
+			"application.name": "audio-hud", "node.name": "audio-hud-track",
+		},
 	},
 ];
 
@@ -47,12 +49,15 @@ const metadata = [
 	"",
 ].join("\n");
 
-const pw_top_header = "S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR  FORMAT  NAME";
+const pw_top_header =
+	"S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR  FORMAT  NAME";
+const pw_top_row = "45    256  48000  11.0us   9.0us  0.02  0.01";
+const pw_top_tail = "S32LE 2 48000 alsa_output.test";
 const pw_top = [
 	pw_top_header,
-	"R   45    256  48000  11.0us   9.0us  0.02  0.01    3  S32LE 2 48000 alsa_output.test",
+	`R   ${pw_top_row}    3  ${pw_top_tail}`,
 	pw_top_header,
-	"R   45    256  48000  12.0us  10.0us  0.02  0.01    5  S32LE 2 48000 alsa_output.test",
+	`R   ${pw_top_row}    5  ${pw_top_tail}`,
 	"",
 ].join("\n");
 
@@ -70,7 +75,10 @@ function port(id: number, node: number, dir: string, ch: string): unknown
 {
 	return {
 		id, type: "PipeWire:Interface:Port",
-		info: { direction: dir, props: { "node.id": node, "audio.channel": ch } },
+		info: {
+			direction: dir,
+			props: { "node.id": node, "audio.channel": ch },
+		},
 	};
 }
 
@@ -100,6 +108,7 @@ const pw_dump = [
 
 export function mpris(status: string, position_us: number): unknown
 {
+	/* 1. the GetAll answer of a playing Spotify */
 	return {
 		type: "a{sv}",
 		data: [{
@@ -111,7 +120,9 @@ export function mpris(status: string, position_us: number): unknown
 				"xesam:title": { type: "s", data: "Test Song" },
 				"xesam:artist": { type: "as", data: ["Artist A", "Artist B"] },
 				"xesam:album": { type: "s", data: "Album" },
-				"mpris:artUrl": { type: "s", data: "https://example.test/a.jpg" },
+				"mpris:artUrl": {
+					type: "s", data: "https://example.test/a.jpg",
+				},
 			} },
 		}],
 	};
@@ -138,8 +149,12 @@ export function write_easy_effects(root: string): void
 	mkdirSync(`${root}/ee_presets`, { recursive: true });
 	writeFileSync(`${root}/ee_db/easyeffectsrc`,
 		"[Presets]\nlastLoadedOutputPreset=Test Preset\n");
-	writeFileSync(`${root}/ee_db/equalizerrc`,
-		"[soe][Equalizer#0]\nbypass=true\n\n[soe][Equalizer#1]\nbypass=false\n");
+	const plugins = "[soe][Equalizer#0]\nbypass=true\n\n"
+		+ "[soe][Equalizer#1]\nbypass=false\n";
+
+	writeFileSync(`${root}/ee_db/equalizerrc`, plugins);
+	const order = ["equalizer#0", "compressor#0"];
+
 	writeFileSync(`${root}/ee_presets/Test Preset.json`,
-		JSON.stringify({ output: { plugins_order: ["equalizer#0", "compressor#0"] } }));
+		JSON.stringify({ output: { plugins_order: order } }));
 }

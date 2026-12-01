@@ -22,5 +22,7 @@ export function subject_ui_layout(): t_ui_layout
 	const DEF = Object.fromEntries(MODULE_IDS.map((id) => [id, { id }]));
 	const names = ["mkSlots", "DEFAULT_LAYOUTS", "sanitize"];
 
-	return load_hud_names(names, names, { clamp, DEF }) as unknown as t_ui_layout;
+	const given = { clamp, DEF };
+
+	return load_hud_names(names, names, given) as unknown as t_ui_layout;
 }

@@ -61,7 +61,10 @@ export function subject_engine_tempo_view(e: t_engine): TempoView
 /* what worker.ts posts as "radar": copies of the three arrays */
 export function subject_engine_radar(e: t_engine): t_radar
 {
-	return { x: e.radarX.slice(), y: e.radarY.slice(), lev: e.radarLev.slice() };
+	const x = e.radarX.slice();
+	const y = e.radarY.slice();
+
+	return { x, y, lev: e.radarLev.slice() };
 }
 
 /* what worker.ts posts as "lt": long-term spectrum in dB per row */

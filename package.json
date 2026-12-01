@@ -1,0 +1,28 @@
+{
+	"name": "audio-hud",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": ">=26"
+	},
+	"scripts": {
+		"start": "node --no-warnings server/main.ts",
+		"typecheck": "node tools/check/typecheck.ts",
+		"arch": "node tools/check/arch.ts",
+		"build": "node tools/check/browser_graph.ts",
+		"test": "node --test \"tests/**/*.test.ts\" \"test/*.test.ts\"",
+		"golden": "node --test tests/golden/",
+		"golden:engine": "node --test tests/golden/engine.test.ts",
+		"golden:server": "node --test tests/golden/server.test.ts",
+		"size": "node tools/check/sizes.ts",
+		"style": "node tools/check/style.ts",
+		"transitional": "node tools/check/transitional.ts",
+		"check": "npm run typecheck && npm run arch && npm run build && npm test && npm run size && npm run style",
+		"check:folder": "node tools/check/folder.ts",
+		"check:final": "node tools/check/transitional.ts --final && npm run check"
+	},
+	"devDependencies": {
+		"@types/node": "26.6.6",
+		"typescript": "7.0.2"
+	}
+}

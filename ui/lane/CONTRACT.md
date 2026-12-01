@@ -1,0 +1,33 @@
+# CONTRACT: ui/lane/
+
+## Job
+Draw the track lane (the whole song by position, with the last play as a ghost) and write the lane's text.
+
+## Owns
+- `lane.ts` (canvas, samples, ghost), `lane_text.ts` (title, numbers, right text); the per-track lane arrays
+
+## Publishes (others may use this, and only this)
+- `lane_create(deps) -> t_lane_ui`: `t_lane_ui` = `t_drawer` (id `lane`, speed `slow`) plus the requests below
+- `t_lane_ui.add_points(points: t_lane[])`: write them at the playing position (old `onLanes` lane half)
+- `t_lane_ui.start_track(length_s)`: allocate `ceil(length / 0.5)` empty bins (600 s when unknown); drop the ghost
+- `t_lane_ui.set_ghost(lane_json | null)`, `t_lane_ui.to_json() -> t_lane_json` (0.5 s bins, rounded to 0.1, NaN to null)
+- `lane_text(input) -> { title, artist, nums_html, right_html }`: pure; what the lane shows from stats, player, chain and view
+
+## Uses
+- `shared/ui_context.ts`: views
+- `ui/format`: `format_*`
+- `shared/`: types
+
+## Behaviours (one test each, tests/ui/lane/)
+- **B1** When points arrive while playing, then each lands in the 0.5 s bin of `position - (n - 1 - i) * 0.1`; points under -70 LUFS and bins outside the track are skipped.
+- **B2** When the ghost has a value where the track has none, then it is drawn at alpha 0.22; played bins at 0.8, unplayed at 0.45; the playhead is a 2 px accent line.
+- **B3** Height is `clamp((m + 40) / 35, 0.05, 1)` of the lane; colour is the lo/mid/hi mix of `theme.rgb` weighted by `10^((band - top) / 12)` with mids +4 dB and highs +12 dB.
+- **B4** `lane_text` gives the title and ` — artist`, `I TP LRA PLR`, BPM (with `→ double` when it feels 2x) and key when heard, `clips n` in red when any, and on the right `mm:ss/mm:ss`, the tap word (`pre-EE`, `post-EE`, `only a+b`, `all − a, b`), the compensation, PAUSED, `+other apps`, and in nerd mode with CHAIN hidden `EE <state> q<quantum> xruns`.
+- **B5** `readout(x, y)`: `mm:ss · M … LUFS · low/mid/high … dB` (`(last play)` for the ghost), `not heard yet`, or the empty-lane text.
+- **B6** `to_json` equals the old `laneJson` for the same bins.
+
+## Rules here
+- Reads the player and stats through views; writes only its own arrays (FLOW-1).
+
+## Done when
+- `npm run check:folder ui/lane` passes.

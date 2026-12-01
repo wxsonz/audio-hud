@@ -15,7 +15,8 @@ export type t_ui_faces =
 	Fl: (h: string, p?: number) => t_cell;
 	vlen: (html: string) => number;
 	colsW: (lens: number[], c: number) => number;
-	packFill: (lens: number[], w: number, h: number) => { cols: number; px: number };
+	packFill: (
+		lens: number[], w: number, h: number) => { cols: number; px: number };
 	packRows: (lens: number[], w: number, px: number) =>
 		{ cols: number; rows: number } | null;
 	plan: (id: string, mode: string, prios: number[], lens: number[],
@@ -29,7 +30,9 @@ export function subject_ui_faces(): t_ui_faces
 		"C", "Fl", "vlen", "FLOOR", "MIN_PIC", "ROUND", "colsW", "packFill",
 		"packRows", "plan",
 	];
-	const returns = ["C", "Fl", "vlen", "colsW", "packFill", "packRows", "plan"];
+	const returns = [
+		"C", "Fl", "vlen", "colsW", "packFill", "packRows", "plan",
+	];
 
 	return load_hud_names(names, returns, { clamp }) as unknown as t_ui_faces;
 }

@@ -11,12 +11,14 @@ export function sine(
 	freq: number, dbfs: number, seconds: number,
 	opts: { phase?: number; right?: number } = {}): Float32Array
 {
+	/* 1. the buffer and the channel gains */
 	const n = Math.round(seconds * RATE);
 	const out = new Float32Array(n * 2);
 	const a = amp(dbfs);
 	const phase = opts.phase ?? 0;
 	const right = opts.right ?? 1;
 
+	/* 2. one sample per frame, right scaled */
 	for (let i = 0; i < n; i++)
 	{
 		const v = a * Math.sin((2 * Math.PI * freq * i) / RATE + phase);
@@ -77,6 +79,7 @@ export function rng(seed = 1): () => number
 export function pink(
 	seconds: number, rms: number, seed = 7, decorrelate = false): Float32Array
 {
+	/* 1. filtered white noise per channel */
 	const n = Math.round(seconds * RATE);
 	const out = new Float32Array(n * 2);
 
@@ -99,6 +102,7 @@ export function pink(
 			b6 = w * 0.115926;
 		}
 	}
+	/* 2. scale to the wanted rms */
 	let sum = 0;
 
 	for (let i = 0; i < out.length; i++)
@@ -116,11 +120,13 @@ export type t_drum = [number, "kick" | "808" | "snare" | "hat"];
 export function drums(
 	bpm: number, seconds: number, pattern: t_drum[], bar = 4): Float32Array
 {
+	/* 1. the buffer, the beat length and the noise source */
 	const n = Math.round(seconds * RATE);
 	const out = new Float32Array(n * 2);
 	const beat = (60 / bpm) * RATE;
 	const next = rng(11);
 
+	/* 2. every pattern event of every bar, mono into both channels */
 	for (let b0 = 0; b0 * beat < n; b0 += bar)
 	{
 		for (const [pos, kind] of pattern)
@@ -140,8 +146,12 @@ export function drums(
 				let v = 0;
 
 				if (kind === "kick")
-					v = 0.6 * Math.sin(2 * Math.PI * (50 + 120 * Math.exp(-t * 40)) * t)
-						* Math.exp(-t * 18);
+				{
+					const sweep = 50 + 120 * Math.exp(-t * 40);
+
+					v = 0.6 * Math.sin(2 * Math.PI * sweep * t);
+					v *= Math.exp(-t * 18);
+				}
 				else if (kind === "808")
 					v = 0.5 * Math.sin(2 * Math.PI * 49 * t)
 						* Math.min(1, t / 0.015) * Math.exp(-t * 4);
@@ -161,6 +171,7 @@ export function drums(
 export function tones(
 	freqs: number[], seconds: number, level = 0.08): Float32Array
 {
+	/* 1. four harmonics per tone, each at 1/h of the level */
 	const n = Math.round(seconds * RATE);
 	const out = new Float32Array(n * 2);
 
@@ -187,6 +198,7 @@ export function filtered_copy(
 	pcm: Float32Array, delay_frames: number, gain: number, pole: number):
 	Float32Array
 {
+	/* 1. delay, scale and low-pass each channel */
 	const out = new Float32Array(pcm.length);
 	let l = 0;
 	let r = 0;

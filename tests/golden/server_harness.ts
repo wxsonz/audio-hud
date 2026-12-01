@@ -38,13 +38,16 @@ async function free_port(): Promise<number>
 {
 	return new Promise((resolve, reject) =>
 	{
+		/* 1. listen on port 0, read the port, close */
 		const s = createServer();
 
 		s.listen(0, "127.0.0.1", () =>
 		{
 			const addr = s.address();
 
-			s.close(() => resolve(typeof addr === "object" && addr ? addr.port : 0));
+			const port = typeof addr === "object" && addr ? addr.port : 0;
+
+			s.close(() => resolve(port));
 		});
 		s.on("error", reject);
 	});
@@ -60,10 +63,12 @@ export type t_shims = { root: string; fake_dir: string; bin: string };
 /*
  * Shell shims for every program the server starts, on a PATH of their own:
  * each logs its call to <fake_dir>/calls.log and answers from scenario.json.
- * A folder test can use the same shims with exec_create({ PATH: bin, FAKE_DIR }).
+ * A folder test can use the same shims with
+ * exec_create({ PATH: bin, FAKE_DIR: fake_dir }).
  */
 export function make_shims(root: string, scenario: t_scenario): t_shims
 {
+	/* 1. one shim per program, then the scenario */
 	const fake_dir = `${root}/fake`;
 	const bin = `${root}/bin`;
 
@@ -72,7 +77,8 @@ export function make_shims(root: string, scenario: t_scenario): t_shims
 	for (const name of COMMANDS)
 	{
 		writeFileSync(`${bin}/${name}`,
-			`#!/bin/sh\nexec "${process.execPath}" --no-warnings "${FAKE}" ${name} "$@"\n`);
+			`#!/bin/sh\nexec "${process.execPath}" --no-warnings `
+			+ `"${FAKE}" ${name} "$@"\n`);
 		chmodSync(`${bin}/${name}`, 0o755);
 	}
 	writeFileSync(`${fake_dir}/scenario.json`, JSON.stringify(scenario));
@@ -82,12 +88,14 @@ export function make_shims(root: string, scenario: t_scenario): t_shims
 export async function start_rig(
 	scenario: t_scenario, before_start?: (root: string) => void): Promise<t_rig>
 {
+	/* 1. a temp root with the shims and a HOME */
 	const root = mkdtempSync(`${tmpdir()}/audio-hud-golden-`);
 	const { fake_dir, bin } = make_shims(root, scenario);
 
 	for (const d of [`${root}/home`, `${root}/ee_db`, `${root}/ee_presets`])
 		mkdirSync(d, { recursive: true });
 	before_start?.(root);
+	/* 2. the server, with only the fakes on PATH */
 	const port = await free_port();
 	const proc = spawn(process.execPath, ["--no-warnings", SERVER_ENTRY], {
 		env: {
@@ -106,9 +114,11 @@ export async function start_rig(
 	});
 	const rig: t_rig = { port, root, fake_dir, proc };
 
+	/* 3. wait until it says it listens */
 	await new Promise<void>((resolve, reject) =>
 	{
-		const timer = setTimeout(() => reject(new Error("server did not start")), 8000);
+		const fail = (): void => reject(new Error("server did not start"));
+		const timer = setTimeout(fail, 8000);
 
 		proc.stdout?.on("data", (d: Buffer) =>
 		{
@@ -139,6 +149,7 @@ export function stop_rig(rig: t_rig): void
 export function calls(rig: t_rig, cmd?: string):
 	{ cmd: string; args: string[] }[]
 {
+	/* 1. the log, empty when nothing was called yet */
 	let text = "";
 
 	try
@@ -154,12 +165,19 @@ export function calls(rig: t_rig, cmd?: string):
 	return cmd ? all.filter((c) => c.cmd === cmd) : all;
 }
 
+export type t_send_opts =
+{
+	host?: string;
+	headers?: Record<string, string>;
+	body?: string;
+};
+
 /* an HTTP request with a chosen Host header (fetch() does not allow it) */
 export async function send(
 	rig: t_rig, method: string, path: string,
-	opts: { host?: string; headers?: Record<string, string>; body?: string } = {}):
-	Promise<t_reply>
+	opts: t_send_opts = {}): Promise<t_reply>
 {
+	/* 1. one request, the whole reply */
 	return new Promise((resolve, reject) =>
 	{
 		const req = request({
@@ -167,7 +185,9 @@ export async function send(
 			port: rig.port,
 			method,
 			path,
-			headers: { host: opts.host ?? `127.0.0.1:${rig.port}`, ...opts.headers },
+			headers: {
+				host: opts.host ?? `127.0.0.1:${rig.port}`, ...opts.headers,
+			},
 		}, (res) =>
 		{
 			const chunks: Buffer[] = [];
@@ -179,7 +199,9 @@ export async function send(
 
 				for (const [k, v] of Object.entries(res.headers))
 					headers[k] = String(v);
-				resolve({ status: res.statusCode ?? 0, headers, body: Buffer.concat(chunks) });
+				const status = res.statusCode ?? 0;
+
+				resolve({ status, headers, body: Buffer.concat(chunks) });
 			});
 		});
 
@@ -198,6 +220,7 @@ export type t_stream =
 
 export function open_events(rig: t_rig): t_stream
 {
+	/* 1. the stream: complete events are cut at blank lines */
 	const events: t_sse[] = [];
 	const waiters: (() => void)[] = [];
 	let buf = "";
@@ -228,6 +251,7 @@ export function open_events(rig: t_rig): t_stream
 	});
 
 	req.end();
+	/* 2. wait for the n-th event of a name, or time out */
 	const wait_for = async (count: number, event?: string): Promise<void> =>
 	{
 		const deadline = Date.now() + 6000;
@@ -237,7 +261,7 @@ export function open_events(rig: t_rig): t_stream
 		while (have() < count)
 		{
 			if (Date.now() > deadline)
-				throw new Error(`timeout waiting for ${count} ${event ?? "events"}`);
+				throw new Error(`timeout: ${count} ${event ?? "events"}`);
 			await new Promise<void>((resolve) =>
 			{
 				waiters.push(resolve);

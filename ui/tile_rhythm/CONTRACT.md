@@ -1,0 +1,34 @@
+# CONTRACT: ui/tile_rhythm/
+
+## Job
+Show rhythm: the onset function with the beat grid and tempo votes, the beat pulse, and the rhythm necklace.
+
+## Owns
+- `tile_rhythm.ts` (rhythm), `tile_neck.ts` (necklace)
+
+## Publishes (others may use this, and only this)
+- `tile_rhythm_create(deps_for) -> t_tile[]`: one `t_tile` per id (`rhythm`, `neck`); `deps_for(id)` gives that tile's `t_tile_deps` (canvas, context and the read-only views)
+- each `t_tile` has `draw(now_ms, dt_s)`, `view(stats)` (header word, numbers line, warn/alert level), `cells(stats)` (the numeric face, priority 0-3) and `readout(x, y)` (hover text)
+
+## Uses
+- `shared/ui_context.ts`: `t_tile_deps` and the views
+- `shared/`: `t_tile t_tile_view t_cell` and constants
+- `ui/format`: the `format_*` functions
+- `ui/faces`: `face_cell`, `face_flag` (the cell builders)
+
+## Behaviours (one test each, tests/ui/tile_rhythm/)
+- **B1** The onset function draws the last 4 s, newest at the right, scaled to its maximum, columns under 0.02 skipped; the beat grid draws a line per predicted beat from `beat_wall_ms` and the period; the tempo votes draw as bars with the locked tempo in accent and a challenger in warn.
+- **B2** The pulse is `exp(-phase * 6)` of the beat phase, from `beat_wall_ms` and `now_ms`; it flashes the circle and shows the BPM.
+- **B3** The necklace draws three rings (low, mid, high at radii 0.42, 0.68, 0.94) with the active steps lit and a playhead from `bar_wall_ms` and `bar_ms`; names come from `stats.neck`.
+- **B4** `view` for rhythm: the tempo word and `<bpm> BPM locked | holding n? | listening… raw x`; for neck: the groove name and `low <name> mid <name> high <name>` or `needs a tempo lock`.
+- **B5** `readout` for rhythm distinguishes the votes strip (`n BPM · vote v · prior p`), the onset plot and the pulse; for neck the step number, its beat label (`1e&a`) and per-layer percentages.
+- **B6** When `stats()` is null, then `draw` shows the empty frame (grid, axes, ticks) and `view` / `cells` are not called.
+- **B7** `cells(s)` returns the same cells, in the same order and priorities, as the old `face*` function (compare the `h` strings and `p` values on a stats object taken from `tests/golden/data/engine_*.json`).
+- **B8** `readout` returns the same text as the old branch of `readout()` for the same state.
+
+## Rules here
+- Read state only through the views in `deps` (FLOW-1); write only this tile's canvas.
+- A tile is a list of numbered steps per function (CODE-3); a function over 60 lines is reviewed, not necessarily split (CODE-2).
+
+## Done when
+- `npm run check:folder ui/tile_rhythm` passes.

@@ -1,0 +1,30 @@
+# CONTRACT: ui/view/
+
+## Job
+Hold the user's view choices (nerd level, depth per module, focus, pause, spectrogram tilt and gain, beat offset, help) and remember them.
+
+## Owns
+- `view.ts`; the localStorage keys `nerd`, `tilt`, `gain`, `offset`
+
+## Publishes (others may use this, and only this)
+- `view_create(store) -> t_view`: `t_view` = `t_view_view` plus the requests below
+- requests: `set_nerd_level(n)`, `next_nerd_level()`, `set_depth(id, d)`, `reset_depths()`, `set_paused(b)`, `toggle_tilt()`, `add_spec_gain_db(d)`, `shift_offset_ms(d)`, `set_fps(n)`, `focus()` / `set_focus(i)`, `help_on()` / `toggle_help()` / `close_help()`
+- `view_max_depth(id) -> number`: 0 for `radar track chain`, else 2
+
+## Uses
+- `lib/`: `lib_store_create lib_clamp`
+- `shared/ui_context.ts`: `t_view_view`
+
+## Behaviours (one test each, tests/ui/view/)
+- **B1** When the store holds `nerd=2`, then `nerd_level()` is 2; garbage or missing is 0; the value is clamped to 0..2.
+- **B2** When `next_nerd_level()` is called, then the level goes 0 to 1 to 2 to 0 and is saved.
+- **B3** When `set_depth(id, d)` is called, then `depth(id)` is `d` limited to `view_max_depth(id)`; `reset_depths()` sets all to 0.
+- **B4** When `toggle_tilt()` is called, then `tilt()` flips and is saved as `1`/`0`; the default is true (`tilt` is true unless the store says `0`).
+- **B5** When `add_spec_gain_db(6)` is called, then `spec_gain_db()` goes up by 6 and is saved; likewise `shift_offset_ms`.
+- **B6** `paused`, `focus`, `help_on`, `fps` start as false, -1, false, 0 and are not saved.
+
+## Rules here
+- FLOW-1: nobody else writes these. Callers ask (`controls`), this folder applies.
+
+## Done when
+- `npm run check:folder ui/view` passes.

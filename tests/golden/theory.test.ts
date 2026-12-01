@@ -33,7 +33,9 @@ test("pinned chord detection on seeded chroma vectors", () =>
 		const key: [number, boolean] | undefined = i % 3 === 0
 			? [Math.floor(next() * 12), next() > 0.5] : undefined;
 
-		out.push({ chroma, key: key ?? null, hit: theory.bestChord(chroma, key) });
+		const hit = theory.bestChord(chroma, key);
+
+		out.push({ chroma, key: key ?? null, hit });
 	}
 	/* clean triads and sevenths on every root */
 	for (let root = 0; root < 12; root++)
@@ -61,7 +63,9 @@ test("pinned roman numerals for every key, chord root and quality", () =>
 				{
 					const r = theory.romanOf(key, minor, root, q);
 
-					out.push(`${key} ${minor} ${root} ${q} ${r.roman} ${r.func} ${r.kind}`);
+					const head = `${key} ${minor} ${root} ${q}`;
+
+					out.push(`${head} ${r.roman} ${r.func} ${r.kind}`);
 				}
 			}
 		}
@@ -120,7 +124,9 @@ test("pinned mode detection for every tonic", () =>
 
 				for (const d of scale)
 					prof[(tonic + d) % 12] = 0.1 + 0.01 * d;
-				out.push({ name, minor, tonic, mode: theory.modeOf(prof, tonic, minor) });
+				const mode = theory.modeOf(prof, tonic, minor);
+
+				out.push({ name, minor, tonic, mode });
 			}
 		}
 	}

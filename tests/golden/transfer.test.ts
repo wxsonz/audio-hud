@@ -26,5 +26,7 @@ test("pinned transfer curve: 10 ms delay, -3 dB, one-pole low-pass", () =>
 			updates.push(subject.subject_transfer_update(x));
 		}
 	}
-	golden_check("transfer_curve", { updates, last: subject.subject_transfer_update(x) });
+	const last = subject.subject_transfer_update(x);
+
+	golden_check("transfer_curve", { updates, last });
 });

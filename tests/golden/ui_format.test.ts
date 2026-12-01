@@ -1,4 +1,5 @@
-// PROOF-3: the pure helpers of the old hud.ts that ui/format takes over, as they answer today.
+// PROOF-3: the pure helpers of the old hud.ts that ui/format takes over,
+// as they answer today.
 import { test } from "node:test";
 import { golden_check } from "./golden.ts";
 import { subject_ui_format } from "./subject_ui_format.ts";
@@ -23,7 +24,8 @@ test("pinned number formatting: fmt, sgn, hz, mmss, pad", () =>
 		hz: numbers.map((v) => ui.hz(v)),
 		mmss: numbers.map((v) => ui.mmss(v)),
 		pad: ["", "a", "abc", "abcdef"].map((s) => ui.pad(s, 4)),
-		esc: ["", "a&b", "<i>\"x\"</i>", "plain", "&amp;"].map((s) => ui.esc(s)),
+		esc: ["", "a&b", "<i>\"x\"</i>", "plain", "&amp;"]
+			.map((s) => ui.esc(s)),
 		short: ["C major", "F# minor", "none"].map((k) => ui.short(k)),
 		ck: ["C major", "F# minor", "none"].map((k) => ui.ck(k)),
 	});

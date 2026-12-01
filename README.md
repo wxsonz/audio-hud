@@ -6,7 +6,11 @@ and the rule behind it (hover over it), and `n` switches every tile to its numbe
 
 <!-- screenshot: docs/screenshot.png -->
 
-No dependencies to install: plain TypeScript (type-stripped by Node), DOM, canvas and `node:` built-ins only.
+No runtime dependencies: plain TypeScript (type-stripped by Node), DOM, canvas and `node:` built-ins only. To work on it: `npm install` (TypeScript and the Node types, dev only), then `npm run check`.
+
+Run: `./audio-hud` (Linux) or `.\audio-hud.ps1` (Windows)
+Check everything: `npm run check`
+Layout: see [AGENTS.md](AGENTS.md): `server/`, `ui/`, `dsp/`, `shared/`, `lib/`, one job per folder, each with a `CONTRACT.md`. The code is being moved there from the four flat files (`server.ts dsp.ts hud.ts worker.ts`); the cards are in `team/`.
 
 ## Requirements
 - **Linux:** PipeWire (`pw-record`, `pw-metadata`, `pactl`), Node 24 or newer, Chromium (the window is a
@@ -32,7 +36,9 @@ Close the window (or Ctrl+C) to stop. Press `?` in the window for every key. `PO
 
 ## Tests
 ```
-node --test test/    # EBU Tech 3341/3342, true peak, calibration, tempo, key, theory, transfer curve
+npm test             # every folder's tests
+npm run golden       # what the old code produced, pinned byte for byte (tests/golden)
+node --test test/    # the old tests: EBU Tech 3341/3342, true peak, tempo, key, theory, transfer curve
 ```
 
 ## Using it

@@ -10,5 +10,7 @@ export type t_ui_theme =
 
 export function subject_ui_theme(): t_ui_theme
 {
-	return load_hud_names(["hex", "rgba"], ["hex", "rgba"], {}) as unknown as t_ui_theme;
+	const names = ["hex", "rgba"];
+
+	return load_hud_names(names, names, {}) as unknown as t_ui_theme;
 }

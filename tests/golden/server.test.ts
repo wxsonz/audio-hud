@@ -22,6 +22,7 @@ const SPOTIFY_ORIGIN = "https://xpui.app.spotify.com";
 
 function shape(r: t_reply, full_body = true): Record<string, unknown>
 {
+	/* 1. only the headers that matter */
 	const headers: Record<string, string> = {};
 
 	for (const k of KEEP)
@@ -29,6 +30,7 @@ function shape(r: t_reply, full_body = true): Record<string, unknown>
 		if (r.headers[k] !== undefined)
 			headers[k] = r.headers[k];
 	}
+	/* 2. the body as text, or as a hash for big bodies */
 	const text = r.body.toString("utf8");
 
 	return {
@@ -56,11 +58,12 @@ describe("server with fake system programs", () =>
 	});
 	after(() => stop_rig(rig));
 
-	test("pinned host check: only 127.0.0.1:PORT and localhost:PORT", async () =>
+	test("pinned host check: only the two local hosts", async () =>
 	{
 		const hosts = [
 			`127.0.0.1:${rig.port}`, `localhost:${rig.port}`, "127.0.0.1:1",
-			"evil.example", `evil.example:${rig.port}`, `127.0.0.1.evil:${rig.port}`,
+			"evil.example", `evil.example:${rig.port}`,
+			`127.0.0.1.evil:${rig.port}`,
 		];
 		const out: Record<string, unknown> = {};
 
@@ -81,12 +84,20 @@ describe("server with fake system programs", () =>
 			page_is_index_html: page.body.equals(readFileSync(PAGE_FILE)),
 		};
 
-		/* the old module routes: only status and type are pinned, the body is code */
-		for (const p of ["/hud.js", "/dsp.js", "/worker.js", "/other.js", "/nope"])
+		/* the old module routes: status and type pinned, the body is code */
+		const paths = [
+			"/hud.js", "/dsp.js", "/worker.js", "/other.js", "/nope",
+		];
+
+		for (const p of paths)
 		{
 			const r = await send(rig, "GET", p);
 
-			out[p] = { ...shape(r, false), body_sha256: undefined, body_bytes: undefined };
+			out[p] = {
+				...shape(r, false),
+				body_sha256: undefined,
+				body_bytes: undefined,
+			};
 		}
 		out["POST /"] = shape(await send(rig, "POST", "/"), false);
 		out["/win"] = shape(await send(rig, "GET", "/win"));
@@ -96,13 +107,19 @@ describe("server with fake system programs", () =>
 	test("pinned /theme: huewire, fallback scheme, none, CORS", async () =>
 	{
 		const cache = `${rig.root}/cache`;
-		const huewire = { schemes: { single: { bg: "#101010", fg: "#eeeeee" } } };
-		const gcs = { schemes: { dark: { bg: "#202020" }, light: { bg: "#fafafa" } } };
+		const huewire = {
+			schemes: { single: { bg: "#101010", fg: "#eeeeee" } },
+		};
+		const gcs = {
+			schemes: { dark: { bg: "#202020" }, light: { bg: "#fafafa" } },
+		};
 		const out: Record<string, unknown> = {};
 
 		out.none = shape(await send(rig, "GET", "/theme"));
 		mkdirSync(`${cache}/ghostty_colour_sync`, { recursive: true });
-		writeFileSync(`${cache}/ghostty_colour_sync/scheme.json`, JSON.stringify(gcs));
+		const gcs_file = `${cache}/ghostty_colour_sync/scheme.json`;
+
+		writeFileSync(gcs_file, JSON.stringify(gcs));
 		out.gcs_only = shape(await send(rig, "GET", "/theme"));
 		mkdirSync(`${cache}/huewire`, { recursive: true });
 		writeFileSync(`${cache}/huewire/scheme.json`, JSON.stringify(huewire));
@@ -125,7 +142,8 @@ describe("server with fake system programs", () =>
 		const file = `${rig.root}/config/audio-hud/layout.json`;
 
 		out.get_empty = shape(await send(rig, "GET", "/layout"));
-		out.put_not_json = shape(await send(rig, "PUT", "/layout", { body: "nope" }));
+		out.put_not_json = shape(
+			await send(rig, "PUT", "/layout", { body: "nope" }));
 		out.put_no_layouts = shape(await send(rig, "PUT", "/layout",
 			{ body: JSON.stringify({ cur: 0 }) }));
 		out.put_layouts_not_array = shape(await send(rig, "PUT", "/layout",
@@ -140,7 +158,8 @@ describe("server with fake system programs", () =>
 	test("pinned play log: /log, /track, /library JSON shapes", async () =>
 	{
 		const bal = (k: number): Record<string, number> =>
-			Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`bal${i}`, k + i]));
+			Object.fromEntries(
+				Array.from({ length: 8 }, (_, i) => [`bal${i}`, k + i]));
 		const play = (trackid: string, at: number, I: number): string =>
 			JSON.stringify({
 				summary: {
@@ -160,7 +179,8 @@ describe("server with fake system programs", () =>
 		out.empty_library = shape(await send(rig, "GET", "/library"));
 		out.bad_not_json = shape(await post("nope"));
 		out.bad_no_summary = shape(await post("{}"));
-		out.bad_no_trackid = shape(await post(JSON.stringify({ summary: { title: "x" } })));
+		out.bad_no_trackid = shape(
+			await post(JSON.stringify({ summary: { title: "x" } })));
 		out.ok_a1 = shape(await post(play("a", 1000, -14)));
 		out.ok_b = shape(await post(play("b", 2000, -9)));
 		out.ok_a2 = shape(await post(play("a", 3000, -16)));
@@ -201,11 +221,14 @@ describe("server with fake system programs", () =>
 		const s = open_events(rig);
 
 		await s.wait_for(1, "now");
-		write_scenario(rig, { ...base_scenario(), mpris: mpris("Paused", 90000000) });
+		const paused = { ...base_scenario(), mpris: mpris("Paused", 90000000) };
+
+		write_scenario(rig, paused);
 		writeFileSync(`${rig.fake_dir}/poke_mpris`, "");
 		await s.wait_for(2, "now");
 		s.close();
-		const nows = s.events.filter((e) => e.event === "now").map((e) => steady(e.data));
+		const nows = s.events.filter((e) => e.event === "now")
+			.map((e) => steady(e.data));
 
 		write_scenario(rig, base_scenario());
 		golden_check("server_events_now_change", nows);
@@ -243,10 +266,12 @@ describe("server: the apps source links only the chosen apps", () =>
 	});
 	after(() => stop_rig(rig));
 
-	test("pinned /pcm?tap=apps: capture node, headers and pw-link calls", async () =>
+	test("pinned /pcm?tap=apps: node, headers and pw-link calls", async () =>
 	{
 		const out: Record<string, unknown> = {};
-		const variants = ["only=spotify", "except=spotify", "only=spotify,discord"];
+		const variants = [
+			"only=spotify", "except=spotify", "only=spotify,discord",
+		];
 
 		for (const v of variants)
 		{
@@ -255,7 +280,8 @@ describe("server: the apps source links only the chosen apps", () =>
 
 			await sleep_ms(900);
 			const r = await req;
-			const links = calls(rig, "pw-link").slice(before_links).map((c) => c.args);
+			const made = calls(rig, "pw-link").slice(before_links);
+			const links = made.map((c) => c.args);
 
 			out[v] = {
 				reply: { ...shape(r, false), body_hex: r.body.toString("hex") },
@@ -298,7 +324,8 @@ describe("server on KWin: off screen and Simple Grid", () =>
 		out.grid_up = shape(await send(rig, "POST", "/vis?grid=1&s=0"));
 		await s.wait_for(2, "vis");
 		out.after_grid_up = vis();
-		out.grid_two_screens = shape(await send(rig, "POST", "/vis?grid=1&s=1"));
+		out.grid_two_screens = shape(
+			await send(rig, "POST", "/vis?grid=1&s=1"));
 		out.grid_down_one = shape(await send(rig, "POST", "/vis?grid=0&s=0"));
 		await sleep_ms(300);
 		out.after_one_screen_down = vis();

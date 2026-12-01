@@ -3,13 +3,13 @@
 #   audio-hud              tap "track": before Easy Effects, Spotify's volume added back (default)
 #   audio-hud heard        tap "heard": what reaches the speakers (follows the default sink)
 #   audio-hud SINK         any other sink by name
-# Close the window (or Ctrl+C) to stop. In the window press ? for keys (n = nerd mode). Tests: node --test test/
+# Close the window (or Ctrl+C) to stop. In the window press ? for keys (n = nerd mode). Checks: npm run check
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 PORT=${PORT:-7787}
 # audio-hud serve: the server alone, for the pane inside Spotify (~/_dot/spicetify-theme, tui-hud.js)
-if [[ ${1:-} == serve ]]; then exec node --no-warnings server.ts; fi
-node --no-warnings --watch server.ts &   # restarts itself when server.ts changes; the page reconnects
+if [[ ${1:-} == serve ]]; then exec node --no-warnings server/main.ts; fi
+node --no-warnings --watch server/main.ts &   # restarts itself when a server file changes; the page reconnects
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null' EXIT
 sleep 0.3

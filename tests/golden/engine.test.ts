@@ -1,4 +1,4 @@
-// PROOF-3: what the engine produces today, per scenario, as the page receives it.
+// PROOF-3: what the engine produces today, per scenario, as the page gets it.
 // Exact compare with tests/golden/data/dsp_<name>.json.
 import { test } from "node:test";
 import { golden_check } from "./golden.ts";

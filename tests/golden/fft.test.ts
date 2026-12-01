@@ -6,7 +6,8 @@ import { subject_constants } from "./subject_shared.ts";
 
 test("pinned row edges, centres and inverse", () =>
 {
-	const rows = Array.from({ length: subject_constants.ROWS + 1 }, (_, r) => r);
+	const count = subject_constants.ROWS + 1;
+	const rows = Array.from({ length: count }, (_, r) => r);
 
 	golden_check("fft_rows", {
 		row_edge: rows.map((r) => fft.rowEdge(r)),

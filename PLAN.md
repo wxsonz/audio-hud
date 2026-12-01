@@ -1,5 +1,7 @@
 # audio-hud: industry grade + nerd stats
 
+> Code Book migration (branch `code-book`): the file layout is now in [AGENTS.md](AGENTS.md) and `shared/FIELDS.md`; the Files table below describes the flat files being replaced. The product rules 1-4 stay. Rule 3's idle sentence (4 fps while idle) is proposed to become "draws nothing" in [decisions/007](decisions/007-idle-draws-nothing.md); until that is accepted this text is the contract.
+
 Rules every change must keep:
 1. **Don't disturb the graph.** The HUD must not move PipeWire's quantum. pw-record asks for exactly the
    graph's default quantum (`clock.quantum` from `pw-metadata -n settings 0`, fallback 1024).

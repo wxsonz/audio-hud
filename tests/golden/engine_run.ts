@@ -7,7 +7,12 @@ import * as subject from "./subject_engine.ts";
 export const CHUNK_FRAMES = 4800;
 export const CHECKPOINT_EVERY = 10;
 
-export type t_control = { at_chunk: number; kind: "gain" | "reset"; db?: number };
+export type t_control =
+{
+	at_chunk: number;
+	kind: "gain" | "reset";
+	db?: number;
+};
 
 export type t_scenario =
 {
@@ -20,6 +25,7 @@ export type t_scenario =
 
 export function run_scenario(sc: t_scenario): Record<string, unknown>
 {
+	/* 1. the engine and everything the page would receive */
 	const e = subject.subject_engine_create(sc.spectral);
 	const frames = sc.pcm.length / 2;
 	const chunks = Math.ceil(frames / CHUNK_FRAMES);
@@ -41,6 +47,7 @@ export function run_scenario(sc: t_scenario): Record<string, unknown>
 			else
 				subject.subject_engine_reset(e);
 		}
+		/* 2. the chunk, then the outputs of one worker tick */
 		const from = c * CHUNK_FRAMES * 2;
 		const to = Math.min(sc.pcm.length, from + CHUNK_FRAMES * 2);
 
@@ -86,6 +93,7 @@ export function run_scenario(sc: t_scenario): Record<string, unknown>
 			});
 		}
 	}
+	/* 3. the record */
 	return {
 		name: sc.name,
 		frames,

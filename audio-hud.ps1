@@ -7,8 +7,8 @@ $node = Join-Path $env:LOCALAPPDATA 'audio-hud\node\node.exe'
 if (-not (Test-Path $node)) { $node = 'node' }
 if (-not (Test-Path (Join-Path $dir 'win\hudcap.exe'))) { throw 'run win\setup.ps1 first' }
 $port = if ($env:PORT) { $env:PORT } else { '7787' }
-# --watch: the server restarts itself when server.ts changes; the page reconnects
-$srv = Start-Process -FilePath $node -ArgumentList '--no-warnings', '--watch', 'server.ts' -WorkingDirectory $dir -WindowStyle Hidden -PassThru
+# --watch: the server restarts itself when a server file changes; the page reconnects
+$srv = Start-Process -FilePath $node -ArgumentList '--no-warnings', '--watch', 'server/main.ts' -WorkingDirectory $dir -WindowStyle Hidden -PassThru
 Start-Sleep -Milliseconds 600
 $edge = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'
 $profileDir = Join-Path $env:LOCALAPPDATA 'audio-hud\browser'
