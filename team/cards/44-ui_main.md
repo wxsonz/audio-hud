@@ -52,3 +52,4 @@ The one file that creates every ui owner, hands each its dependencies and starts
 - card 26 (ui/playlog): call `playlog.on_track_change` BEFORE resetting the lane (it reads `lane_json()` synchronously), and do the worker reset yourself, as the old `onNow` did; playlog doesn't.
 - card 06 (ui/theme): no polling any more (decision 007). On the SSE `theme` event, pass its text to the theme's `resolve`; the theme folder has no timer or fetch.
 - card 09 (ui/page): the page is `ui/page/index.html` + `ui/page/style.css`, loading `/ui/main.ts`.
+- card 24 (ui/feed): a `status` message with state "live" and no `tap` keeps the feed's previous tap (initially ""); the old code fell back to hud.ts's global `tap` — pass the current tap from nowplaying if needed. The old `ee` handler also called `judgeEE()`; call it from here on the feed's ee callback.
