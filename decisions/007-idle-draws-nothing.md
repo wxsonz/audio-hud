@@ -17,5 +17,36 @@ Keep every PLAN.md rule except the idle one, and add:
 ## Why
 This is TS-10 and PROOF-7 ("an idle program should cost zero"). It changes visible behaviour in two places the human should approve: the spectrogram holds its last picture on silence instead of scrolling to blank, and a theme change reaches the page through a file watcher instead of a poll. If rejected: keep the 4 fps idle frame in `ui/schedule` (one line) and the spectrogram scroll in `ui/audio_clock` (post columns while silent).
 
-## Measurements
-To be filled by card 45: idle (Spotify paused, HUD on screen, 10 s), CPU per thread of the renderer, GPU process, worker, server, `kwin_wayland`; before = the live copy, after = this tree; method as in PLAN.md "Performance backlog".
+## Measurements (card 45, 2026-12-02)
+Method (PROOF-7). Nothing here touches the real session: the server runs under the golden shims (`tests/golden/server_harness.ts`, `make_shims`: fake `pw-*`, `pactl`, `gdbus`, `busctl`, `easyeffects` on a PATH of their own, a temp HOME), with the player Paused and a fake `pw-record` that sends 2 s of digital silence and then holds the stream open. The page is headless Chromium (`--headless=new`, software GL) driven over the DevTools protocol on `/`; a script injected before the page loads counts: animation frames that ran, canvas 2D draw calls, messages from the worker, and SSE events. CPU is read from `/proc/<pid>/task/*/stat` (user + system ticks, 1 tick = 10 ms) per thread, summed for the page's main thread, the `DedicatedWorker` thread, the compositor and raster threads, the whole renderer, the GPU process, the browser process and the server; "programs" is the number of shim calls the server made (its `calls.log`). One row per second for 20 s after load; the table is the last 10 s. Before = the pre-migration `server.ts`, `hud.ts`, `dsp.ts`, `worker.ts` (git HEAD before card 45), same shims, same script. After = `server/main.ts` of this tree. A real desktop (KWin, a GPU) was not measured: the live copy was not run, so there is no `kwin_wayland` or real-GPU row. The counts below are what decides "nothing ticks".
+
+Server alone, no client connected, 10 s:
+
+| | CPU | thread wakeups | programs started |
+|---|---|---|---|
+| before | 6 ticks (0.6 % of a core) | 165 | 28 |
+| after | 0 ticks | 0 | 0 |
+
+Page connected, Paused and silent, 10 s after the page has settled:
+
+| | before | after |
+|---|---|---|
+| animation frames | 617 (61 a second) | 0 |
+| canvas draw calls | 4772 | 0 |
+| worker messages to the page | 123 | 0 |
+| ticks, page main thread | 51 | 1 |
+| ticks, worker thread | 5 | 0 |
+| ticks, compositor + raster | 24 | 0 |
+| ticks, whole renderer | 86 | 1 |
+| ticks, GPU process | 21 | 0 |
+| ticks, browser process | 2 | 1 |
+| ticks, server | 6 | 7 |
+| programs started by the server | 29 | 28 |
+
+The server rows are equal on purpose: while a page is connected the server still polls the chain every 2 s and re-reads MPRIS (each poll starts a shim). The one tick of the main thread is the page parsing the server's 5 s `now` repeat.
+
+A page that plays and then goes quiet (a 4 s tone and 2 s of silence, delivered at once): second 1: 36 frames, 2049 canvas calls, 9 worker messages; second 2: 13 frames (the glides settling), 220 canvas calls; from second 3 on: 0 frames, 0 canvas calls, 0 worker messages. A pointer move then draws exactly 1 frame (149 canvas calls) and it settles again. No page error in any run.
+
+Two bugs this measurement found, fixed in card 45 with a test each (before the fix the new page ran 61 frames a second while silent):
+- `ui/feed` glide: silence has no slope or cutoff (NaN), and NaN to NaN counted as "still moving", so the tone group never settled. NaN staying NaN is now settled.
+- `ui/nowplaying`: the server repeats `now` every 5 s and each repeat marked every canvas dirty. A repeat of a paused player (only `at` newer) now marks nothing.

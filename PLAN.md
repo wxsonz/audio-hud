@@ -1,32 +1,39 @@
 # audio-hud: industry grade + nerd stats
 
-> Code Book migration (branch `code-book`): the file layout is now in [AGENTS.md](AGENTS.md) and `shared/FIELDS.md`; the Files table below describes the flat files being replaced. The product rules 1-4 stay. Rule 3's idle sentence (4 fps while idle) is proposed to become "draws nothing" in [decisions/007](decisions/007-idle-draws-nothing.md); until that is accepted this text is the contract.
+> The code follows the Code Book: the folder layout is in [AGENTS.md](AGENTS.md), the shared fields in `shared/FIELDS.md`, each folder's behaviours in its `CONTRACT.md`. The product rules 1-4 below stay; the choices that changed the shape are in [decisions/](decisions/).
 
 Rules every change must keep:
 1. **Don't disturb the graph.** The HUD must not move PipeWire's quantum. pw-record asks for exactly the
    graph's default quantum (`clock.quantum` from `pw-metadata -n settings 0`, fallback 1024).
 2. **Every number names its tap.** `track` = before Easy Effects (monitor of `easyeffects_sink`, else the default
    sink), with Spotify's stream volume added back. `heard` = default sink, no `--target`, so it follows changes.
-3. **Audio clock, not frame clock.** All DSP runs in a Worker at a fixed hop of 512 samples. The page only draws:
-   while visible, each canvas only when it's dirty (its data arrived, a glide is still moving, a clock moves it — beat grid,
-   bar playhead, live chord — or input/layout/theme changed; plus a full redraw every second), capped at 60 fps for moving
-   canvases and 30 fps for 10 Hz-data tiles (`FAST_FPS`/`SLOW_FPS`; every vsync on a 240 Hz panel pinned Chromium's GPU process), nothing (1 fps at most) when hidden, and 4 fps while idle (Spotify not playing and silent for 1.5 s or more).
-   On KWin it stops entirely while off screen: the server watches the current desktop (`currentChanged` + `getWindowInfo`), and
-   the Simple Grid effect POSTs `/vis?grid=1|0` while its grid is up; pushed to the page as SSE `vis`. Pointer/focus overrides.
-4. **Tested.** `dsp.ts` is pure (no DOM). `node --test` runs it against EBU Tech 3341/3342 and synthetic fixtures.
+3. **Audio clock, not frame clock.** All DSP runs in a Worker at a fixed hop of 512 samples. The page only draws, and
+   draws only what changed (decision 007: idle draws nothing). While visible, each canvas draws only when it is dirty (its
+   data arrived, a glide is still moving, a clock moves it — beat grid, bar playhead, live chord, the lane playhead while
+   playing — or input/layout/theme/size changed), capped at 60 fps for moving canvases and 30 fps for 10 Hz-data tiles
+   (`FAST_FPS`/`SLOW_FPS`; every vsync on a 240 Hz panel pinned Chromium's GPU process). There is no timer-driven full
+   redraw. Hidden: a dirty canvas draws at most once a second. Idle (Spotify not playing and silent): nothing is drawn, no
+   frame is requested, the spectrogram holds its last picture, the worker posts nothing and the server runs no timer while no
+   page is connected. On KWin it also stops entirely while off screen: the server watches the current desktop
+   (`currentChanged` + `getWindowInfo`), and the Simple Grid effect POSTs `/vis?grid=1|0` while its grid is up; pushed to the
+   page as SSE `vis`. Pointer/focus overrides.
+4. **Tested.** `dsp/` is pure (no DOM). `npm test` runs it against EBU Tech 3341/3342 and synthetic fixtures; `npm run check` runs every gate.
 
 No dependencies: plain TS (type-stripped by the server), DOM, canvas, `node:` built-ins only.
 
 ## Files
-| file | role |
-|---|---|
-| `server.ts` | http on 127.0.0.1 (Host header must be `127.0.0.1:PORT`/`localhost:PORT`, else 403); serves `index.html`, `/{hud,dsp,worker}.js` (type-stripped `.ts`), `/theme`, `/pcm`, `/events` (SSE), `/log`, `/track`, `/library` |
-| `dsp.ts` | `Engine`: per-sample meters + per-hop spectra/features + slow (0.5 s) tasks; `snapshot()` → `Stats` |
-| `worker.ts` | module worker: fetches `/pcm`, feeds `Engine`, posts columns/radar/odf/stats/lane/tempo to the page; optional 2nd stream (`heard`) for the Easy Effects transfer curve |
-| `hud.ts` | renderer + UI: lane, spectrogram (dB history), radar, tiles, nerd faces, hover, keys, MPRIS track scope, track log |
-| `test/*.test.ts` | `node --test test/` |
+The folders and what each owns are in [AGENTS.md](AGENTS.md). The ones this page names:
 
-## server.ts contract
+| path | role |
+|---|---|
+| `server/main.ts` | the server's wiring file. http on 127.0.0.1 (Host header must be `127.0.0.1:PORT`/`localhost:PORT`, else 403); serves `ui/page/index.html` at `/`, the `.ts` modules under `/ui/*`, `/dsp/*`, `/shared/*`, `/lib/*` (type-stripped, decision 003), `/theme`, `/pcm`, `/events` (SSE), `/log`, `/track`, `/library` |
+| `dsp/engine/` | `engine_*`: per-sample meters + per-hop spectra/features + slow (0.5 s) tasks; `engine_snapshot()` gives `t_stats` |
+| `ui/audio_clock/` | the module worker: fetches `/pcm`, feeds the engine, posts columns/radar/odf/stats/lane/tempo to the page; optional 2nd stream (`heard`) for the Easy Effects transfer curve |
+| `ui/main.ts` and `ui/*/` | the page: lane, spectrogram (dB history), radar, tiles, nerd faces, hover, keys, MPRIS track scope, track log |
+| `tests/` | `npm test` = `node --test "tests/**/*.test.ts"`; `tests/golden/` pins what the pre-migration code produced |
+| `data/theme.json` | the app's own theme, the `app` part of `GET /theme` |
+
+## Server contract (server/)
 - `GET /pcm?tap=track|heard|<sink>` runs `pw-record --raw --format f32 --rate 48000 --channels 2 --latency <defaultQuantum>`
   with `-P { stream.capture.sink=true node.name=audio-hud-<tap> node.description=audio-hud-<tap> }`.
   `track` targets `easyeffects_sink` if it exists, else the default sink. `heard` has no `--target`. `<sink>` targets
@@ -51,7 +58,7 @@ No dependencies: plain TS (type-stripped by the server), DOM, canvas, `node:` bu
 - `GET /library` returns `{n, fields:{<name>: number[] sorted asc}}`.
   Fields: `I, LRA, TP, PLR, PSR, DR, bpm, centroid, slope, side, onsetRate, low, bal0..bal7` (latest play per trackid).
 
-## Engine (dsp.ts)
+## Engine (dsp/engine/)
 - 48 kHz stereo; `push(interleaved Float32Array)`. Input gain `setGainDb(db)` (Spotify volume compensation).
 - **Per sample**:
   - K-weighting, with 100 ms sub-blocks feeding M (400 ms), S (3 s), I (gated −70/−10) and LRA (Tech 3342).
@@ -102,7 +109,7 @@ No dependencies: plain TS (type-stripped by the server), DOM, canvas, `node:` bu
     cross-correlation every 5 s)
   - `{t:'status', tap, sink, desc, state}`
 
-## UI (hud.ts / index.html)
+## UI (ui/)
 - **Lane** (22 px, replaces the bar): the whole track by position. Height = M, colour = lo/mid/hi mix of theme roles.
   Playhead synced to MPRIS. Dim "ghost" of the last play from `/track`. Text overlays: title · artist | I TP LRA PLR BPM
   key | tap + vol comp.
@@ -121,7 +128,7 @@ No dependencies: plain TS (type-stripped by the server), DOM, canvas, `node:` bu
   - When the trackid changes, POST the previous track to `/log` (if it played ≥30 s), then `reset()`, then fetch `/track`.
   - `r` = reset stats only.
 
-## Tests (node --test test/)
+## Tests (npm test)
 - Tech 3341 cases 1–5 (M/S/I ±0.1).
 - Tech 3342 cases 1–4 (LRA ±1).
 - True peak on an fs/4 sine at 45° (±0.3 dB).
@@ -173,7 +180,7 @@ Rules:
   layout.json. The `chain` event lists every app (`apps`).
 - Volume compensation applies only when Spotify is playing, included, and no other included app is playing.
 
-## Theory (dsp.ts, tested in test/theory.test.ts)
+## Theory (dsp/theory/, tested in tests/dsp/theory/)
 - **Chords:** 10 templates (triads, 7, maj7, m7, m7♭5, dim, sus2/4, aug). Scoring is cosine similarity × a weight,
   so richer chords pay a little.
 - **Roman numerals:** relative to the mode (minor: i ii° III iv v VI VII). Function kinds: tonic / subdominant / dominant
@@ -188,11 +195,11 @@ Rules:
   - Names: rotation-free shapes (clave, tresillo, habanera, bossa), relational grooves (four on the floor,
     backbeat, dembow, breakbeat) and Euclidean E(k,n).
 
-## Status (2026-11-14)
-- [x] server.ts: taps, Host check, SSE now/chain, sqlite log/track/library
-- [x] dsp.ts + tests: 31/31 pass (`node --test test/`)
-- [x] worker.ts: audio clock, heard stream + Easy Effects transfer curve on demand, silence gate (paused ≈ 0.4 % of a core)
-- [x] hud.ts + index.html: lane, dB-history spectrogram, colour grammar, live footers, nerd faces, TRACK/CHAIN, hover, h/j/k/l, `?`
+## Status (2026-11-14; the code moved to the Code Book layout in 2026-12)
+- [x] server: taps, Host check, SSE now/chain, sqlite log/track/library
+- [x] dsp + tests (`npm test`)
+- [x] ui/audio_clock: audio clock, heard stream + Easy Effects transfer curve on demand, silence gate (paused ≈ 0.4 % of a core)
+- [x] ui: lane, dB-history spectrogram, colour grammar, live footers, nerd faces, TRACK/CHAIN, hover, h/j/k/l, `?`
 - [x] launcher (`?tap=`), README
 - [x] live check: headless chromium on port 7788 against the real stream: glance, nerd, help, focus/expand, hover
 - [x] round 2: lane text and waveform in separate areas; theme frequency colour code (radar, lane) + sequential theme heatmap;
@@ -207,9 +214,11 @@ Open: the 8192 FFT is the main cost (radix-4 would save ~30 %); meter (3/4 vs 4/
 
 ## Performance backlog (2026-11-17)
 
+Written before the move to folders: `updateText()`, `Engine.hop()` and the tile names are the old code's; the same code now lives in `ui/faces`, `dsp/engine` and `ui/tile_*`. Idle numbers after the move are in [decisions/007](decisions/007-idle-draws-nothing.md).
+
 Constraint: none of these may change what the analysis computes. Measure each one the same way, with Spotify playing and the
 HUD on screen, for 10 s: CPU per thread from `/proc/<pid>/task/*/stat` for the HUD renderer (the biggest-RSS
-`--type=renderer` with `--user-data-dir=~/.cache/audio-hud`), its `--type=gpu-process`, `server.ts`, and `kwin_wayland`.
+`--type=renderer` with `--user-data-dir=~/.cache/audio-hud`), its `--type=gpu-process`, the server (`server/main.ts`), and `kwin_wayland`.
 The worker shows up as `DedicatedWorker` and the main thread as `chromium`. One sample is noisy (the worker moves 8–13 with
 the music), so compare drawing numbers, not the worker. Baseline after dirty drawing, on screen, % of one core:
 GPU process 28.5 · main 18 · compositor + raster 8 · worker 8–13 · kwin 5 · server 3.6 ≈ 73.
@@ -228,11 +237,11 @@ In the order to try:
    skip equal ones. Expected ~3–5 of main.
 4. **Rhythm tile: fewer state changes.** It builds an `rgba()` string and sets `fillStyle` per onset column. Quantise
    alpha to ~8 steps and fill each step in one pass. It was the costliest tile (≈ 40 ms/s at 60 fps).
-5. **FFT (`dsp.ts`).** The 8192 transform takes ~750 µs, nearly 8× the 2048 one, when it should be ~4.6×: it waits on
+5. **FFT (`dsp/fft/`).** The 8192 transform takes ~750 µs, nearly 8× the 2048 one, when it should be ~4.6×: it waits on
    memory (twiddles read with stride `k * step`). Per-stage contiguous twiddles, radix-4, or a real-input FFT for the 8192.
    Output must match; the tests check it. Expected worker −4 to −5.
 6. **Bigger PCM chunks.** At quantum 256, each stream arrives as ~190 writes a second; the server pipes each one and the
-   worker copies each twice (`buf.slice`). Collect ~20 ms in `server.ts` before writing; pw-record's `--latency` stays the
+   worker copies each twice (`buf.slice`). Collect ~20 ms in the server before writing; pw-record's `--latency` stays the
    default quantum (rule 1). Expected server + worker −2 to −3.
 7. Small: precompute each row's lo/mid/hi band in `Engine.hop()` (it calls `rowFreq` → `exp` per row per hop), and have
    the worker skip posting `radar` while the page says it's off screen.

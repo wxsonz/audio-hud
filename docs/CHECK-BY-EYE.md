@@ -1,0 +1,64 @@
+# Check by eye
+
+The tests cannot see a picture. After the move to the Code Book layout (and after any change to a tile, the page wiring or the schedule) look at these. Each item says how to see it and what "right" looks like. "Old" means the version before the move: run it from a checkout of `main` as it was before the merge (`git worktree add ../audio-hud@old <commit before the merge>`), on its own port (`PORT=7788 ./audio-hud`), side by side with the new one.
+
+## How to run
+1. Start Spotify (or any player) and play a song with drums, vocals and a clear key. Something with real stereo width helps for the radar and the width tile.
+2. In the new tree: `./audio-hud`. A Chromium app window opens, about 1700x800. Close it to stop everything.
+3. Press `n` twice to get nerd mode with numbers and visuals, so every tile is on screen. Press `4` for the "everything" layout. Press `?` for the key list.
+4. For each item below, put the old window next to the new one, on the same song, at the same moment of the song.
+
+## 1. Every tile still looks the same
+Same song, same position, same size. Differences of a pixel in text are fine; a different shape, colour, scale or missing element is not.
+
+| Tile (key to see it) | Look at | Right looks like |
+|---|---|---|
+| Lane (top strip; card 27) | the whole-track waveform, the played part and the unplayed part, the playhead, the dim "ghost" of your last play of this track, the text on top | height = loudness (M), colour = low/mid/high mix of theme colours; the played part is brighter than the unplayed; the playhead moves smoothly with the song; the ghost only shows for a track you have played before (play one twice, 30 s or more each); text reads `title · artist` then `I TP LRA PLR BPM key`, then the tap and volume compensation. Colours, ghost, played/unplayed and playhead have no golden: compare with the old by eye |
+| Spectrogram (card 28) | colours, scrolling speed, the frequency chips on the left axis, pause | newest column at the right, smooth scroll with no seams or gaps while playing; same palette as old (`p` cycles palettes, `t` tilt, `[` `]` gain); the axis chips (20, 100, 1k, 10k) are in the same places; `space` pauses the picture, `space` again resumes it with no jump (the columns that arrived meanwhile are painted) |
+| Stereo radar (card 29) | the square, the arcs, the trail | still a square, and the same size as in old (it is sized from its canvas height now, not from the main area: resize the window narrow and tall, and wide and short, and compare); mono music is a thin line straight up, wide music spreads left and right; the trail fades over about a second |
+| Loudness `loud` | the 20 s history of M, S and peak; the I line; the LRA band | same curves and rules (-14, -28, -42); numbers under it match old within the normal jitter |
+| Rhythm `rhythm` | onset function, beat grid, tempo votes, the pulse | the beat grid sits on the beats you hear and runs smoothly; BPM in the pulse (nerd full) is the same as old |
+| Rhythm necklace `neck` | circle with low/mid/high layers, the bar playhead | the playhead goes round once per bar; the groove name appears when it is sure |
+| Tone `tone` | long-term spectrum against pink, tilt/centroid/rolloff/bandwidth markers | same shape; the markers glide, they do not jump |
+| Balance `bal` | 8 bands against pink, dB printed on the bars in full mode | same bars and labels |
+| Stereo width `stereo` | side share per band coloured by pan, the mono-bass zone | same four bands and colours; words "narrow / wide / very wide / mono" in the same places |
+| Harmony `harm` | circle of fifths with chroma and key, the live chord | key shown in the circle; the chord highlights follow the song |
+| Chord functions `func` | roman numerals coloured by job, the named loops | numerals appear as chords commit; the colour of tonic / subdominant / dominant matches old |
+| Scale and mode `scale` | 12 degrees above the tonic, mode outlined | same mode word as old for the same song |
+| Track radar `track` (nerd only) | six-axis hexagon of percentiles against your play log | same shape as old; with an empty play log it shows the empty state, not an error |
+| Chain `chain` (nerd only, Easy Effects) | the transfer curve, coherence, the stream/graph/sink/HUD lines | only appears when Easy Effects has an active stack; the curve moves like old; with no Easy Effects the lane shows the state, quantum and xruns instead |
+
+## 2. Hover readouts (cards 36 and 38)
+Move the pointer slowly over every tile, the lane, the spectrogram, the radar and the chain curve. Each shows a tooltip near the pointer with a value and what it means (verdict words show their rule). Right: the same text as old for the same spot, the tooltip stays inside the window at the edges, and it disappears when the pointer leaves.
+
+## 3. Idle draws nothing (decision 007)
+These are new behaviour the human approved. Measured numbers are in `decisions/007-idle-draws-nothing.md`; this is what you should see.
+1. Pause the song. Within about 2 s the picture is frozen and stays frozen: no number flickers, the playhead stops. In `btop`, the HUD's Chromium renderer and GPU process drop to about 0 % (in old they stayed busy at 4 fps).
+2. The spectrogram keeps its last picture on silence. Old scrolled it to blank over about 18 s. Press play: the picture continues, with a blank gap where the silence was.
+3. Move the pointer over the window while paused: it redraws once, then settles again.
+4. Change your terminal theme (ghostty colours): the HUD colours follow within a moment. This is now a file watcher and not a 2 s poll.
+
+## 4. The five situations of PLAN.md rule 3
+| Situation | How | Right |
+|---|---|---|
+| Visible, playing | window on screen, song playing | smooth drawing, no stutter; on a 240 Hz panel the GPU process stays well under old's 29 % |
+| Hidden | cover the window with another maximised one (or minimise it) | the HUD draws at most once a second; `btop` shows about 0 for the renderer; uncover it and it catches up at once |
+| Other desktop (KWin) | switch to another virtual desktop | it draws nothing; switch back and it redraws, the spectrogram history is still there |
+| Simple Grid open | open the Simple Grid effect (overview grid) | it draws nothing while the grid is up; closing the grid brings the picture back |
+| Idle | pause, wait 5 s | see section 3 |
+
+## 5. Keys and layout
+- `n` cycles visuals, numbers, numbers + visuals. `h` `l` move focus, `j` `k` change depth. `Esc` returns to glance. `1`-`4` switch layouts (mix, theory, groove, everything). `s` swaps the focused tile (or double-click), `H` `L` move it, `+` adds, `x` removes, `<` `>` change width, `o` nerd-only, `R` resets. Right: each key does what the help (`?`) says, and your edits are still there after you close and start again (`~/.config/audio-hud/layout.json`).
+- `a` toggles the tap (pre-EE and post-EE); `f` opens the source picker; `,` `.` move the beat offset by 5 ms; `r` resets the stats; `c` copies the track card (paste it somewhere: `Title - Artist | I ... LUFS | TP ... | LRA ...`).
+- Right-click a tile: the menu lists the same actions with their keys. Drag one tile onto another: a drop mark shows on its left or right half, and they reorder.
+- Switching track: the lane and stats restart for the new track, and the previous one (if played 30 s or more) is logged: the ghost shows next time you play it.
+
+## 6. Where it runs
+- `./audio-hud serve`: only the server, no window. Open `http://127.0.0.1:7787/` in any browser. The Spotify pane (`?embed=1`, spicetify theme) still gets its colours from `/theme`.
+- Windows (if you use it): `.\audio-hud.ps1` opens the Edge window and the lane is the title bar: drag, maximise and the three buttons work. Not tested here.
+
+## What changed on purpose (so it is not a bug)
+- Idle draws nothing and the spectrogram holds on silence (decision 007).
+- `POST /` is 404: only `GET /` serves the page. Nothing in the repo or the Spotify theme posts there.
+- The old `/hud.js`, `/dsp.js`, `/worker.js` routes are gone; the page loads its modules from `/ui/`, `/dsp/`, `/shared/`, `/lib/`.
+- `theme.json` is `data/theme.json`.
