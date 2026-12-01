@@ -5,30 +5,21 @@
    "content-type": "text/html; charset=utf-8",
    "cache-control": "no-store"
   },
-  "body_sha256": "fef4badec52ccf04b86349486ed38fe27ee506781b60ea41872eb16f42efdf2f",
-  "body_bytes": 9993
+  "body_sha256": "9343870eedf70d1d929680faeec9de040d21357905fee3adc2eaec909d693285",
+  "body_bytes": 3283
  },
  "page_is_index_html": true,
  "/hud.js": {
-  "status": 200,
-  "headers": {
-   "content-type": "text/javascript; charset=utf-8",
-   "cache-control": "no-store"
-  }
+  "status": 404,
+  "headers": {}
  },
  "/dsp.js": {
-  "status": 200,
-  "headers": {
-   "content-type": "text/javascript; charset=utf-8",
-   "cache-control": "no-store"
-  }
+  "status": 404,
+  "headers": {}
  },
  "/worker.js": {
-  "status": 200,
-  "headers": {
-   "content-type": "text/javascript; charset=utf-8",
-   "cache-control": "no-store"
-  }
+  "status": 404,
+  "headers": {}
  },
  "/other.js": {
   "status": 404,
@@ -39,13 +30,10 @@
   "headers": {}
  },
  "POST /": {
-  "status": 200,
-  "headers": {
-   "content-type": "text/html; charset=utf-8",
-   "cache-control": "no-store"
-  },
-  "body_sha256": "fef4badec52ccf04b86349486ed38fe27ee506781b60ea41872eb16f42efdf2f",
-  "body_bytes": 9993
+  "status": 404,
+  "headers": {},
+  "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "body_bytes": 0
  },
  "/win": {
   "status": 404,
