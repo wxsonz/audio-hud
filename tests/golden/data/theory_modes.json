@@ -1,0 +1,1043 @@
+[
+ {
+  "name": "Ionian (major)",
+  "minor": false,
+  "tonic": 0,
+  "mode": {
+   "name": "Ionian (major)",
+   "char": "",
+   "charDeg": [],
+   "conf": 0.7647058778546715,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "Ionian (major)",
+  "minor": false,
+  "tonic": 3,
+  "mode": {
+   "name": "Ionian (major)",
+   "char": "",
+   "charDeg": [],
+   "conf": 0.7647058778546715,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "Ionian (major)",
+  "minor": false,
+  "tonic": 7,
+  "mode": {
+   "name": "Ionian (major)",
+   "char": "",
+   "charDeg": [],
+   "conf": 0.7647058778546715,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "Ionian (major)",
+  "minor": true,
+  "tonic": 0,
+  "mode": {
+   "name": "melodic minor",
+   "char": "raised 6th + 7th",
+   "charDeg": [
+    9,
+    11
+   ],
+   "conf": 0.8095238056689343,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "Ionian (major)",
+  "minor": true,
+  "tonic": 3,
+  "mode": {
+   "name": "melodic minor",
+   "char": "raised 6th + 7th",
+   "charDeg": [
+    9,
+    11
+   ],
+   "conf": 0.8095238056689343,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "Ionian (major)",
+  "minor": true,
+  "tonic": 7,
+  "mode": {
+   "name": "melodic minor",
+   "char": "raised 6th + 7th",
+   "charDeg": [
+    9,
+    11
+   ],
+   "conf": 0.8095238056689343,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "Dorian",
+  "minor": false,
+  "tonic": 0,
+  "mode": {
+   "name": "Mixolydian",
+   "char": "flat 7th",
+   "charDeg": [
+    10
+   ],
+   "conf": 0.81818181446281,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Dorian",
+  "minor": false,
+  "tonic": 3,
+  "mode": {
+   "name": "Mixolydian",
+   "char": "flat 7th",
+   "charDeg": [
+    10
+   ],
+   "conf": 0.81818181446281,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Dorian",
+  "minor": false,
+  "tonic": 7,
+  "mode": {
+   "name": "Mixolydian",
+   "char": "flat 7th",
+   "charDeg": [
+    10
+   ],
+   "conf": 0.81818181446281,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Dorian",
+  "minor": true,
+  "tonic": 0,
+  "mode": {
+   "name": "Dorian",
+   "char": "raised 6th",
+   "charDeg": [
+    9
+   ],
+   "conf": 0.8095238056689343,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Dorian",
+  "minor": true,
+  "tonic": 3,
+  "mode": {
+   "name": "Dorian",
+   "char": "raised 6th",
+   "charDeg": [
+    9
+   ],
+   "conf": 0.8095238056689343,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Dorian",
+  "minor": true,
+  "tonic": 7,
+  "mode": {
+   "name": "Dorian",
+   "char": "raised 6th",
+   "charDeg": [
+    9
+   ],
+   "conf": 0.8095238056689343,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Phrygian",
+  "minor": false,
+  "tonic": 0,
+  "mode": {
+   "name": "Mixolydian",
+   "char": "flat 7th",
+   "charDeg": [
+    10
+   ],
+   "conf": 0.81818181446281,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Phrygian",
+  "minor": false,
+  "tonic": 3,
+  "mode": {
+   "name": "Mixolydian",
+   "char": "flat 7th",
+   "charDeg": [
+    10
+   ],
+   "conf": 0.81818181446281,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Phrygian",
+  "minor": false,
+  "tonic": 7,
+  "mode": {
+   "name": "Mixolydian",
+   "char": "flat 7th",
+   "charDeg": [
+    10
+   ],
+   "conf": 0.81818181446281,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Phrygian",
+  "minor": true,
+  "tonic": 0,
+  "mode": {
+   "name": "Phrygian",
+   "char": "flat 2nd",
+   "charDeg": [
+    1
+   ],
+   "conf": 0.6923076869822485,
+   "scale": [
+    0,
+    1,
+    3,
+    5,
+    7,
+    8,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Phrygian",
+  "minor": true,
+  "tonic": 3,
+  "mode": {
+   "name": "Phrygian",
+   "char": "flat 2nd",
+   "charDeg": [
+    1
+   ],
+   "conf": 0.6923076869822485,
+   "scale": [
+    0,
+    1,
+    3,
+    5,
+    7,
+    8,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Phrygian",
+  "minor": true,
+  "tonic": 7,
+  "mode": {
+   "name": "Phrygian",
+   "char": "flat 2nd",
+   "charDeg": [
+    1
+   ],
+   "conf": 0.6923076869822485,
+   "scale": [
+    0,
+    1,
+    3,
+    5,
+    7,
+    8,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Lydian",
+  "minor": false,
+  "tonic": 0,
+  "mode": {
+   "name": "Lydian",
+   "char": "raised 4th",
+   "charDeg": [
+    6
+   ],
+   "conf": 0.7777777734567902,
+   "scale": [
+    0,
+    2,
+    4,
+    6,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "Lydian",
+  "minor": false,
+  "tonic": 3,
+  "mode": {
+   "name": "Lydian",
+   "char": "raised 4th",
+   "charDeg": [
+    6
+   ],
+   "conf": 0.7777777734567902,
+   "scale": [
+    0,
+    2,
+    4,
+    6,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "Lydian",
+  "minor": false,
+  "tonic": 7,
+  "mode": {
+   "name": "Lydian",
+   "char": "raised 4th",
+   "charDeg": [
+    6
+   ],
+   "conf": 0.7777777734567902,
+   "scale": [
+    0,
+    2,
+    4,
+    6,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "Lydian",
+  "minor": true,
+  "tonic": 0,
+  "mode": {
+   "name": "melodic minor",
+   "char": "raised 6th + 7th",
+   "charDeg": [
+    9,
+    11
+   ],
+   "conf": 0.8095238056689343,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "Lydian",
+  "minor": true,
+  "tonic": 3,
+  "mode": {
+   "name": "melodic minor",
+   "char": "raised 6th + 7th",
+   "charDeg": [
+    9,
+    11
+   ],
+   "conf": 0.8095238056689343,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "Lydian",
+  "minor": true,
+  "tonic": 7,
+  "mode": {
+   "name": "melodic minor",
+   "char": "raised 6th + 7th",
+   "charDeg": [
+    9,
+    11
+   ],
+   "conf": 0.8095238056689343,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "Mixolydian",
+  "minor": false,
+  "tonic": 0,
+  "mode": {
+   "name": "Mixolydian",
+   "char": "flat 7th",
+   "charDeg": [
+    10
+   ],
+   "conf": 0.81818181446281,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Mixolydian",
+  "minor": false,
+  "tonic": 3,
+  "mode": {
+   "name": "Mixolydian",
+   "char": "flat 7th",
+   "charDeg": [
+    10
+   ],
+   "conf": 0.81818181446281,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Mixolydian",
+  "minor": false,
+  "tonic": 7,
+  "mode": {
+   "name": "Mixolydian",
+   "char": "flat 7th",
+   "charDeg": [
+    10
+   ],
+   "conf": 0.81818181446281,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Mixolydian",
+  "minor": true,
+  "tonic": 0,
+  "mode": {
+   "name": "Dorian",
+   "char": "raised 6th",
+   "charDeg": [
+    9
+   ],
+   "conf": 0.8095238056689343,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Mixolydian",
+  "minor": true,
+  "tonic": 3,
+  "mode": {
+   "name": "Dorian",
+   "char": "raised 6th",
+   "charDeg": [
+    9
+   ],
+   "conf": 0.8095238056689343,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Mixolydian",
+  "minor": true,
+  "tonic": 7,
+  "mode": {
+   "name": "Dorian",
+   "char": "raised 6th",
+   "charDeg": [
+    9
+   ],
+   "conf": 0.8095238056689343,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Aeolian (natural minor)",
+  "minor": false,
+  "tonic": 0,
+  "mode": {
+   "name": "Mixolydian",
+   "char": "flat 7th",
+   "charDeg": [
+    10
+   ],
+   "conf": 0.81818181446281,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Aeolian (natural minor)",
+  "minor": false,
+  "tonic": 3,
+  "mode": {
+   "name": "Mixolydian",
+   "char": "flat 7th",
+   "charDeg": [
+    10
+   ],
+   "conf": 0.81818181446281,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Aeolian (natural minor)",
+  "minor": false,
+  "tonic": 7,
+  "mode": {
+   "name": "Mixolydian",
+   "char": "flat 7th",
+   "charDeg": [
+    10
+   ],
+   "conf": 0.81818181446281,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Aeolian (natural minor)",
+  "minor": true,
+  "tonic": 0,
+  "mode": {
+   "name": "Aeolian (natural minor)",
+   "char": "",
+   "charDeg": [],
+   "conf": 0.7142857091836735,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    8,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Aeolian (natural minor)",
+  "minor": true,
+  "tonic": 3,
+  "mode": {
+   "name": "Aeolian (natural minor)",
+   "char": "",
+   "charDeg": [],
+   "conf": 0.7142857091836735,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    8,
+    10
+   ]
+  }
+ },
+ {
+  "name": "Aeolian (natural minor)",
+  "minor": true,
+  "tonic": 7,
+  "mode": {
+   "name": "Aeolian (natural minor)",
+   "char": "",
+   "charDeg": [],
+   "conf": 0.7142857091836735,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    8,
+    10
+   ]
+  }
+ },
+ {
+  "name": "harmonic minor",
+  "minor": false,
+  "tonic": 0,
+  "mode": {
+   "name": "Ionian (major)",
+   "char": "",
+   "charDeg": [],
+   "conf": 0.7647058778546715,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "harmonic minor",
+  "minor": false,
+  "tonic": 3,
+  "mode": {
+   "name": "Ionian (major)",
+   "char": "",
+   "charDeg": [],
+   "conf": 0.7647058778546715,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "harmonic minor",
+  "minor": false,
+  "tonic": 7,
+  "mode": {
+   "name": "Ionian (major)",
+   "char": "",
+   "charDeg": [],
+   "conf": 0.7647058778546715,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "harmonic minor",
+  "minor": true,
+  "tonic": 0,
+  "mode": {
+   "name": "harmonic minor",
+   "char": "raised 7th",
+   "charDeg": [
+    11
+   ],
+   "conf": 0.8260869529300569,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    8,
+    11
+   ]
+  }
+ },
+ {
+  "name": "harmonic minor",
+  "minor": true,
+  "tonic": 3,
+  "mode": {
+   "name": "harmonic minor",
+   "char": "raised 7th",
+   "charDeg": [
+    11
+   ],
+   "conf": 0.8260869529300569,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    8,
+    11
+   ]
+  }
+ },
+ {
+  "name": "harmonic minor",
+  "minor": true,
+  "tonic": 7,
+  "mode": {
+   "name": "harmonic minor",
+   "char": "raised 7th",
+   "charDeg": [
+    11
+   ],
+   "conf": 0.8260869529300569,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    8,
+    11
+   ]
+  }
+ },
+ {
+  "name": "melodic minor",
+  "minor": false,
+  "tonic": 0,
+  "mode": {
+   "name": "Ionian (major)",
+   "char": "",
+   "charDeg": [],
+   "conf": 0.7647058778546715,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "melodic minor",
+  "minor": false,
+  "tonic": 3,
+  "mode": {
+   "name": "Ionian (major)",
+   "char": "",
+   "charDeg": [],
+   "conf": 0.7647058778546715,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "melodic minor",
+  "minor": false,
+  "tonic": 7,
+  "mode": {
+   "name": "Ionian (major)",
+   "char": "",
+   "charDeg": [],
+   "conf": 0.7647058778546715,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "melodic minor",
+  "minor": true,
+  "tonic": 0,
+  "mode": {
+   "name": "melodic minor",
+   "char": "raised 6th + 7th",
+   "charDeg": [
+    9,
+    11
+   ],
+   "conf": 0.8095238056689343,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "melodic minor",
+  "minor": true,
+  "tonic": 3,
+  "mode": {
+   "name": "melodic minor",
+   "char": "raised 6th + 7th",
+   "charDeg": [
+    9,
+    11
+   ],
+   "conf": 0.8095238056689343,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ },
+ {
+  "name": "melodic minor",
+  "minor": true,
+  "tonic": 7,
+  "mode": {
+   "name": "melodic minor",
+   "char": "raised 6th + 7th",
+   "charDeg": [
+    9,
+    11
+   ],
+   "conf": 0.8095238056689343,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9,
+    11
+   ]
+  }
+ }
+]

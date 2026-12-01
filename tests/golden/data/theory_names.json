@@ -1,0 +1,238 @@
+{
+ "note_of": [
+  [
+   "A0",
+   0
+  ],
+  [
+   "A1",
+   0
+  ],
+  [
+   "C4",
+   0
+  ],
+  [
+   "A4",
+   0
+  ],
+  [
+   "A4",
+   8
+  ],
+  [
+   "A#4",
+   "-0"
+  ],
+  [
+   "B5",
+   21
+  ],
+  [
+   "C8",
+   "-0"
+  ]
+ ],
+ "note_of_a4_432": [
+  [
+   "A4",
+   0
+  ],
+  [
+   "A4",
+   32
+  ]
+ ],
+ "camelot": [
+  "8B",
+  "3B",
+  "10B",
+  "5B",
+  "12B",
+  "7B",
+  "2B",
+  "9B",
+  "4B",
+  "11B",
+  "6B",
+  "1B",
+  "5A",
+  "12A",
+  "7A",
+  "2A",
+  "9A",
+  "4A",
+  "11A",
+  "6A",
+  "1A",
+  "8A",
+  "3A",
+  "10A"
+ ],
+ "progressions_table": [
+  {
+   "name": "Royal Road",
+   "jp": "王道進行",
+   "pat": "IV V iii vi",
+   "loop": true
+  },
+  {
+   "name": "Just the Two of Us",
+   "jp": "丸サ進行",
+   "pat": "IV III vi",
+   "loop": false
+  },
+  {
+   "name": "Komuro",
+   "jp": "小室進行",
+   "pat": "vi IV V I",
+   "loop": true
+  },
+  {
+   "name": "Canon",
+   "jp": "カノン進行",
+   "pat": "I V vi iii",
+   "loop": false
+  },
+  {
+   "name": "Axis (I–V–vi–IV)",
+   "jp": "",
+   "pat": "I V vi IV",
+   "loop": true
+  },
+  {
+   "name": "50s / doo-wop",
+   "jp": "",
+   "pat": "I vi IV V",
+   "loop": true
+  },
+  {
+   "name": "Andalusian cadence",
+   "jp": "",
+   "pat": "vi V IV III",
+   "loop": false
+  },
+  {
+   "name": "circle of fifths (vi–ii–V–I)",
+   "jp": "",
+   "pat": "vi ii V I",
+   "loop": true
+  },
+  {
+   "name": "I–vi–ii–V turnaround",
+   "jp": "",
+   "pat": "I vi ii V",
+   "loop": true
+  },
+  {
+   "name": "ii–V–I",
+   "jp": "ツーファイブ",
+   "pat": "ii V I",
+   "loop": false
+  },
+  {
+   "name": "minor plagal (borrowed iv)",
+   "jp": "",
+   "pat": "IV iv I",
+   "loop": false
+  },
+  {
+   "name": "IV–V–vi",
+   "jp": "王道進行の変形",
+   "pat": "IV V vi",
+   "loop": false
+  },
+  {
+   "name": "Aeolian loop (i–♭VII–♭VI)",
+   "jp": "",
+   "pat": "vi V IV",
+   "loop": true
+  },
+  {
+   "name": "Mixolydian (I–♭VII–IV)",
+   "jp": "",
+   "pat": "I ♭VII IV",
+   "loop": true
+  },
+  {
+   "name": "I–IV–V",
+   "jp": "",
+   "pat": "I IV V",
+   "loop": false
+  }
+ ],
+ "modes_table": {
+  "Ionian (major)": [
+   0,
+   2,
+   4,
+   5,
+   7,
+   9,
+   11
+  ],
+  "Dorian": [
+   0,
+   2,
+   3,
+   5,
+   7,
+   9,
+   10
+  ],
+  "Phrygian": [
+   0,
+   1,
+   3,
+   5,
+   7,
+   8,
+   10
+  ],
+  "Lydian": [
+   0,
+   2,
+   4,
+   6,
+   7,
+   9,
+   11
+  ],
+  "Mixolydian": [
+   0,
+   2,
+   4,
+   5,
+   7,
+   9,
+   10
+  ],
+  "Aeolian (natural minor)": [
+   0,
+   2,
+   3,
+   5,
+   7,
+   8,
+   10
+  ],
+  "harmonic minor": [
+   0,
+   2,
+   3,
+   5,
+   7,
+   8,
+   11
+  ],
+  "melodic minor": [
+   0,
+   2,
+   3,
+   5,
+   7,
+   9,
+   11
+  ]
+ }
+}

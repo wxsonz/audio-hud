@@ -1,0 +1,4 @@
+[
+ "{\"player\":\"spotify\",\"status\":\"Playing\",\"trackid\":\"/com/spotify/track/abc\",\"title\":\"Test Song\",\"artist\":\"Artist A, Artist B\",\"album\":\"Album\",\"length\":200,\"position\":42,\"at\":0,\"art\":\"https://example.test/a.jpg\"}",
+ "{\"player\":\"spotify\",\"status\":\"Paused\",\"trackid\":\"/com/spotify/track/abc\",\"title\":\"Test Song\",\"artist\":\"Artist A, Artist B\",\"album\":\"Album\",\"length\":200,\"position\":90,\"at\":0,\"art\":\"https://example.test/a.jpg\"}"
+]

@@ -1,0 +1,55 @@
+{
+ "page": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html; charset=utf-8",
+   "cache-control": "no-store"
+  },
+  "body_sha256": "fef4badec52ccf04b86349486ed38fe27ee506781b60ea41872eb16f42efdf2f",
+  "body_bytes": 9993
+ },
+ "page_is_index_html": true,
+ "/hud.js": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/javascript; charset=utf-8",
+   "cache-control": "no-store"
+  }
+ },
+ "/dsp.js": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/javascript; charset=utf-8",
+   "cache-control": "no-store"
+  }
+ },
+ "/worker.js": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/javascript; charset=utf-8",
+   "cache-control": "no-store"
+  }
+ },
+ "/other.js": {
+  "status": 404,
+  "headers": {}
+ },
+ "/nope": {
+  "status": 404,
+  "headers": {}
+ },
+ "POST /": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html; charset=utf-8",
+   "cache-control": "no-store"
+  },
+  "body_sha256": "fef4badec52ccf04b86349486ed38fe27ee506781b60ea41872eb16f42efdf2f",
+  "body_bytes": 9993
+ },
+ "/win": {
+  "status": 404,
+  "headers": {},
+  "body": ""
+ }
+}

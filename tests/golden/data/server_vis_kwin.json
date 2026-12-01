@@ -1,0 +1,50 @@
+{
+ "initial": [
+  "{\"on\":false}"
+ ],
+ "grid_up": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"ok\":true}"
+ },
+ "after_grid_up": [
+  "{\"on\":false}",
+  "{\"on\":true}"
+ ],
+ "grid_two_screens": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"ok\":true}"
+ },
+ "grid_down_one": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"ok\":true}"
+ },
+ "after_one_screen_down": [
+  "{\"on\":false}",
+  "{\"on\":true}"
+ ],
+ "grid_down_all": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"ok\":true}"
+ },
+ "after_grid_down": [
+  "{\"on\":false}",
+  "{\"on\":true}",
+  "{\"on\":false}"
+ ]
+}

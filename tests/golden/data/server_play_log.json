@@ -1,0 +1,114 @@
+{
+ "empty_track": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"plays\":0,\"last\":null,\"lane\":null}"
+ },
+ "empty_library": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"n\":0,\"fields\":{\"I\":[],\"LRA\":[],\"TP\":[],\"PLR\":[],\"PSR\":[],\"DR\":[],\"bpm\":[],\"centroid\":[],\"slope\":[],\"side\":[],\"onsetRate\":[],\"low\":[],\"bal0\":[],\"bal1\":[],\"bal2\":[],\"bal3\":[],\"bal4\":[],\"bal5\":[],\"bal6\":[],\"bal7\":[]}}"
+ },
+ "bad_not_json": {
+  "status": 400,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"ok\":false}"
+ },
+ "bad_no_summary": {
+  "status": 400,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"ok\":false}"
+ },
+ "bad_no_trackid": {
+  "status": 400,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"ok\":false}"
+ },
+ "ok_a1": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"ok\":true}"
+ },
+ "ok_b": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"ok\":true}"
+ },
+ "ok_a2": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"ok\":true}"
+ },
+ "ok_no_lane": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"ok\":true}"
+ },
+ "track_a": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"plays\":2,\"last\":{\"trackid\":\"a\",\"title\":\"T a\",\"artist\":\"A\",\"length\":200,\"played_at\":3000,\"listened\":190,\"I\":-16,\"LRA\":5,\"TP\":-1,\"PLR\":10,\"PSR\":8,\"DR\":9,\"bpm\":120,\"centroid\":1500,\"slope\":-3,\"side\":0.2,\"onsetRate\":3,\"low\":1,\"bal0\":-2,\"bal1\":-1,\"bal2\":0,\"bal3\":1,\"bal4\":2,\"bal5\":3,\"bal6\":4,\"bal7\":5},\"lane\":{\"res\":0.5,\"m\":[-20,null,-18],\"lo\":[-30,null,-28],\"mid\":[-25,null,-22],\"hi\":[-40,null,-38]}}"
+ },
+ "track_c": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"plays\":1,\"last\":{\"trackid\":\"c\",\"played_at\":4000,\"I\":-20,\"bpm\":90},\"lane\":null}"
+ },
+ "track_missing": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"plays\":0,\"last\":null,\"lane\":null}"
+ },
+ "track_no_id": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"plays\":0,\"last\":null,\"lane\":null}"
+ },
+ "library": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"n\":3,\"fields\":{\"I\":[-20,-16,-9],\"LRA\":[5,5],\"TP\":[-1,-1],\"PLR\":[10,10],\"PSR\":[8,8],\"DR\":[9,9],\"bpm\":[90,120,120],\"centroid\":[1500,1500],\"slope\":[-3,-3],\"side\":[0.2,0.2],\"onsetRate\":[3,3],\"low\":[1,1],\"bal0\":[-2,-2],\"bal1\":[-1,-1],\"bal2\":[0,0],\"bal3\":[1,1],\"bal4\":[2,2],\"bal5\":[3,3],\"bal6\":[4,4],\"bal7\":[5,5]}}"
+ }
+}

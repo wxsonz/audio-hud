@@ -1,0 +1,101 @@
+{
+ "only=spotify": {
+  "reply": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/octet-stream",
+    "cache-control": "no-store",
+    "x-tap": "apps",
+    "x-sink": "audio-hud-apps-1",
+    "x-sink-desc": "only spotify"
+   },
+   "body_sha256": "26c21c9ae1fcd4788e989c250395fd62a86c2aca6b9a68e7dc2eea3c64f01d0c",
+   "body_bytes": 16,
+   "body_hex": "01112131415161718191a1b1c1d1e1f1"
+  },
+  "pw_record_args": [
+   "--raw",
+   "--format",
+   "f32",
+   "--rate",
+   "48000",
+   "--channels",
+   "2",
+   "--latency",
+   "256",
+   "-P",
+   "{ node.autoconnect=false node.name=audio-hud-apps-1 node.description=audio-hud-apps }",
+   "-"
+  ],
+  "links": [
+   [
+    "21",
+    "11"
+   ],
+   [
+    "22",
+    "12"
+   ]
+  ]
+ },
+ "except=spotify": {
+  "reply": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/octet-stream",
+    "cache-control": "no-store",
+    "x-tap": "apps",
+    "x-sink": "audio-hud-apps-2",
+    "x-sink-desc": "all apps but spotify"
+   },
+   "body_sha256": "26c21c9ae1fcd4788e989c250395fd62a86c2aca6b9a68e7dc2eea3c64f01d0c",
+   "body_bytes": 16,
+   "body_hex": "01112131415161718191a1b1c1d1e1f1"
+  },
+  "pw_record_args": [
+   "--raw",
+   "--format",
+   "f32",
+   "--rate",
+   "48000",
+   "--channels",
+   "2",
+   "--latency",
+   "256",
+   "-P",
+   "{ node.autoconnect=false node.name=audio-hud-apps-2 node.description=audio-hud-apps }",
+   "-"
+  ],
+  "links": []
+ },
+ "only=spotify,discord": {
+  "reply": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/octet-stream",
+    "cache-control": "no-store",
+    "x-tap": "apps",
+    "x-sink": "audio-hud-apps-3",
+    "x-sink-desc": "only spotify%2C discord"
+   },
+   "body_sha256": "26c21c9ae1fcd4788e989c250395fd62a86c2aca6b9a68e7dc2eea3c64f01d0c",
+   "body_bytes": 16,
+   "body_hex": "01112131415161718191a1b1c1d1e1f1"
+  },
+  "pw_record_args": [
+   "--raw",
+   "--format",
+   "f32",
+   "--rate",
+   "48000",
+   "--channels",
+   "2",
+   "--latency",
+   "256",
+   "-P",
+   "{ node.autoconnect=false node.name=audio-hud-apps-3 node.description=audio-hud-apps }",
+   "-"
+  ],
+  "links": []
+ }
+}

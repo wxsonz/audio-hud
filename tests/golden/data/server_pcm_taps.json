@@ -1,0 +1,124 @@
+{
+ "track": {
+  "reply": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/octet-stream",
+    "cache-control": "no-store",
+    "x-tap": "track",
+    "x-sink": "easyeffects_sink",
+    "x-sink-desc": "Easy Effects Sink"
+   },
+   "body_sha256": "26c21c9ae1fcd4788e989c250395fd62a86c2aca6b9a68e7dc2eea3c64f01d0c",
+   "body_bytes": 16,
+   "body_hex": "01112131415161718191a1b1c1d1e1f1"
+  },
+  "pw_record_args": [
+   "--raw",
+   "--format",
+   "f32",
+   "--rate",
+   "48000",
+   "--channels",
+   "2",
+   "--latency",
+   "256",
+   "-P",
+   "{ stream.capture.sink=true node.name=audio-hud-track node.description=audio-hud-track }",
+   "--target",
+   "easyeffects_sink",
+   "-"
+  ]
+ },
+ "heard": {
+  "reply": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/octet-stream",
+    "cache-control": "no-store",
+    "x-tap": "heard",
+    "x-sink": "alsa_output.test",
+    "x-sink-desc": "Test Speakers"
+   },
+   "body_sha256": "26c21c9ae1fcd4788e989c250395fd62a86c2aca6b9a68e7dc2eea3c64f01d0c",
+   "body_bytes": 16,
+   "body_hex": "01112131415161718191a1b1c1d1e1f1"
+  },
+  "pw_record_args": [
+   "--raw",
+   "--format",
+   "f32",
+   "--rate",
+   "48000",
+   "--channels",
+   "2",
+   "--latency",
+   "256",
+   "-P",
+   "{ stream.capture.sink=true node.name=audio-hud-heard node.description=audio-hud-heard }",
+   "-"
+  ]
+ },
+ "alsa_output.test": {
+  "reply": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/octet-stream",
+    "cache-control": "no-store",
+    "x-tap": "alsa_output.test",
+    "x-sink": "alsa_output.test",
+    "x-sink-desc": "Test Speakers"
+   },
+   "body_sha256": "26c21c9ae1fcd4788e989c250395fd62a86c2aca6b9a68e7dc2eea3c64f01d0c",
+   "body_bytes": 16,
+   "body_hex": "01112131415161718191a1b1c1d1e1f1"
+  },
+  "pw_record_args": [
+   "--raw",
+   "--format",
+   "f32",
+   "--rate",
+   "48000",
+   "--channels",
+   "2",
+   "--latency",
+   "256",
+   "-P",
+   "{ stream.capture.sink=true node.name=audio-hud-custom node.description=audio-hud-custom }",
+   "--target",
+   "alsa_output.test",
+   "-"
+  ]
+ },
+ "default": {
+  "reply": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/octet-stream",
+    "cache-control": "no-store",
+    "x-tap": "track",
+    "x-sink": "easyeffects_sink",
+    "x-sink-desc": "Easy Effects Sink"
+   },
+   "body_sha256": "26c21c9ae1fcd4788e989c250395fd62a86c2aca6b9a68e7dc2eea3c64f01d0c",
+   "body_bytes": 16,
+   "body_hex": "01112131415161718191a1b1c1d1e1f1"
+  },
+  "pw_record_args": [
+   "--raw",
+   "--format",
+   "f32",
+   "--rate",
+   "48000",
+   "--channels",
+   "2",
+   "--latency",
+   "256",
+   "-P",
+   "{ stream.capture.sink=true node.name=audio-hud-track node.description=audio-hud-track }",
+   "--target",
+   "easyeffects_sink",
+   "-"
+  ]
+ }
+}

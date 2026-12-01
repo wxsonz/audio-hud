@@ -1,0 +1,87 @@
+{
+ "now": {
+  "player": "spotify",
+  "status": "Playing",
+  "trackid": "/com/spotify/track/abc",
+  "title": "Test Song",
+  "artist": "Artist A, Artist B",
+  "album": "Album",
+  "length": 200,
+  "position": 42,
+  "at": 0,
+  "art": "https://example.test/a.jpg"
+ },
+ "chain": {
+  "stream": {
+   "app": "Spotify",
+   "format": "float32le",
+   "rate": 48000,
+   "channels": 2,
+   "volumePct": 60,
+   "volumeDb": -13.31,
+   "corked": false,
+   "sink": "easyeffects_sink",
+   "others": [
+    "Discord"
+   ]
+  },
+  "apps": [
+   {
+    "app": "Spotify",
+    "node": "spotify",
+    "corked": false,
+    "volumeDb": -13.31
+   },
+   {
+    "app": "Discord",
+    "node": "discord",
+    "corked": false,
+    "volumeDb": 0
+   }
+  ],
+  "graph": {
+   "rate": 48000,
+   "quantum": 256,
+   "defaultQuantum": 256,
+   "allowedRates": [
+    44100,
+    48000
+   ]
+  },
+  "sink": {
+   "name": "alsa_output.test",
+   "desc": "Test Speakers",
+   "format": "s32le",
+   "rate": 48000,
+   "latencyMs": 5.3,
+   "xruns": 5
+  },
+  "ee": {
+   "present": true,
+   "running": true,
+   "bypass": false,
+   "preset": "Test Preset",
+   "plugins": [
+    {
+     "id": "equalizer#0",
+     "name": "equalizer",
+     "bypass": true
+    },
+    {
+     "id": "compressor#0",
+     "name": "compressor",
+     "bypass": false
+    }
+   ],
+   "source": "graph",
+   "active": true,
+   "state": "active"
+  }
+ },
+ "vis": {
+  "on": true
+ },
+ "now_text": "{\"player\":\"spotify\",\"status\":\"Playing\",\"trackid\":\"/com/spotify/track/abc\",\"title\":\"Test Song\",\"artist\":\"Artist A, Artist B\",\"album\":\"Album\",\"length\":200,\"position\":42,\"at\":0,\"art\":\"https://example.test/a.jpg\"}",
+ "chain_text": "{\"stream\":{\"app\":\"Spotify\",\"format\":\"float32le\",\"rate\":48000,\"channels\":2,\"volumePct\":60,\"volumeDb\":-13.31,\"corked\":false,\"sink\":\"easyeffects_sink\",\"others\":[\"Discord\"]},\"apps\":[{\"app\":\"Spotify\",\"node\":\"spotify\",\"corked\":false,\"volumeDb\":-13.31},{\"app\":\"Discord\",\"node\":\"discord\",\"corked\":false,\"volumeDb\":0}],\"graph\":{\"rate\":48000,\"quantum\":256,\"defaultQuantum\":256,\"allowedRates\":[44100,48000]},\"sink\":{\"name\":\"alsa_output.test\",\"desc\":\"Test Speakers\",\"format\":\"s32le\",\"rate\":48000,\"latencyMs\":5.3,\"xruns\":5},\"ee\":{\"present\":true,\"running\":true,\"bypass\":false,\"preset\":\"Test Preset\",\"plugins\":[{\"id\":\"equalizer#0\",\"name\":\"equalizer\",\"bypass\":true},{\"id\":\"compressor#0\",\"name\":\"compressor\",\"bypass\":false}],\"source\":\"graph\",\"active\":true,\"state\":\"active\"}}",
+ "vis_text": "{\"on\":true}"
+}

@@ -1,0 +1,51 @@
+{
+ "get_empty": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{}"
+ },
+ "put_not_json": {
+  "status": 400,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"ok\":false}"
+ },
+ "put_no_layouts": {
+  "status": 400,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"ok\":false}"
+ },
+ "put_layouts_not_array": {
+  "status": 400,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"ok\":false}"
+ },
+ "put_good": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"ok\":true}"
+ },
+ "file_text": "{\n \"cur\": 1,\n \"layouts\": [\n  {\n   \"name\": \"mix\",\n   \"slots\": [\n    {\n     \"id\": \"spec\",\n     \"w\": 1\n    }\n   ]\n  }\n ],\n \"sources\": {\n  \"mode\": \"all\",\n  \"apps\": []\n }\n}",
+ "get_after": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json",
+   "cache-control": "no-store"
+  },
+  "body": "{\"cur\":1,\"layouts\":[{\"name\":\"mix\",\"slots\":[{\"id\":\"spec\",\"w\":1}]}],\"sources\":{\"mode\":\"all\",\"apps\":[]}}"
+ }
+}

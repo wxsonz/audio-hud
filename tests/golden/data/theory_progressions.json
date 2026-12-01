@@ -1,0 +1,1682 @@
+[
+ {
+  "pat": "IV V iii vi",
+  "toks": [
+   [
+    5,
+    "M"
+   ],
+   [
+    7,
+    "M"
+   ],
+   [
+    4,
+    "m"
+   ],
+   [
+    9,
+    "m"
+   ]
+  ],
+  "exact": {
+   "name": "Royal Road",
+   "jp": "王道進行",
+   "pat": "IV V iii vi",
+   "loop": true
+  },
+  "rotated": {
+   "name": "Royal Road",
+   "jp": "王道進行",
+   "pat": "IV V iii vi",
+   "loop": true
+  },
+  "with_extra": {
+   "name": "Royal Road",
+   "jp": "王道進行",
+   "pat": "IV V iii vi",
+   "loop": true
+  },
+  "loop": 4
+ },
+ {
+  "pat": "IV III vi",
+  "toks": [
+   [
+    5,
+    "M"
+   ],
+   [
+    4,
+    "M"
+   ],
+   [
+    9,
+    "m"
+   ]
+  ],
+  "exact": {
+   "name": "Just the Two of Us",
+   "jp": "丸サ進行",
+   "pat": "IV III vi",
+   "loop": false
+  },
+  "rotated": null,
+  "with_extra": {
+   "name": "Just the Two of Us",
+   "jp": "丸サ進行",
+   "pat": "IV III vi",
+   "loop": false
+  },
+  "loop": 3
+ },
+ {
+  "pat": "vi IV V I",
+  "toks": [
+   [
+    9,
+    "m"
+   ],
+   [
+    5,
+    "M"
+   ],
+   [
+    7,
+    "M"
+   ],
+   [
+    0,
+    "M"
+   ]
+  ],
+  "exact": {
+   "name": "Komuro",
+   "jp": "小室進行",
+   "pat": "vi IV V I",
+   "loop": true
+  },
+  "rotated": {
+   "name": "Komuro",
+   "jp": "小室進行",
+   "pat": "vi IV V I",
+   "loop": true
+  },
+  "with_extra": {
+   "name": "Komuro",
+   "jp": "小室進行",
+   "pat": "vi IV V I",
+   "loop": true
+  },
+  "loop": 4
+ },
+ {
+  "pat": "I V vi iii",
+  "toks": [
+   [
+    0,
+    "M"
+   ],
+   [
+    7,
+    "M"
+   ],
+   [
+    9,
+    "m"
+   ],
+   [
+    4,
+    "m"
+   ]
+  ],
+  "exact": {
+   "name": "Canon",
+   "jp": "カノン進行",
+   "pat": "I V vi iii",
+   "loop": false
+  },
+  "rotated": null,
+  "with_extra": {
+   "name": "Canon",
+   "jp": "カノン進行",
+   "pat": "I V vi iii",
+   "loop": false
+  },
+  "loop": 4
+ },
+ {
+  "pat": "I V vi IV",
+  "toks": [
+   [
+    0,
+    "M"
+   ],
+   [
+    7,
+    "M"
+   ],
+   [
+    9,
+    "m"
+   ],
+   [
+    5,
+    "M"
+   ]
+  ],
+  "exact": {
+   "name": "Axis (I–V–vi–IV)",
+   "jp": "",
+   "pat": "I V vi IV",
+   "loop": true
+  },
+  "rotated": {
+   "name": "Axis (I–V–vi–IV)",
+   "jp": "",
+   "pat": "I V vi IV",
+   "loop": true
+  },
+  "with_extra": {
+   "name": "Axis (I–V–vi–IV)",
+   "jp": "",
+   "pat": "I V vi IV",
+   "loop": true
+  },
+  "loop": 4
+ },
+ {
+  "pat": "I vi IV V",
+  "toks": [
+   [
+    0,
+    "M"
+   ],
+   [
+    9,
+    "m"
+   ],
+   [
+    5,
+    "M"
+   ],
+   [
+    7,
+    "M"
+   ]
+  ],
+  "exact": {
+   "name": "Komuro",
+   "jp": "小室進行",
+   "pat": "vi IV V I",
+   "loop": true
+  },
+  "rotated": {
+   "name": "Komuro",
+   "jp": "小室進行",
+   "pat": "vi IV V I",
+   "loop": true
+  },
+  "with_extra": {
+   "name": "Komuro",
+   "jp": "小室進行",
+   "pat": "vi IV V I",
+   "loop": true
+  },
+  "loop": 4
+ },
+ {
+  "pat": "vi V IV III",
+  "toks": [
+   [
+    9,
+    "m"
+   ],
+   [
+    7,
+    "M"
+   ],
+   [
+    5,
+    "M"
+   ],
+   [
+    4,
+    "M"
+   ]
+  ],
+  "exact": {
+   "name": "Andalusian cadence",
+   "jp": "",
+   "pat": "vi V IV III",
+   "loop": false
+  },
+  "rotated": {
+   "name": "Just the Two of Us",
+   "jp": "丸サ進行",
+   "pat": "IV III vi",
+   "loop": false
+  },
+  "with_extra": {
+   "name": "Andalusian cadence",
+   "jp": "",
+   "pat": "vi V IV III",
+   "loop": false
+  },
+  "loop": 4
+ },
+ {
+  "pat": "vi ii V I",
+  "toks": [
+   [
+    9,
+    "m"
+   ],
+   [
+    2,
+    "m"
+   ],
+   [
+    7,
+    "M"
+   ],
+   [
+    0,
+    "M"
+   ]
+  ],
+  "exact": {
+   "name": "circle of fifths (vi–ii–V–I)",
+   "jp": "",
+   "pat": "vi ii V I",
+   "loop": true
+  },
+  "rotated": {
+   "name": "circle of fifths (vi–ii–V–I)",
+   "jp": "",
+   "pat": "vi ii V I",
+   "loop": true
+  },
+  "with_extra": {
+   "name": "circle of fifths (vi–ii–V–I)",
+   "jp": "",
+   "pat": "vi ii V I",
+   "loop": true
+  },
+  "loop": 4
+ },
+ {
+  "pat": "I vi ii V",
+  "toks": [
+   [
+    0,
+    "M"
+   ],
+   [
+    9,
+    "m"
+   ],
+   [
+    2,
+    "m"
+   ],
+   [
+    7,
+    "M"
+   ]
+  ],
+  "exact": {
+   "name": "circle of fifths (vi–ii–V–I)",
+   "jp": "",
+   "pat": "vi ii V I",
+   "loop": true
+  },
+  "rotated": {
+   "name": "circle of fifths (vi–ii–V–I)",
+   "jp": "",
+   "pat": "vi ii V I",
+   "loop": true
+  },
+  "with_extra": {
+   "name": "circle of fifths (vi–ii–V–I)",
+   "jp": "",
+   "pat": "vi ii V I",
+   "loop": true
+  },
+  "loop": 4
+ },
+ {
+  "pat": "ii V I",
+  "toks": [
+   [
+    2,
+    "m"
+   ],
+   [
+    7,
+    "M"
+   ],
+   [
+    0,
+    "M"
+   ]
+  ],
+  "exact": {
+   "name": "ii–V–I",
+   "jp": "ツーファイブ",
+   "pat": "ii V I",
+   "loop": false
+  },
+  "rotated": null,
+  "with_extra": {
+   "name": "circle of fifths (vi–ii–V–I)",
+   "jp": "",
+   "pat": "vi ii V I",
+   "loop": true,
+   "approx": true,
+   "span": 4
+  },
+  "loop": 3
+ },
+ {
+  "pat": "IV iv I",
+  "toks": [
+   [
+    5,
+    "M"
+   ],
+   [
+    5,
+    "m"
+   ],
+   [
+    0,
+    "M"
+   ]
+  ],
+  "exact": {
+   "name": "minor plagal (borrowed iv)",
+   "jp": "",
+   "pat": "IV iv I",
+   "loop": false
+  },
+  "rotated": null,
+  "with_extra": {
+   "name": "minor plagal (borrowed iv)",
+   "jp": "",
+   "pat": "IV iv I",
+   "loop": false
+  },
+  "loop": 3
+ },
+ {
+  "pat": "IV V vi",
+  "toks": [
+   [
+    5,
+    "M"
+   ],
+   [
+    7,
+    "M"
+   ],
+   [
+    9,
+    "m"
+   ]
+  ],
+  "exact": {
+   "name": "IV–V–vi",
+   "jp": "王道進行の変形",
+   "pat": "IV V vi",
+   "loop": false
+  },
+  "rotated": null,
+  "with_extra": {
+   "name": "IV–V–vi",
+   "jp": "王道進行の変形",
+   "pat": "IV V vi",
+   "loop": false
+  },
+  "loop": 3
+ },
+ {
+  "pat": "vi V IV",
+  "toks": [
+   [
+    9,
+    "m"
+   ],
+   [
+    7,
+    "M"
+   ],
+   [
+    5,
+    "M"
+   ]
+  ],
+  "exact": {
+   "name": "Aeolian loop (i–♭VII–♭VI)",
+   "jp": "",
+   "pat": "vi V IV",
+   "loop": true
+  },
+  "rotated": {
+   "name": "Aeolian loop (i–♭VII–♭VI)",
+   "jp": "",
+   "pat": "vi V IV",
+   "loop": true
+  },
+  "with_extra": {
+   "name": "Aeolian loop (i–♭VII–♭VI)",
+   "jp": "",
+   "pat": "vi V IV",
+   "loop": true
+  },
+  "loop": 3
+ },
+ {
+  "pat": "I ♭VII IV",
+  "toks": [
+   [
+    0,
+    "M"
+   ],
+   [
+    10,
+    "M"
+   ],
+   [
+    5,
+    "M"
+   ]
+  ],
+  "exact": {
+   "name": "Mixolydian (I–♭VII–IV)",
+   "jp": "",
+   "pat": "I ♭VII IV",
+   "loop": true
+  },
+  "rotated": {
+   "name": "Mixolydian (I–♭VII–IV)",
+   "jp": "",
+   "pat": "I ♭VII IV",
+   "loop": true
+  },
+  "with_extra": {
+   "name": "Mixolydian (I–♭VII–IV)",
+   "jp": "",
+   "pat": "I ♭VII IV",
+   "loop": true
+  },
+  "loop": 3
+ },
+ {
+  "pat": "I IV V",
+  "toks": [
+   [
+    0,
+    "M"
+   ],
+   [
+    5,
+    "M"
+   ],
+   [
+    7,
+    "M"
+   ]
+  ],
+  "exact": {
+   "name": "I–IV–V",
+   "jp": "",
+   "pat": "I IV V",
+   "loop": false
+  },
+  "rotated": null,
+  "with_extra": {
+   "name": "I–IV–V",
+   "jp": "",
+   "pat": "I IV V",
+   "loop": false
+  },
+  "loop": 3
+ },
+ {
+  "toks": [
+   [
+    0,
+    "d"
+   ],
+   [
+    5,
+    "M"
+   ],
+   [
+    9,
+    "s"
+   ],
+   [
+    9,
+    "M"
+   ],
+   [
+    2,
+    "s"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    5,
+    "d"
+   ],
+   [
+    5,
+    "M"
+   ],
+   [
+    1,
+    "M"
+   ],
+   [
+    4,
+    "d"
+   ],
+   [
+    11,
+    "M"
+   ],
+   [
+    3,
+    "M"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    2,
+    "M"
+   ],
+   [
+    0,
+    "s"
+   ],
+   [
+    6,
+    "m"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    3,
+    "m"
+   ],
+   [
+    7,
+    "m"
+   ],
+   [
+    8,
+    "m"
+   ],
+   [
+    7,
+    "d"
+   ],
+   [
+    4,
+    "M"
+   ],
+   [
+    3,
+    "d"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    11,
+    "M"
+   ],
+   [
+    10,
+    "m"
+   ],
+   [
+    9,
+    "m"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    3,
+    "d"
+   ],
+   [
+    10,
+    "m"
+   ],
+   [
+    4,
+    "d"
+   ],
+   [
+    3,
+    "s"
+   ],
+   [
+    4,
+    "m"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    5,
+    "d"
+   ],
+   [
+    6,
+    "s"
+   ],
+   [
+    6,
+    "d"
+   ],
+   [
+    6,
+    "m"
+   ],
+   [
+    5,
+    "d"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    4,
+    "m"
+   ],
+   [
+    0,
+    "M"
+   ],
+   [
+    0,
+    "m"
+   ],
+   [
+    3,
+    "m"
+   ],
+   [
+    2,
+    "m"
+   ],
+   [
+    7,
+    "M"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    9,
+    "d"
+   ],
+   [
+    6,
+    "d"
+   ],
+   [
+    3,
+    "s"
+   ],
+   [
+    6,
+    "s"
+   ],
+   [
+    3,
+    "M"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    1,
+    "M"
+   ],
+   [
+    4,
+    "M"
+   ],
+   [
+    9,
+    "m"
+   ],
+   [
+    1,
+    "d"
+   ],
+   [
+    4,
+    "M"
+   ],
+   [
+    2,
+    "M"
+   ],
+   [
+    3,
+    "s"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    1,
+    "d"
+   ],
+   [
+    11,
+    "d"
+   ],
+   [
+    9,
+    "d"
+   ],
+   [
+    6,
+    "M"
+   ],
+   [
+    0,
+    "M"
+   ],
+   [
+    2,
+    "m"
+   ],
+   [
+    8,
+    "s"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    0,
+    "M"
+   ],
+   [
+    9,
+    "m"
+   ],
+   [
+    6,
+    "m"
+   ],
+   [
+    0,
+    "s"
+   ],
+   [
+    2,
+    "m"
+   ],
+   [
+    9,
+    "M"
+   ],
+   [
+    9,
+    "s"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    4,
+    "m"
+   ],
+   [
+    7,
+    "s"
+   ],
+   [
+    8,
+    "M"
+   ],
+   [
+    6,
+    "M"
+   ],
+   [
+    4,
+    "s"
+   ],
+   [
+    5,
+    "d"
+   ],
+   [
+    4,
+    "d"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    11,
+    "s"
+   ],
+   [
+    10,
+    "d"
+   ],
+   [
+    3,
+    "m"
+   ],
+   [
+    5,
+    "d"
+   ],
+   [
+    10,
+    "d"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    6,
+    "M"
+   ],
+   [
+    8,
+    "M"
+   ],
+   [
+    8,
+    "m"
+   ],
+   [
+    0,
+    "d"
+   ],
+   [
+    9,
+    "m"
+   ],
+   [
+    5,
+    "d"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    5,
+    "m"
+   ],
+   [
+    7,
+    "M"
+   ],
+   [
+    11,
+    "m"
+   ],
+   [
+    11,
+    "M"
+   ],
+   [
+    1,
+    "M"
+   ],
+   [
+    5,
+    "m"
+   ],
+   [
+    7,
+    "m"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    9,
+    "d"
+   ],
+   [
+    7,
+    "M"
+   ],
+   [
+    0,
+    "m"
+   ],
+   [
+    11,
+    "M"
+   ],
+   [
+    0,
+    "M"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    8,
+    "M"
+   ],
+   [
+    10,
+    "M"
+   ],
+   [
+    1,
+    "s"
+   ],
+   [
+    7,
+    "m"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    11,
+    "m"
+   ],
+   [
+    9,
+    "m"
+   ],
+   [
+    8,
+    "d"
+   ],
+   [
+    11,
+    "M"
+   ],
+   [
+    2,
+    "m"
+   ],
+   [
+    11,
+    "d"
+   ],
+   [
+    8,
+    "d"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    8,
+    "d"
+   ],
+   [
+    11,
+    "d"
+   ],
+   [
+    2,
+    "M"
+   ],
+   [
+    1,
+    "M"
+   ],
+   [
+    6,
+    "M"
+   ],
+   [
+    7,
+    "d"
+   ],
+   [
+    8,
+    "d"
+   ],
+   [
+    2,
+    "d"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    10,
+    "m"
+   ],
+   [
+    9,
+    "m"
+   ],
+   [
+    6,
+    "M"
+   ],
+   [
+    2,
+    "d"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    6,
+    "M"
+   ],
+   [
+    6,
+    "d"
+   ],
+   [
+    1,
+    "d"
+   ],
+   [
+    9,
+    "s"
+   ],
+   [
+    9,
+    "d"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    4,
+    "M"
+   ],
+   [
+    11,
+    "s"
+   ],
+   [
+    11,
+    "d"
+   ],
+   [
+    6,
+    "m"
+   ],
+   [
+    3,
+    "m"
+   ],
+   [
+    2,
+    "s"
+   ],
+   [
+    2,
+    "s"
+   ],
+   [
+    7,
+    "m"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    1,
+    "s"
+   ],
+   [
+    10,
+    "d"
+   ],
+   [
+    5,
+    "m"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    7,
+    "s"
+   ],
+   [
+    1,
+    "m"
+   ],
+   [
+    2,
+    "d"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    11,
+    "m"
+   ],
+   [
+    6,
+    "m"
+   ],
+   [
+    9,
+    "d"
+   ],
+   [
+    3,
+    "M"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    8,
+    "d"
+   ],
+   [
+    2,
+    "m"
+   ],
+   [
+    8,
+    "M"
+   ],
+   [
+    11,
+    "s"
+   ],
+   [
+    2,
+    "m"
+   ],
+   [
+    9,
+    "m"
+   ],
+   [
+    3,
+    "d"
+   ],
+   [
+    7,
+    "d"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    9,
+    "d"
+   ],
+   [
+    8,
+    "s"
+   ],
+   [
+    8,
+    "m"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    6,
+    "s"
+   ],
+   [
+    9,
+    "s"
+   ],
+   [
+    10,
+    "s"
+   ],
+   [
+    9,
+    "m"
+   ],
+   [
+    1,
+    "M"
+   ],
+   [
+    11,
+    "d"
+   ],
+   [
+    6,
+    "s"
+   ],
+   [
+    7,
+    "m"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    11,
+    "s"
+   ],
+   [
+    7,
+    "s"
+   ],
+   [
+    2,
+    "m"
+   ],
+   [
+    6,
+    "m"
+   ],
+   [
+    11,
+    "M"
+   ],
+   [
+    3,
+    "M"
+   ],
+   [
+    0,
+    "m"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    1,
+    "M"
+   ],
+   [
+    1,
+    "M"
+   ],
+   [
+    1,
+    "s"
+   ],
+   [
+    2,
+    "m"
+   ],
+   [
+    8,
+    "M"
+   ],
+   [
+    2,
+    "M"
+   ],
+   [
+    1,
+    "s"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    5,
+    "d"
+   ],
+   [
+    6,
+    "s"
+   ],
+   [
+    2,
+    "d"
+   ],
+   [
+    4,
+    "d"
+   ],
+   [
+    3,
+    "s"
+   ],
+   [
+    6,
+    "d"
+   ],
+   [
+    5,
+    "m"
+   ],
+   [
+    7,
+    "M"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    11,
+    "M"
+   ],
+   [
+    7,
+    "m"
+   ],
+   [
+    3,
+    "M"
+   ],
+   [
+    0,
+    "M"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    6,
+    "d"
+   ],
+   [
+    0,
+    "d"
+   ],
+   [
+    7,
+    "d"
+   ],
+   [
+    8,
+    "d"
+   ],
+   [
+    5,
+    "d"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    9,
+    "m"
+   ],
+   [
+    11,
+    "d"
+   ],
+   [
+    1,
+    "s"
+   ],
+   [
+    8,
+    "s"
+   ],
+   [
+    11,
+    "M"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    8,
+    "d"
+   ],
+   [
+    11,
+    "m"
+   ],
+   [
+    9,
+    "m"
+   ],
+   [
+    0,
+    "d"
+   ],
+   [
+    2,
+    "d"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    0,
+    "M"
+   ],
+   [
+    7,
+    "M"
+   ],
+   [
+    1,
+    "d"
+   ],
+   [
+    3,
+    "m"
+   ],
+   [
+    10,
+    "M"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    4,
+    "d"
+   ],
+   [
+    5,
+    "m"
+   ],
+   [
+    11,
+    "m"
+   ],
+   [
+    11,
+    "m"
+   ],
+   [
+    9,
+    "m"
+   ],
+   [
+    7,
+    "s"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    6,
+    "m"
+   ],
+   [
+    5,
+    "m"
+   ],
+   [
+    5,
+    "d"
+   ],
+   [
+    11,
+    "d"
+   ],
+   [
+    11,
+    "s"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ },
+ {
+  "toks": [
+   [
+    10,
+    "M"
+   ],
+   [
+    6,
+    "m"
+   ],
+   [
+    9,
+    "m"
+   ],
+   [
+    4,
+    "s"
+   ],
+   [
+    5,
+    "m"
+   ],
+   [
+    2,
+    "s"
+   ],
+   [
+    10,
+    "d"
+   ]
+  ],
+  "match": null,
+  "loop": 0
+ }
+]

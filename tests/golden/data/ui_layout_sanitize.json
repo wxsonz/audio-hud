@@ -1,0 +1,1632 @@
+{
+ "defaults": [
+  {
+   "name": "mix",
+   "slots": [
+    {
+     "id": "spec",
+     "w": 1
+    },
+    {
+     "id": "radar",
+     "w": 1
+    },
+    {
+     "id": "loud",
+     "w": 1
+    },
+    {
+     "id": "rhythm",
+     "w": 1
+    },
+    {
+     "id": "tone",
+     "w": 1
+    },
+    {
+     "id": "bal",
+     "w": 1
+    },
+    {
+     "id": "stereo",
+     "w": 1
+    },
+    {
+     "id": "harm",
+     "w": 1
+    },
+    {
+     "id": "track",
+     "w": 1,
+     "nerd": true
+    },
+    {
+     "id": "chain",
+     "w": 1,
+     "nerd": true
+    }
+   ]
+  },
+  {
+   "name": "theory",
+   "slots": [
+    {
+     "id": "spec",
+     "w": 1
+    },
+    {
+     "id": "harm",
+     "w": 1
+    },
+    {
+     "id": "func",
+     "w": 1
+    },
+    {
+     "id": "scale",
+     "w": 1
+    },
+    {
+     "id": "neck",
+     "w": 1
+    },
+    {
+     "id": "rhythm",
+     "w": 1
+    }
+   ]
+  },
+  {
+   "name": "groove",
+   "slots": [
+    {
+     "id": "spec",
+     "w": 1
+    },
+    {
+     "id": "radar",
+     "w": 1
+    },
+    {
+     "id": "rhythm",
+     "w": 1
+    },
+    {
+     "id": "neck",
+     "w": 1
+    },
+    {
+     "id": "loud",
+     "w": 1
+    },
+    {
+     "id": "stereo",
+     "w": 1
+    },
+    {
+     "id": "tone",
+     "w": 1
+    }
+   ]
+  },
+  {
+   "name": "everything",
+   "slots": [
+    {
+     "id": "spec",
+     "w": 1
+    },
+    {
+     "id": "radar",
+     "w": 1
+    },
+    {
+     "id": "loud",
+     "w": 1
+    },
+    {
+     "id": "rhythm",
+     "w": 1
+    },
+    {
+     "id": "neck",
+     "w": 1
+    },
+    {
+     "id": "tone",
+     "w": 1
+    },
+    {
+     "id": "bal",
+     "w": 1
+    },
+    {
+     "id": "stereo",
+     "w": 1
+    },
+    {
+     "id": "harm",
+     "w": 1
+    },
+    {
+     "id": "func",
+     "w": 1
+    },
+    {
+     "id": "scale",
+     "w": 1
+    },
+    {
+     "id": "track",
+     "w": 1
+    },
+    {
+     "id": "chain",
+     "w": 1
+    }
+   ]
+  }
+ ],
+ "sanitized": [
+  [
+   {
+    "name": "mix",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "track",
+      "w": 1,
+      "nerd": true
+     },
+     {
+      "id": "chain",
+      "w": 1,
+      "nerd": true
+     }
+    ]
+   },
+   {
+    "name": "mix",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "track",
+      "w": 1,
+      "nerd": true
+     },
+     {
+      "id": "chain",
+      "w": 1,
+      "nerd": true
+     }
+    ]
+   },
+   {
+    "name": "mix",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "track",
+      "w": 1,
+      "nerd": true
+     },
+     {
+      "id": "chain",
+      "w": 1,
+      "nerd": true
+     }
+    ]
+   },
+   {
+    "name": "mix",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "track",
+      "w": 1,
+      "nerd": true
+     },
+     {
+      "id": "chain",
+      "w": 1,
+      "nerd": true
+     }
+    ]
+   },
+   {
+    "name": "mix",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "track",
+      "w": 1,
+      "nerd": true
+     },
+     {
+      "id": "chain",
+      "w": 1,
+      "nerd": true
+     }
+    ]
+   },
+   {
+    "name": "mix",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "track",
+      "w": 1,
+      "nerd": true
+     },
+     {
+      "id": "chain",
+      "w": 1,
+      "nerd": true
+     }
+    ]
+   },
+   {
+    "name": "7",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "track",
+      "w": 1,
+      "nerd": true
+     },
+     {
+      "id": "chain",
+      "w": 1,
+      "nerd": true
+     }
+    ]
+   },
+   {
+    "name": "mine",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 2
+     }
+    ]
+   },
+   {
+    "name": "mix",
+    "slots": [
+     {
+      "id": "loud",
+      "w": 4,
+      "nerd": true
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 0.3
+     }
+    ]
+   },
+   {
+    "name": "mix",
+    "slots": [
+     {
+      "id": "chain",
+      "w": 0.3
+     },
+     {
+      "id": "harm",
+      "w": 1.25,
+      "nerd": true
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "name": "theory",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "func",
+      "w": 1
+     },
+     {
+      "id": "scale",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "theory",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "func",
+      "w": 1
+     },
+     {
+      "id": "scale",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "theory",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "func",
+      "w": 1
+     },
+     {
+      "id": "scale",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "theory",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "func",
+      "w": 1
+     },
+     {
+      "id": "scale",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "theory",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "func",
+      "w": 1
+     },
+     {
+      "id": "scale",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "theory",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "func",
+      "w": 1
+     },
+     {
+      "id": "scale",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "7",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "func",
+      "w": 1
+     },
+     {
+      "id": "scale",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "mine",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 2
+     }
+    ]
+   },
+   {
+    "name": "theory",
+    "slots": [
+     {
+      "id": "loud",
+      "w": 4,
+      "nerd": true
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 0.3
+     }
+    ]
+   },
+   {
+    "name": "theory",
+    "slots": [
+     {
+      "id": "chain",
+      "w": 0.3
+     },
+     {
+      "id": "harm",
+      "w": 1.25,
+      "nerd": true
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "name": "groove",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "groove",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "groove",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "groove",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "groove",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "groove",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "7",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "mine",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 2
+     }
+    ]
+   },
+   {
+    "name": "groove",
+    "slots": [
+     {
+      "id": "loud",
+      "w": 4,
+      "nerd": true
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 0.3
+     }
+    ]
+   },
+   {
+    "name": "groove",
+    "slots": [
+     {
+      "id": "chain",
+      "w": 0.3
+     },
+     {
+      "id": "harm",
+      "w": 1.25,
+      "nerd": true
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "name": "everything",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "func",
+      "w": 1
+     },
+     {
+      "id": "scale",
+      "w": 1
+     },
+     {
+      "id": "track",
+      "w": 1
+     },
+     {
+      "id": "chain",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "everything",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "func",
+      "w": 1
+     },
+     {
+      "id": "scale",
+      "w": 1
+     },
+     {
+      "id": "track",
+      "w": 1
+     },
+     {
+      "id": "chain",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "everything",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "func",
+      "w": 1
+     },
+     {
+      "id": "scale",
+      "w": 1
+     },
+     {
+      "id": "track",
+      "w": 1
+     },
+     {
+      "id": "chain",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "everything",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "func",
+      "w": 1
+     },
+     {
+      "id": "scale",
+      "w": 1
+     },
+     {
+      "id": "track",
+      "w": 1
+     },
+     {
+      "id": "chain",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "everything",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "func",
+      "w": 1
+     },
+     {
+      "id": "scale",
+      "w": 1
+     },
+     {
+      "id": "track",
+      "w": 1
+     },
+     {
+      "id": "chain",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "everything",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "func",
+      "w": 1
+     },
+     {
+      "id": "scale",
+      "w": 1
+     },
+     {
+      "id": "track",
+      "w": 1
+     },
+     {
+      "id": "chain",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "7",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     },
+     {
+      "id": "radar",
+      "w": 1
+     },
+     {
+      "id": "loud",
+      "w": 1
+     },
+     {
+      "id": "rhythm",
+      "w": 1
+     },
+     {
+      "id": "neck",
+      "w": 1
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 1
+     },
+     {
+      "id": "stereo",
+      "w": 1
+     },
+     {
+      "id": "harm",
+      "w": 1
+     },
+     {
+      "id": "func",
+      "w": 1
+     },
+     {
+      "id": "scale",
+      "w": 1
+     },
+     {
+      "id": "track",
+      "w": 1
+     },
+     {
+      "id": "chain",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "mine",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 2
+     }
+    ]
+   },
+   {
+    "name": "everything",
+    "slots": [
+     {
+      "id": "loud",
+      "w": 4,
+      "nerd": true
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 0.3
+     }
+    ]
+   },
+   {
+    "name": "everything",
+    "slots": [
+     {
+      "id": "chain",
+      "w": 0.3
+     },
+     {
+      "id": "harm",
+      "w": 1.25,
+      "nerd": true
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "name": "layout 8",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "layout 8",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "layout 8",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "layout 8",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "layout 8",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "layout 8",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "7",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 1
+     }
+    ]
+   },
+   {
+    "name": "mine",
+    "slots": [
+     {
+      "id": "spec",
+      "w": 2
+     }
+    ]
+   },
+   {
+    "name": "layout 8",
+    "slots": [
+     {
+      "id": "loud",
+      "w": 4,
+      "nerd": true
+     },
+     {
+      "id": "tone",
+      "w": 1
+     },
+     {
+      "id": "bal",
+      "w": 0.3
+     }
+    ]
+   },
+   {
+    "name": "layout 8",
+    "slots": [
+     {
+      "id": "chain",
+      "w": 0.3
+     },
+     {
+      "id": "harm",
+      "w": 1.25,
+      "nerd": true
+     }
+    ]
+   }
+  ]
+ ],
+ "slots": [
+  {
+   "id": "a",
+   "w": 1
+  },
+  {
+   "id": "b",
+   "w": 1
+  },
+  {
+   "id": "c",
+   "w": 1,
+   "nerd": true
+  },
+  {
+   "id": "d",
+   "w": 1,
+   "nerd": true
+  }
+ ]
+}
