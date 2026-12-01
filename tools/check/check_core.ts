@@ -134,8 +134,13 @@ export function strip_code(text: string): string
 				if (skip && i < text.length)
 					out += blank(text[i++]);
 			}
-			out += c;
-			i++;
+			/* an unclosed quote (one inside a regex literal) ends at the
+			   line: keep the newline for the main loop, don't eat it */
+			if (i < text.length && text[i] === c)
+			{
+				out += c;
+				i++;
+			}
 		}
 		else if (c === "`")
 		{
