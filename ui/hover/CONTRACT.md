@@ -7,7 +7,8 @@ Show the hover tooltip: place it, hide it, and ask the canvas under the pointer 
 - `hover.ts`; the tooltip's visibility and the last pointer position
 
 ## Publishes (others may use this, and only this)
-- `hover_create(deps) -> t_hover`: `deps = { tip, areas, readouts, canvas_of, dpr }`; listens to `mousemove` and `mouseleave` on the areas
+- `hover_create(deps) -> t_hover`: `deps = { tip, areas, readouts, canvas_of, dpr, viewport }`; listens to `mousemove` and `mouseleave` on the areas
+- `viewport: () => { w, h }` is the window's inner size, read at each placement (added to the stub: the placement must not read `window`)
 - `t_hover.show(text, x, y)`, `t_hover.hide()`, `t_hover.visible() -> boolean`, `t_hover.refresh()` (re-ask for the last pointer position)
 
 ## Uses
