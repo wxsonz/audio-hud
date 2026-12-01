@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate"> <!-- a dashboard of numbers and names: never offer to translate it -->
+<title>audio-hud</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/ui/page/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="lane"><div class="txt" id="laneL"><span id="lTitle">audio-hud</span><span id="lArtist"></span><span id="lNums"> · connecting…</span></div><div id="laneWave"><canvas id="laneCv"></canvas></div><div class="txt" id="laneR"></div><div id="winctl"><button data-w="min" title="minimize">–</button><button data-w="max" title="maximize / restore">□</button><button data-w="close" title="close">✕</button></div></div>
+  <div id="main">
+    <div class="mod wrap" id="specWrap" data-m="spec"><canvas id="spec"></canvas><canvas id="specAxis"></canvas></div>
+    <div class="mod wrap" id="radarWrap" data-m="radar"><canvas id="radarBg"></canvas><canvas id="radar"></canvas></div>
+      <section class="mod tile" id="t-loud" data-m="loud"><h3>loudness · dynamics <em></em></h3><div class="cv"><canvas></canvas><pre class="face"></pre></div><div class="nums"></div></section>
+      <section class="mod tile" id="t-rhythm" data-m="rhythm"><h3>rhythm <em></em></h3><div class="cv"><canvas></canvas><pre class="face"></pre></div><div class="nums"></div></section>
+      <section class="mod tile" id="t-tone" data-m="tone"><h3>tone <em></em></h3><div class="cv"><canvas></canvas><pre class="face"></pre></div><div class="nums"></div></section>
+      <section class="mod tile" id="t-bal" data-m="bal"><h3>balance <em></em></h3><div class="cv"><canvas></canvas><pre class="face"></pre></div><div class="nums"></div></section>
+      <section class="mod tile" id="t-stereo" data-m="stereo"><h3>stereo <em></em></h3><div class="cv"><canvas></canvas><pre class="face"></pre></div><div class="nums"></div></section>
+      <section class="mod tile" id="t-harm" data-m="harm"><h3>harmony <em></em></h3><div class="cv"><canvas></canvas><pre class="face"></pre></div><div class="nums"></div></section>
+      <section class="mod tile extra" id="t-track" data-m="track"><h3>track <em></em></h3><div class="cv"><canvas></canvas><pre class="face"></pre></div><div class="nums"></div></section>
+      <section class="mod tile extra" id="t-chain" data-m="chain"><h3>chain <em></em></h3><div class="cv"><canvas></canvas><pre class="face"></pre></div><div class="nums"></div></section>
+      <section class="mod tile" id="t-func" data-m="func"><h3>chords · function <em></em></h3><div class="cv"><canvas></canvas><pre class="face"></pre></div><div class="nums"></div></section>
+      <section class="mod tile" id="t-scale" data-m="scale"><h3>scale · mode <em></em></h3><div class="cv"><canvas></canvas><pre class="face"></pre></div><div class="nums"></div></section>
+      <section class="mod tile" id="t-neck" data-m="neck"><h3>rhythm necklace <em></em></h3><div class="cv"><canvas></canvas><pre class="face"></pre></div><div class="nums"></div></section>
+  </div>
+  <div id="parking" hidden></div>
+  <div id="picker"></div>
+  <div id="ctx"></div>
+  <div id="tip"></div>
+  <div id="help"></div>
+</div>
+<script type="module" src="/ui/main.ts"></script>
+</body>
+</html>
