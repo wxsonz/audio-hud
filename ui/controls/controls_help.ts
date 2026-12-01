@@ -1,5 +1,4 @@
 // The help text and the track card: pure strings.
-// Moved from hud.ts lines 1773-1779 (copyCard) and 1780-1811 (HELP).
 import
 {
 	format_num, format_signed,

@@ -1,6 +1,5 @@
 // ui/tile_chain: the Easy Effects chain tile. The measured transfer curve with
 // its coherence, the stack and stream facts, and the hover text.
-// Moved from hud.ts 883-912, 1016, 1023-1024, 1110-1129, 1545-1550.
 import type
 {
 	t_cell, t_chain, t_chain_ee, t_chain_graph, t_chain_plugin,

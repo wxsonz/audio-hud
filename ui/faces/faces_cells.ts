@@ -1,5 +1,4 @@
-// ui/faces: the cell builders every tile's face uses (old C and Fl).
-// Moved from hud.ts lines 1032-1033.
+// ui/faces: the cell builders every tile's face uses.
 import type { t_cell } from "../../shared/index.ts";
 
 /* p: 0 printed on the picture, 1 headline, 2 detail, 3 deep */

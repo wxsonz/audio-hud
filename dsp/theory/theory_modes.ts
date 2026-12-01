@@ -1,5 +1,4 @@
 // dsp/theory: the modes of a key and which one a track's pitch profile uses.
-// Moved from dsp.ts lines 1222-1245.
 import type { t_mode } from "../../shared/index.ts";
 import { MAJ, MIN } from "./theory_chords.ts";
 

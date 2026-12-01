@@ -1,7 +1,6 @@
 // Log-frequency rows of a spectrogram column: row edges and centres, the
 // fractional row of a frequency, the bins that feed each row at one FFT size,
-// and the rows in a frequency range. Moved from dsp.ts (rowEdge, rowFreq,
-// rowOfFreq, class RowMap, rowsIn).
+// and the rows in a frequency range.
 import { FMIN, LOG_SPAN, RATE, ROWS } from "../../shared/index.ts";
 import type { t_row_map } from "./fft_types.ts";
 

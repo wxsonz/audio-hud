@@ -1,5 +1,4 @@
-// ui/format: numbers, escaping and keys as text.
-// Moved from hud.ts lines 20-26 and 1038-1039. Contract: CONTRACT.md.
+// ui/format: numbers, escaping and keys as text. Contract: CONTRACT.md.
 
 /* "–" stands for a missing or unusable value */
 const MISSING = "–";

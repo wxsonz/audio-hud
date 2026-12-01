@@ -1,6 +1,5 @@
-// ui/tile_loudness: the loudness tile. The 20 s history of M, S and peak,
-// the I line, the LRA band, its header words, numeric face and hover text.
-// Moved from hud.ts lines 573-630, 985-989, 1040-1052, 1470-1474.
+// ui/tile_loudness: the loudness tile. The 20 s history of M, S and peak, the I
+// line, the LRA band, its header words, numeric face and hover text.
 import type {
 	t_cell, t_stats, t_tile, t_tile_view,
 } from "../../shared/index.ts";

@@ -1,5 +1,4 @@
 // Tables the analysis and the screen both read (FLOW-4: rows, not branches).
-// Moved unchanged from dsp.ts lines 17-29 and 179-184.
 import { BPM_MIN, NB } from "./audio_constants.ts";
 
 export const NOTES: readonly string[] = [

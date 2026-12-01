@@ -1,6 +1,5 @@
 // ui/lane: the lane's text (title, numbers, right side). Pure: it reads the
-// views and the values it is given and writes nothing. Moved from hud.ts
-// updateText (the lane part) and the lane readout.
+// views and the values it is given and writes nothing.
 import type {
 	t_chain_app, t_sources, t_stats, t_tempo_view,
 } from "../../shared/index.ts";

@@ -1,5 +1,5 @@
-// Moved from test/spectrum.test.ts: calibration of the multi-resolution rows,
-// features and stereo. (The transfer curve test went with dsp/transfer.)
+// Calibration of the multi-resolution rows, features and stereo. (The transfer
+// curve test went with dsp/transfer.)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import

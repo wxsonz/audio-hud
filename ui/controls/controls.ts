@@ -1,5 +1,5 @@
 // Key dispatch: every key, and so every menu item, becomes a request to the
-// owner of the state. Moved from hud.ts lines 1773-1779 and 1886-1967.
+// owner of the state.
 import { lib_clamp } from "../../lib/index.ts";
 import { view_max_depth } from "../view/index.ts";
 import { controls_help_html, controls_track_card } from "./controls_help.ts";

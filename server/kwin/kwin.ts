@@ -1,6 +1,6 @@
 // server/kwin: is the HUD window on screen? Reads its desktop and minimised
-// state from KWin, and takes Simple Grid's posts while a grid is up.
-// Moved from server.ts lines 121-163 and 496-501. Contract: CONTRACT.md.
+// state from KWin, and takes Simple Grid's posts while a grid is up. Contract:
+// CONTRACT.md.
 import type { t_exec } from "../exec/index.ts";
 import { exec_watch } from "../exec/index.ts";
 import { http_json } from "../http/index.ts";

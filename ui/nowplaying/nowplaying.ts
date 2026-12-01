@@ -1,5 +1,5 @@
 // ui/nowplaying: the player, the audio chain and the capture source, from
-// server events. Moved from hud.ts lines 158-161, 267-325.
+// server events.
 import type { t_player_view } from "../../shared/ui_context.ts";
 import type
 {

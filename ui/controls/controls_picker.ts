@@ -1,5 +1,5 @@
 // The module picker, the source picker, and drag and drop of modules.
-// Moved from hud.ts lines 1673-1752 (the edit half is in ui/layout), 1754-1772.
+// The edits of the slots are in ui/layout.
 import { lib_clamp } from "../../lib/index.ts";
 import { format_escape } from "../format/index.ts";
 import type { t_sources } from "../../shared/index.ts";

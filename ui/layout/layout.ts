@@ -1,5 +1,5 @@
 // ui/layout: the owner of the slots and the current layout index; puts the
-// module elements in order and sizes them. Moved from hud.ts 1562-1628.
+// module elements in order and sizes them.
 import type
 {
 	t_layout_file, t_slot, t_sources,

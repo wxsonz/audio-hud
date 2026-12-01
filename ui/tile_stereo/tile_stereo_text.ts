@@ -1,6 +1,5 @@
 // ui/tile_stereo: the words and numbers of the stereo tile: header, one line,
-// the numeric face and the hover text. Moved from hud.ts lines 957, 1006-1008,
-// 1085-1091 and 1494-1498.
+// the numeric face and the hover text.
 import {
 	FMIN, LOG_SPAN, RADAR_BANDS, WIDTH_BANDS,
 } from "../../shared/index.ts";

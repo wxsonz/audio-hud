@@ -1,6 +1,5 @@
 // Per-sample meters (K-weighting, true peak), 100 ms blocks, integrated
 // loudness, loudness range, dynamic range.
-// Moved from dsp.ts lines 162-177, 323-441 and 1059-1065.
 import { BLOCK, HOP } from "../../shared/index.ts";
 import
 {

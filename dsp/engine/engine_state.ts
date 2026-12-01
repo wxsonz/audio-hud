@@ -1,6 +1,5 @@
-// The state of one analysis engine (every field of the old Engine class) and
-// the three things that touch all of it: create, set gain, reset.
-// Moved from dsp.ts lines 211-321 (constants, fields, constructor).
+// The state of one analysis engine and the three things that touch all of it:
+// create, set gain, reset.
 import {
 	BAL, NB, OLEN, RADAR_BANDS, RATE, ROWS, WIDTH_BANDS,
 } from "../../shared/index.ts";

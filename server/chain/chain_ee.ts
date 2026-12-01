@@ -1,6 +1,6 @@
 // server/chain: Easy Effects state (running, bypassed, the plugin stack). It
-// never starts the app: `easyeffects -b 3` runs only while it is there.
-// Moved from server.ts lines 207-256. Its memory lives in t_ee_state.
+// never starts the app: `easyeffects -b 3` runs only while it is there. Its
+// memory lives in t_ee_state.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import type { t_exec } from "../exec/index.ts";
 import type { t_chain_ee, t_chain_plugin } from "../../shared/index.ts";

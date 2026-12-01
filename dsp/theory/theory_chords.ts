@@ -1,5 +1,5 @@
-// dsp/theory: chord templates, the best chord for a chroma, and roman
-// numerals of a chord in a key. Moved from dsp.ts lines 1067-1139.
+// dsp/theory: chord templates, the best chord for a chroma, and roman numerals
+// of a chord in a key.
 import type { t_chord_hit, t_quality, t_roman } from "../../shared/index.ts";
 import { NOTES } from "../../shared/index.ts";
 

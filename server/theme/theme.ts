@@ -1,5 +1,5 @@
 // server/theme: the terminal scheme and app colours for /theme, and a watch
-// that says when a scheme file is rewritten. Moved from server.ts 407-415, 26.
+// that says when a scheme file is rewritten.
 import { readFileSync, watch, existsSync } from "node:fs";
 import type { FSWatcher } from "node:fs";
 import { http_json } from "../http/index.ts";

@@ -1,5 +1,4 @@
 // Types of ui/playlog: what it needs from the page and what it publishes.
-// Moved from the stub of index.ts.
 import type { t_library_view } from "../../shared/ui_context.ts";
 import type { t_lane_json, t_now, t_stats } from "../../shared/index.ts";
 

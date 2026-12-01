@@ -1,6 +1,6 @@
 // server/chain: the PipeWire chain (quantum, default sink, xruns, Spotify's
 // stream, apps) as the `chain` event. Contract: CONTRACT.md. The Easy Effects
-// part is in chain_ee.ts. Moved from server.ts lines 28-41 and 300-379.
+// part is in chain_ee.ts.
 import type { t_exec } from "../exec/index.ts";
 import type {
 	t_chain, t_chain_app, t_chain_stream,

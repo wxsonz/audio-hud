@@ -1,5 +1,5 @@
 // ui/nowplaying: the pure rules of the capture source and the volume
-// compensation. Moved from hud.ts lines 158-161, 313-325.
+// compensation.
 import type
 {
 	t_chain, t_chain_app, t_sources,

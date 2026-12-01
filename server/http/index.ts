@@ -1,5 +1,5 @@
-// server/http: Host check, routing and replies for the local server.
-// Moved from server.ts lines 381-395, 555-563. Contract: CONTRACT.md.
+// server/http: Host check, routing and replies for the local server. Contract:
+// CONTRACT.md.
 export { http_create, http_json, http_read_body, HTTP_BODY_LIMIT_BYTES }
 	from "./http.ts";
 export type

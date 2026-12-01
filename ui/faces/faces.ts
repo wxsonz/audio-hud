@@ -1,5 +1,4 @@
 // ui/faces: choose each tile's arrangement and write its face into the DOM.
-// Moved from hud.ts lines 1315-1413 (arrMode, lab, box, layoutFace).
 import type { t_cell } from "../../shared/index.ts";
 import type { t_view_view } from "../../shared/ui_context.ts";
 import type { t_tile_dom } from "../page/index.ts";

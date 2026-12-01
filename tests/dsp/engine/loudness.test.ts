@@ -1,5 +1,5 @@
-// Moved from test/loudness.test.ts: true peak, DR and gain compensation
-// (the EBU cases are B2 in engine.test.ts, the gain rule is B6).
+// True peak, DR and gain compensation (the EBU cases are B2 in engine.test.ts,
+// the gain rule is B6).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import

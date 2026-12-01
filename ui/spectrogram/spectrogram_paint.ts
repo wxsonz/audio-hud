@@ -1,5 +1,4 @@
 // ui/spectrogram: the history ring's state, the row tables and the pixels.
-// Moved from hud.ts lines 173-176, 419-426, 437-458 and 476-493.
 import type {
 	t_surface_view, t_theme_view, t_view_view,
 } from "../../shared/ui_context.ts";

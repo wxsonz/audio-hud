@@ -1,5 +1,4 @@
-// Moved from test/music.test.ts: tempo, swing, chords, key and tuning on
-// synthetic music.
+// Tempo, swing, chords, key and tuning on synthetic music.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import

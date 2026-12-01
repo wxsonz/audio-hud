@@ -1,5 +1,4 @@
 // Sizes and rates every part of audio-hud agrees on (FLOW-9 rows in FIELDS.md).
-// Moved unchanged from dsp.ts lines 5-16.
 // Pinned by tests/golden/shared.test.ts.
 
 /* sample rate of the capture, Hz */

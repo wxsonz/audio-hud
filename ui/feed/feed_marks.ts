@@ -1,5 +1,4 @@
 // ui/feed: which canvases each worker message makes dirty (a table, FLOW-4).
-// Moved from the mark(...) calls of hud.ts lines 236-252.
 import type { t_from_worker } from "../../shared/index.ts";
 
 /* cols, lane and status mark nothing: the spectrogram and the lane tiles

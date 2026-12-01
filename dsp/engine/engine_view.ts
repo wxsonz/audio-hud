@@ -1,7 +1,6 @@
 // What the engine publishes: the stats snapshot, the tempo view, the columns,
 // the onset stream and the lane points to take, the radar and long-term
 // spectrum.
-// Moved from dsp.ts lines 943-1051.
 import { HOP, NB, NOTES, ORATE, PRIOR, RATE, ROWS }
 	from "../../shared/index.ts";
 import type

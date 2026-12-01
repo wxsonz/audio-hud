@@ -1,6 +1,5 @@
 // Chroma, tuning, bass note, chord steps, key, progression and mode; and the
 // 0.5 s tick that runs the slow readings.
-// Moved from dsp.ts lines 187-188, 667-774 and 919-941.
 import { HOP, NOTES, RATE } from "../../shared/index.ts";
 import { lib_clamp, lib_ease } from "../../lib/index.ts";
 import type { t_fft } from "../fft/index.ts";

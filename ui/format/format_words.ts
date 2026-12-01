@@ -1,5 +1,5 @@
-// ui/format: the vocabulary, one table of thresholds per word.
-// Moved from hud.ts lines 947-957. The walker is shared: rows, not branches.
+// ui/format: the vocabulary, one table of thresholds per word. The walker is
+// shared: rows, not branches.
 type t_word_step = [number, string];
 
 const PLR_STEPS: t_word_step[] = [

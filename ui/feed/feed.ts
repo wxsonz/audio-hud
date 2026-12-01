@@ -1,5 +1,4 @@
 // ui/feed: messages from the worker in, latest values and eased copies out.
-// Moved from hud.ts lines 164-185, 236-252 and 367-395 (the hist writes).
 import { RADAR_BANDS, ROWS } from "../../shared/index.ts";
 import type
 {

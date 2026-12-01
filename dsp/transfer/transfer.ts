@@ -1,6 +1,6 @@
-// The Easy Effects transfer curve: A (pre-EE) and B (post-EE) go into rings,
-// a GCC-PHAT lag lines them up, and per-band cross and auto spectra give the
-// gain and coherence of each band. Moved from dsp.ts (class Transfer).
+// The Easy Effects transfer curve: A (pre-EE) and B (post-EE) go into rings, a
+// GCC-PHAT lag lines them up, and per-band cross and auto spectra give the gain
+// and coherence of each band.
 import { lib_db, lib_ease } from "../../lib/index.ts";
 import { FMAX, FMIN, LOG_SPAN, RATE, XF_BANDS } from "../../shared/index.ts";
 import { fft_create, fft_inverse, fft_transform } from "../fft/index.ts";

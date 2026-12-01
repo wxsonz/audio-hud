@@ -1,6 +1,4 @@
-// ui/tile_rhythm: the rhythm and necklace tiles.
-// Moved from hud.ts lines 632-687, 1266-1313, 990-993, 1021-1022, 1053-1068,
-// 1151-1159, 1475-1483, 1526-1536. Contract: CONTRACT.md.
+// ui/tile_rhythm: the rhythm and necklace tiles. Contract: CONTRACT.md.
 import type { t_tile } from "../../shared/index.ts";
 import type { t_tile_deps } from "../../shared/ui_context.ts";
 import { tile_rhythm_make } from "./tile_rhythm.ts";

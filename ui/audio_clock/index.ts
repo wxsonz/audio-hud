@@ -1,6 +1,5 @@
-// ui/audio_clock: the worker that runs the engine on the audio clock and
-// posts results.
-// Moved from worker.ts (all 108 lines). Contract: CONTRACT.md.
+// ui/audio_clock: the worker that runs the engine on the audio clock and posts
+// results. Contract: CONTRACT.md.
 export { clock_create } from "./audio_clock.ts";
 export type
 {

@@ -1,5 +1,5 @@
-// ui/theme: the colour helpers. Pure: hex text to numbers, and the colour of
-// a direction or a frequency. Moved from hud.ts lines 40-47 and 75-100.
+// ui/theme: the colour helpers. Pure: hex text to numbers, and the colour of a
+// direction or a frequency.
 import { lib_clamp } from "../../lib/index.ts";
 
 /* the role colours the direction and frequency maps read, as [r, g, b] */

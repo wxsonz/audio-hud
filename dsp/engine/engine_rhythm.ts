@@ -1,6 +1,5 @@
 // Onset function, tempo votes, beat grid, swing and meter. The necklace that
 // the onset frame also feeds is in engine_necklace.ts.
-// Moved from dsp.ts lines 179-186 (vote constants), 543-625 and 775-917.
 import
 {
 	BPM_MAX, BPM_MIN, NB, OLEN, ORATE, PRIOR, RATE,

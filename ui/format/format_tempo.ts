@@ -1,5 +1,4 @@
 // ui/format: the felt double time of a locked tempo (hot jazz, tango, samba).
-// Moved from hud.ts lines 940-945; the tempo is an argument now, not a global.
 import { BPM_MAX, BPM_MIN, type t_tempo_view } from "../../shared/index.ts";
 
 /* the eighth-note level, when it is nearly as strong as the beat; else NaN */

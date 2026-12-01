@@ -1,6 +1,5 @@
 // ui/audio_clock: read one /pcm stream, cut it into whole stereo frames, and
 // retry after 1 s while it is still wanted.
-// Moved from worker.ts lines 19-41 (pump).
 import type { t_clock_deps, t_pump } from "./audio_clock_types.ts";
 
 /* bytes of one stereo f32 frame */

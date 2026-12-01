@@ -1,5 +1,4 @@
 // The play log: open (import, index), append, answers, and the three routes.
-// Moved from server.ts lines 43-50, 502-522, 538-551.
 import { existsSync, statSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 import { http_json } from "../http/index.ts";

@@ -1,6 +1,6 @@
-// server/mpris: read the player over MPRIS and publish it as `now`. A watch
-// of PropertiesChanged and Seeked lines refreshes it; a 5 s poll runs only
-// while a client listens. Moved from server.ts (64-120, 204-205).
+// server/mpris: read the player over MPRIS and publish it as `now`. A watch of
+// PropertiesChanged and Seeked lines refreshes it; a 5 s poll runs only while a
+// client listens.
 import type { t_exec } from "../exec/index.ts";
 import { exec_watch } from "../exec/index.ts";
 import type { t_now } from "../../shared/index.ts";

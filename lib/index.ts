@@ -1,5 +1,4 @@
 // Small number and storage helpers that know nothing about audio-hud (SHAPE-1).
-// Moved unchanged from dsp.ts lines 36-45 and hud.ts lines 20-33.
 
 export function lib_clamp(v: number, lo: number, hi: number): number
 {

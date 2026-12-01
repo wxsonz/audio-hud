@@ -1,6 +1,5 @@
 // ui/radar: the stereo radar. Each band is an arc at its direction and level;
-// the trail fades between frames. Moved from hud.ts lines 495-545 and
-// 1447-1459. Contract: CONTRACT.md.
+// the trail fades between frames. Contract: CONTRACT.md.
 import type { t_drawer } from "../../shared/index.ts";
 import {
 	FMIN, LOG_SPAN, RADAR_BANDS, RADAR_FLOOR,

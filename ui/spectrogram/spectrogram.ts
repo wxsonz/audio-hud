@@ -1,5 +1,4 @@
 // ui/spectrogram: the column history and the scrolling heatmap canvas.
-// Moved from hud.ts lines 6-9, 256-265, 437-493 and 1438-1446.
 import type { t_cols, t_drawer } from "../../shared/index.ts";
 import { FMIN, HOP, LOG_SPAN, RATE, ROWS } from "../../shared/index.ts";
 import type {

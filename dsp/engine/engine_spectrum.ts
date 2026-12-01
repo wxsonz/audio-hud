@@ -1,7 +1,5 @@
 // Per hop: the three FFT tiers, the spectrogram column, the radar, and the
 // spectral, stereo and balance features.
-// Moved from dsp.ts lines 445-541 (hop, silentHop, tierRows, radar) and
-// 627-666 (features).
 import { HOP, OLEN, ORATE, RADAR_BANDS, RADAR_FLOOR, RATE, ROWS }
 	from "../../shared/index.ts";
 import { lib_ease, lib_mean, lib_pdb } from "../../lib/index.ts";

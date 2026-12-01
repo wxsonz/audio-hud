@@ -1,5 +1,4 @@
 // ui/feed: the display copies the tiles draw, gliding toward the latest data.
-// Moved from hud.ts lines 196-224 (glide, gl, glideViews).
 import { BAL, RADAR_BANDS, ROWS } from "../../shared/index.ts";
 import type { t_radar, t_stats } from "../../shared/index.ts";
 import type { t_tone_display } from "../../shared/ui_context.ts";

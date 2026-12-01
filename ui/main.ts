@@ -396,7 +396,7 @@ export function main_start(env: t_main_env): t_main
 		schedule.mark_all();
 	}
 
-	/* size every canvas to its box, then repaint (old layout()) */
+	/* size every canvas to its box, then repaint */
 	function resize_all(): void
 	{
 		const force = surface.update();

@@ -1,6 +1,5 @@
 // ui/layout: the edits of the slots of one layout. Each returns whether it
 // changed anything, so the caller runs on_change only then.
-// Moved from hud.ts lines 1657-1672, 1695-1708, 1934-1949.
 import type { t_slot } from "../../shared/index.ts";
 import { lib_clamp } from "../../lib/index.ts";
 import { SLOT_W_MAX, SLOT_W_MIN } from "./layout_defs.ts";

@@ -1,8 +1,5 @@
-// The per-track scope of the page: means while a track plays, the log post
-// when it ends, the library and the last play of the track.
-// Moved from hud.ts: trackInfo library acc listened (190-194), fetchTrack
-// fetchLibrary accAdd accMean summary logTrack (326-365), onStats (372-380),
-// pct (846-852), libBal refreshLibBal (774-775, 2043-2050).
+// The per-track scope of the page: means while a track plays, the log post when
+// it ends, the library and the last play of the track.
 import { BAL } from "../../shared/index.ts";
 import type
 {

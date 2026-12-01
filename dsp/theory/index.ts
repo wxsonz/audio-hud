@@ -1,6 +1,5 @@
 // dsp/theory: names for notes, keys, chords, progressions, modes and rhythm
-// patterns. Moved from dsp.ts lines 47-55 and 1067-1301; the groove namer
-// is new. Contract: CONTRACT.md.
+// patterns. Contract: CONTRACT.md.
 export { theory_note_of, theory_camelot } from "./theory_names.ts";
 export {
 	theory_best_chord, theory_roman_of, theory_triad_class,

@@ -1,6 +1,5 @@
-// ui/layout: the defaults, the sanitising of a saved layout, the reading of
-// the layout file and the body of its save. Moved from hud.ts 1578-1590,
-// 1629-1656.
+// ui/layout: the defaults, the sanitising of a saved layout, the reading of the
+// layout file and the body of its save.
 import type
 {
 	t_layout, t_layout_file, t_slot, t_sources,

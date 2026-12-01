@@ -1,5 +1,5 @@
-// dsp/theory: named chord progressions, roman numeral parsing, and the match
-// of the latest chords against them. Moved from dsp.ts lines 1141-1221.
+// dsp/theory: named chord progressions, roman numeral parsing, and the match of
+// the latest chords against them.
 import type { t_prog } from "../../shared/index.ts";
 import { MAJ, NUMS } from "./theory_chords.ts";
 

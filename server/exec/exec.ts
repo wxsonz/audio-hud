@@ -1,7 +1,6 @@
 // server/exec: run one program and read its output, or watch one and hand on
 // its stdout chunks. The only place that spawns (CONTRACT.md).
-// Moved from server.ts: run (19-24), watchMpris, watchDesk and lines (the
-// three respawn loops), which now share exec_watch.
+// The respawning watches share exec_watch.
 import { execFile, spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 

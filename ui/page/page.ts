@@ -1,5 +1,5 @@
 // ui/page: the typed lookup of the page's elements and the writes that keep
-// them current. Moved from hud.ts lines 127-151, 132-135 and 960-963.
+// them current.
 import type { t_tile_view } from "../../shared/index.ts";
 
 export const TILE_IDS: readonly string[] = [

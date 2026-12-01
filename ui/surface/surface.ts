@@ -1,5 +1,5 @@
 // ui/surface: the device pixel ratio, the font, canvas fitting and the small
-// drawing helpers every tile shares. Moved from hud.ts (see CONTRACT.md).
+// drawing helpers every tile shares.
 import type
 {
 	t_surface_view, t_tag, t_theme_view,
@@ -33,7 +33,7 @@ const FREQ_TICKS: [number, string][] = [
 	[100, "100"], [1000, "1k"], [10000, "10k"],
 ];
 
-/* a missing or zero ratio reads as 1, as the old layout did */
+/* a missing or zero ratio reads as 1 */
 function surface_read_ratio(read: () => number): number
 {
 	return read() || 1;

@@ -1,5 +1,4 @@
 // ui/faces: pure packing of a face's cells into columns, rows and a font size.
-// Moved from hud.ts lines 1034, 1318-1325, 1337-1389 (vlen, colsW .. plan).
 import { lib_clamp } from "../../lib/index.ts";
 
 export type t_pack_rows = { cols: number; rows: number };

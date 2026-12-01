@@ -1,5 +1,5 @@
 // ui/theme: the heatmap palettes. A stop is [position, r, g, b]; the lookup
-// table is 256 steps built from them. Moved from hud.ts lines 53-63, 85-101.
+// table is 256 steps built from them.
 import { lib_clamp } from "../../lib/index.ts";
 import { theme_hex } from "./theme_colour.ts";
 

@@ -1,5 +1,4 @@
 // The rhythm tile: onset function, beat grid, tempo votes and the beat pulse.
-// Moved from hud.ts lines 632-687, 993, 1053-1068, 1475-1483.
 import type { t_cell, t_stats, t_tile, t_tile_view }
 	from "../../shared/index.ts";
 import { BPM_MAX, BPM_MIN, NB, ORATE, PRIOR } from "../../shared/index.ts";

@@ -1,5 +1,5 @@
 // server/events: the open SSE streams and the latest payload of each event.
-// Contract: CONTRACT.md. Moved from server.ts lines 57-62 and 487-495.
+// Contract: CONTRACT.md.
 import type { ServerResponse } from "node:http";
 import type { t_route_entry } from "../http/index.ts";
 import type { t_event_name } from "../../shared/index.ts";

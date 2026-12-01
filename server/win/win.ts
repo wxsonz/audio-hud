@@ -1,6 +1,5 @@
-// server/win: Windows now-playing (media.ps1), the apps list (hudcap apps),
-// the /pcm capture and the title-bar commands. Contract: CONTRACT.md.
-// Moved from server.ts 164-203, 416-437 and 523-530.
+// server/win: Windows now-playing (media.ps1), the apps list (hudcap apps), the
+// /pcm capture and the title-bar commands. Contract: CONTRACT.md.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { exec_watch } from "../exec/index.ts";
 import type { t_exec } from "../exec/index.ts";

@@ -1,5 +1,4 @@
 // ui/view: the user's view choices and their persistence.
-// Moved from hud.ts lines 154-163 and the state writes inside doKey.
 import type { t_view_view } from "../../shared/ui_context.ts";
 import { lib_clamp } from "../../lib/index.ts";
 import type { t_store } from "../../lib/index.ts";

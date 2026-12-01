@@ -1,6 +1,5 @@
 // dsp/engine: PCM in, columns, lane points and track stats out, on the audio
-// clock.
-// Moved from dsp.ts lines 162-1065 (class Engine). Contract: CONTRACT.md.
+// clock. Contract: CONTRACT.md.
 export
 {
 	engine_create, engine_reset, engine_set_gain_db,

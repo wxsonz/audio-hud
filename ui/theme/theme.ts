@@ -1,6 +1,5 @@
 // ui/theme: the colour state of the page. One t_theme object holds the roles,
 // the palette and the colour mappings; resolve() applies a /theme reply.
-// Moved from hud.ts lines 35-49, 51-125, 1969-1981 (not the pollTheme timer).
 import type { t_store } from "../../lib/index.ts";
 import { RADAR_BANDS } from "../../shared/index.ts";
 import type { t_theme_view } from "../../shared/ui_context.ts";
@@ -143,7 +142,7 @@ function theme_set_css(
 	root_style.colorScheme = theme_is_dark(r.bg) ? "dark" : "light";
 }
 
-/* a dark background has a channel sum under 384 (old: < 384) */
+/* a dark background has a channel sum under 384 */
 function theme_is_dark(bg: string): boolean
 {
 	const sum = theme_hex(bg).reduce((a, v) => a + v, 0);

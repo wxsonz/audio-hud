@@ -1,6 +1,6 @@
 // Types of ui/lane: what the lane needs from the page and what it publishes.
-// Moved from the stub of index.ts. The text input takes the tempo and the
-// stream status as plain values, so lane_text stays pure.
+// The text input takes the tempo and the stream status as plain values, so
+// lane_text stays pure.
 import type {
 	t_drawer, t_lane, t_lane_json, t_stats, t_tempo_view,
 } from "../../shared/index.ts";

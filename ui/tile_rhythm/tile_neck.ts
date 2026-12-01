@@ -1,5 +1,4 @@
 // The rhythm necklace tile: one bar per layer on a circle, step 0 at the top.
-// Moved from hud.ts lines 1021-1022, 1151-1159, 1266-1313, 1526-1536.
 import type { t_cell, t_neck, t_stats, t_tile, t_tile_view }
 	from "../../shared/index.ts";
 import type { t_tile_deps } from "../../shared/ui_context.ts";

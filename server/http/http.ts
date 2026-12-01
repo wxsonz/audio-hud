@@ -1,5 +1,4 @@
-// Host check, routing and replies for the local server.
-// Moved from server.ts lines 381-395, 555-563. Contract: CONTRACT.md.
+// Host check, routing and replies for the local server. Contract: CONTRACT.md.
 import { createServer } from "node:http";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import type { t_method } from "../../shared/index.ts";

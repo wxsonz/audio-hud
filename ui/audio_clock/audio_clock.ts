@@ -1,7 +1,5 @@
 // ui/audio_clock: the clock itself: messages from the page in, PCM into the
 // engine(s), timers armed while there is something to say.
-// Moved from worker.ts lines 1-17, 43-79 (state, onTrack, onHeard, start,
-// heard, onmessage).
 import
 {
 	engine_create, engine_hops, engine_is_silent, engine_push, engine_reset,

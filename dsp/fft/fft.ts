@@ -1,5 +1,5 @@
 // Radix-2 FFT with a Hann window, and the per-bin L/R/M/S power of a stereo
-// block. Moved from dsp.ts (class FFT); the arithmetic is unchanged.
+// block.
 import type { t_fft, t_ring } from "./fft_types.ts";
 
 export function fft_create(n: number): t_fft

@@ -1,6 +1,5 @@
 // ui/tile_stereo: the picture of the stereo width tile. Side share per radar
 // band, coloured by pan, with the mono zone below 120 Hz shaded.
-// Moved from hud.ts lines 777-803.
 import { RADAR_BANDS, RADAR_FLOOR } from "../../shared/index.ts";
 import type { t_stats } from "../../shared/index.ts";
 import type { t_tile_deps } from "../../shared/ui_context.ts";

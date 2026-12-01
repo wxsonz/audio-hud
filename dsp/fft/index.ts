@@ -1,6 +1,4 @@
-// dsp/fft: FFT power spectra and the log-frequency row maps of the
-// spectrogram.
-// Moved from dsp.ts (FFT, RowMap, rowEdge/rowFreq/rowOfFreq, rowsIn).
+// dsp/fft: FFT power spectra and the log-frequency row maps of the spectrogram.
 // Contract: CONTRACT.md.
 export {
 	fft_analyse,

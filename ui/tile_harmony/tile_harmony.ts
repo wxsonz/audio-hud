@@ -1,6 +1,5 @@
 // The harmony tile: the circle of fifths filled by chroma, the chord tones
-// outlined, the key root dotted. Moved from hud.ts lines 805-831, 1009-1012,
-// 1092-1100 and the harm branch of readout (1499-1510).
+// outlined, the key root dotted.
 import type {
 	t_cell, t_stats, t_tile, t_tile_view,
 } from "../../shared/index.ts";

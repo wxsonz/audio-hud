@@ -1,5 +1,5 @@
 // ui/layout: the table of the 13 modules, the default layouts and the width
-// tables. Moved from hud.ts lines 1562-1600 (data only, no DOM here).
+// tables.
 
 export type t_mod_meta =
 {

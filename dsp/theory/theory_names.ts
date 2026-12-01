@@ -1,6 +1,5 @@
-// dsp/theory: names for notes and keys. A frequency becomes a note name
-// with its cents off, and a key becomes its Camelot wheel code.
-// Moved from dsp.ts lines 47-55.
+// dsp/theory: names for notes and keys. A frequency becomes a note name with
+// its cents off, and a key becomes its Camelot wheel code.
 import { NOTES } from "../../shared/index.ts";
 
 /* note name with octave (A4 = 440 Hz) and the deviation in cents */

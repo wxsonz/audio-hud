@@ -1,5 +1,5 @@
 // ui/tile_track: the track hexagon, six axes as percentiles of your own play
-// log. Moved from hud.ts lines 833-881, 1013-1015, 1101-1109, 1537-1544.
+// log.
 import type
 {
 	t_cell, t_stats, t_tile, t_tile_view, t_track_summary,

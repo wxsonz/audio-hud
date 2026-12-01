@@ -1,7 +1,5 @@
 // The scale tile: how much the track uses each of the 12 degrees above its
 // tonic, the mode's scale outlined and its colour note lit.
-// Moved from hud.ts lines 1017-1020, 1144-1150, 1246-1264 and the scale
-// branch of readout (1522-1530).
 import type {
 	t_cell, t_stats, t_tile, t_tile_view,
 } from "../../shared/index.ts";

@@ -1,5 +1,4 @@
 // ui/audio_clock: the shapes of the clock's world (deps) and of its state.
-// Moved from worker.ts lines 1-17 (state).
 import type { t_engine } from "../../dsp/engine/index.ts";
 import type { t_transfer } from "../../dsp/transfer/index.ts";
 import type { t_from_worker, t_to_worker } from "../../shared/index.ts";

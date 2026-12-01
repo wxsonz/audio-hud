@@ -1,5 +1,5 @@
-// The right-click menu: every control for the mouse, each item showing its
-// key. Moved from hud.ts lines 1812-1884 (the key half is in controls.ts).
+// The right-click menu: every control for the mouse, each item showing its key.
+// The key half is in controls.ts.
 import { lib_clamp } from "../../lib/index.ts";
 import { format_escape, format_signed } from "../format/index.ts";
 import { view_max_depth } from "../view/index.ts";

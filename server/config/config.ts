@@ -1,6 +1,5 @@
 // The process environment turned into the server's paths and settings, once.
 // Pure: the caller passes env, platform, home and repo dir in.
-// Moved from server.ts 12-16, 44, 53, 165, 209-210, 409.
 
 export type t_config =
 {

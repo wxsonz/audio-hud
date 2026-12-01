@@ -1,6 +1,5 @@
-// ui/audio_clock: the three output timers (16 ms, 100 ms, 500 ms) and the
-// idle rule that stops them while the engine is silent and nothing differs.
-// Moved from worker.ts lines 81-108 (the three setIntervals).
+// ui/audio_clock: the three output timers (16 ms, 100 ms, 500 ms) and the idle
+// rule that stops them while the engine is silent and nothing differs.
 import
 {
 	engine_is_silent, engine_long_term_db, engine_radar, engine_snapshot,

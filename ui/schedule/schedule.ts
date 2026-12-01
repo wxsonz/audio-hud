@@ -1,6 +1,5 @@
 // ui/schedule: which canvas redraws when. A frame is requested only while a
 // canvas is dirty or something still moves; an idle page has no frame at all.
-// Moved from hud.ts 226-233, 1986-2041 (decision 007 drops idle frames).
 import type { t_drawer } from "../../shared/index.ts";
 
 export type t_schedule_deps =

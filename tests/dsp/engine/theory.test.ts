@@ -1,5 +1,5 @@
-// Moved from test/theory.test.ts: the two tests that run the engine (the
-// theory functions themselves are tested in tests/dsp/theory).
+// The two tests that run the engine (the theory functions themselves are tested
+// in tests/dsp/theory).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import

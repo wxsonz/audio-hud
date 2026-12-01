@@ -1,5 +1,5 @@
 // ui/lane: the track lane. The whole song by position in 0.5 s bins, the last
-// play as a faint ghost, and the playhead. Moved from hud.ts (see CONTRACT.md).
+// play as a faint ghost, and the playhead.
 import type { t_lane, t_lane_json } from "../../shared/index.ts";
 import { lib_clamp } from "../../lib/index.ts";
 import { format_mmss, format_num } from "../format/index.ts";

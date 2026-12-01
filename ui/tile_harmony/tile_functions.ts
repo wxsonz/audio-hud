@@ -1,7 +1,5 @@
 // The chord-function tile: the live chord as a roman numeral, the last chords
 // as a strip coloured by function, and the matched progression name.
-// Moved from hud.ts lines 1009-1020, 1136-1143, 1193-1245, readout func
-// branch (1511-1521).
 import type {
 	t_cell, t_chord_step, t_stats, t_tile, t_tile_view,
 } from "../../shared/index.ts";

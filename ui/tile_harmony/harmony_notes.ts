@@ -1,6 +1,5 @@
 // The explanation tables of the harmony tiles: what a chord function, a named
 // progression and a mode mean. Data only.
-// Moved from hud.ts lines 1130, 1160-1192.
 
 /* the 12 scale degrees above the tonic, as written on the scale tile */
 export const DEG: readonly string[] = [

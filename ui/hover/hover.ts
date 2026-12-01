@@ -1,6 +1,5 @@
 // ui/hover: the tooltip. Watches the pointer over the module canvases and the
 // lane, asks the module under it for its text and places the tooltip near it.
-// Moved from hud.ts 1415-1435 and 1553-1559 (see CONTRACT.md).
 
 export type t_hover_deps =
 {

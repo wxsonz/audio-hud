@@ -1,7 +1,6 @@
 // The rhythm necklace: the drum bands' onset energy, folded onto the steps of
-// one bar on a phase grid that follows the beat tracker, and named. Replaces
-// the necklace half of the old onsetFrame / neck* methods (dsp.ts 543-625,
-// 775-917); the design and its numbers are the necklace lab's front.ts.
+// one bar on a phase grid that follows the beat tracker, and named. The
+// design and its numbers are ported from the necklace lab's front.ts.
 import { NECK_SUB, ORATE, RATE } from "../../shared/index.ts";
 import type { t_neck } from "../../shared/index.ts";
 import type { t_fft } from "../fft/index.ts";
