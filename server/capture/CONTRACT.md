@@ -4,7 +4,7 @@
 Serve the raw PCM of a tap: start `pw-record` at the graph's quantum on the right target, and link chosen apps into an app capture.
 
 ## Owns
-- `capture.ts` (the `/pcm` route and tap choice), `capture_links.ts` (the 2 s link manager), the app-capture counter
+- `capture.ts` (the `/pcm` route), `capture_args.ts` (the pw-record argument lists, the tap choice and the app pick, pure), `capture_links.ts` (the 2 s link manager), the app-capture counter (in the route's state, not at module level)
 
 ## Publishes (others may use this, and only this)
 - `capture_route(deps) -> t_route_entry`: `GET /pcm?tap=track|heard|<sink>` and `tap=apps&only=a,b` / `&except=a`; `deps = { exec, quantum }`
