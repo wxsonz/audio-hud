@@ -38,3 +38,10 @@ Replace the transitional `server/main.ts` (it only imports the old `server.ts`) 
 ## Done when
 All goldens above pass, `node server/main.ts` starts and `curl -s http://127.0.0.1:7787/library` answers.
 
+
+## Carried over from finished cards
+- card 12 (server/http): routes match method and path, so `POST /` is now 404. The old server answered `/` for any method (golden `server_static_routes`, key `POST /` = 200). Keep 404 (decide it here, re-record that golden key in card 45 with the reason "only GET serves the page"), unless something needs POST /. Nothing in the repo or the Spotify theme does.
+- card 12: the old "audio-hud: http://..." log line belongs here (on the server's `listening` event).
+- card 16 (server/theme): pass `cache_dir` from server/config into `theme_route` / `theme_watch`.
+- card 03 (server/config): `cache_dir` is the cache root (~/.cache), not ~/.cache/audio-hud.
+- card 04 (server/exec): the MPRIS refresh-on-exit is card 19's `on_exit` (if it landed); check it's wired.

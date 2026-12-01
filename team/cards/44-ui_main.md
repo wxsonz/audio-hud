@@ -48,3 +48,5 @@ The one file that creates every ui owner, hands each its dependencies and starts
 
 ## Carried over from finished cards
 - card 07 (ui/surface): `surface.update()` returns true on its first call after create (the old `lastDpr = 0`); keep OR-ing it into the frame's force-redraw flag, as the old layout code did.
+- card 38 (ui/hover): `hover_create` deps need `viewport: () => ({ w: innerWidth, h: innerHeight })` (window size comes in through deps). A readout is `(x, y) => string`, with no canvas argument.
+- card 26 (ui/playlog): call `playlog.on_track_change` BEFORE resetting the lane (it reads `lane_json()` synchronously), and do the worker reset yourself, as the old `onNow` did; playlog doesn't.
