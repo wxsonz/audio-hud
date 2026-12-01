@@ -1,34 +1,137 @@
 // Tests of ui/view, one per behaviour of its CONTRACT.md (PROOF-2).
-// Each starts as todo: write the body and the full title, then drop `todo`.
+// A fake store records every write so saving can be checked.
 import { test } from "node:test";
-import * as folder from "../../../ui/view/index.ts";
+import assert from "node:assert/strict";
+import { view_create, view_max_depth } from "../../../ui/view/index.ts";
 
-test("B1 When the store holds nerd=2, then nerd_level()", { todo: true }, () =>
+type t_fake_store =
 {
-	void folder;
+	get: (key: string) => string | null;
+	set: (key: string, value: string) => void;
+	data: Map<string, string>;
+	writes: string[];
+};
+
+function fake_store(init: Record<string, string>): t_fake_store
+{
+	const data = new Map(Object.entries(init));
+	const writes: string[] = [];
+
+	return {
+		data,
+		writes,
+		get: (key) => data.get(key) ?? null,
+		set: (key, value) =>
+		{
+			data.set(key, value);
+			writes.push(key);
+		},
+	};
+}
+
+test("B1 When the store holds nerd=2, then nerd_level() is 2, else 0..2", () =>
+{
+	assert.equal(view_create(fake_store({ nerd: "2" })).nerd_level(), 2);
+	assert.equal(view_create(fake_store({ nerd: "1" })).nerd_level(), 1);
+	assert.equal(view_create(fake_store({})).nerd_level(), 0);
+	assert.equal(view_create(fake_store({ nerd: "abc" })).nerd_level(), 0);
+	assert.equal(view_create(fake_store({ nerd: "9" })).nerd_level(), 2);
+	assert.equal(view_create(fake_store({ nerd: "-3" })).nerd_level(), 0);
 });
 
-test("B2 When next_nerd_level() is called, then the leve", { todo: true }, () =>
+test("B2 When next_nerd_level() is called, then 0,1,2,0 and saved", () =>
 {
-	void folder;
+	const st = fake_store({});
+	const v = view_create(st);
+	const seen: number[] = [];
+
+	for (let i = 0; i < 3; i++)
+	{
+		v.next_nerd_level();
+		seen.push(v.nerd_level());
+		assert.equal(st.data.get("nerd"), String(v.nerd_level()));
+	}
+	assert.deepEqual(seen, [1, 2, 0]);
 });
 
-test("B3 When set_depth(id, d) is called, then depth(id)", { todo: true }, () =>
+test("B3 When set_depth(id, d) is called, then d is limited", () =>
 {
-	void folder;
+	const v = view_create(fake_store({}));
+
+	assert.equal(view_max_depth("radar"), 0);
+	assert.equal(view_max_depth("track"), 0);
+	assert.equal(view_max_depth("chain"), 0);
+	assert.equal(view_max_depth("tone"), 2);
+	assert.equal(v.depth("tone"), 0);
+	v.set_depth("tone", 1);
+	assert.equal(v.depth("tone"), 1);
+	v.set_depth("tone", 5);
+	assert.equal(v.depth("tone"), 2);
+	v.set_depth("tone", -1);
+	assert.equal(v.depth("tone"), 0);
+	v.set_depth("radar", 2);
+	assert.equal(v.depth("radar"), 0);
+	v.set_depth("tone", 2);
+	v.set_depth("spec", 2);
+	v.reset_depths();
+	assert.equal(v.depth("tone"), 0);
+	assert.equal(v.depth("spec"), 0);
 });
 
-test("B4 When toggle_tilt() is called, then tilt() flips", { todo: true }, () =>
+test("B4 When toggle_tilt() is called, then tilt flips and is saved", () =>
 {
-	void folder;
+	const st = fake_store({});
+	const v = view_create(st);
+
+	assert.equal(v.tilt(), true);
+	v.toggle_tilt();
+	assert.equal(v.tilt(), false);
+	assert.equal(st.data.get("tilt"), "0");
+	v.toggle_tilt();
+	assert.equal(v.tilt(), true);
+	assert.equal(st.data.get("tilt"), "1");
+	assert.equal(view_create(fake_store({ tilt: "0" })).tilt(), false);
+	assert.equal(view_create(fake_store({ tilt: "1" })).tilt(), true);
 });
 
-test("B5 When add_spec_gain_db(6) is called, then spec_g", { todo: true }, () =>
+test("B5 When add_spec_gain_db(6) is called, then it is saved", () =>
 {
-	void folder;
+	const st = fake_store({ gain: "-6", offset: "10" });
+	const v = view_create(st);
+
+	assert.equal(v.spec_gain_db(), -6);
+	v.add_spec_gain_db(6);
+	assert.equal(v.spec_gain_db(), 0);
+	assert.equal(st.data.get("gain"), "0");
+	v.add_spec_gain_db(6);
+	assert.equal(v.spec_gain_db(), 6);
+	assert.equal(st.data.get("gain"), "6");
+	assert.equal(v.offset_ms(), 10);
+	v.shift_offset_ms(-5);
+	assert.equal(v.offset_ms(), 5);
+	assert.equal(st.data.get("offset"), "5");
+	assert.equal(view_create(fake_store({ gain: "x" })).spec_gain_db(), 0);
 });
 
-test("B6 paused, focus, help_on, fps start as false, -1,", { todo: true }, () =>
+test("B6 paused, focus, help_on, fps start unset and are not saved", () =>
 {
-	void folder;
+	const st = fake_store({});
+	const v = view_create(st);
+
+	assert.equal(v.paused(), false);
+	assert.equal(v.focus(), -1);
+	assert.equal(v.help_on(), false);
+	assert.equal(v.fps(), 0);
+	v.set_paused(true);
+	v.set_focus(3);
+	v.toggle_help();
+	v.set_fps(58);
+	assert.equal(v.paused(), true);
+	assert.equal(v.focus(), 3);
+	assert.equal(v.help_on(), true);
+	assert.equal(v.fps(), 58);
+	v.close_help();
+	assert.equal(v.help_on(), false);
+	v.set_depth("tone", 1);
+	assert.deepEqual(st.writes, []);
 });

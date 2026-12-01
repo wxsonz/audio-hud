@@ -1,0 +1,147 @@
+// ui/view: the user's view choices and their persistence.
+// Moved from hud.ts lines 154-163 and the state writes inside doKey.
+import type { t_view_view } from "../../shared/ui_context.ts";
+import { lib_clamp } from "../../lib/index.ts";
+import type { t_store } from "../../lib/index.ts";
+
+export type t_view = t_view_view &
+{
+	set_nerd_level: (n: number) => void;
+	next_nerd_level: () => void;
+	set_depth: (id: string, d: number) => void;
+	reset_depths: () => void;
+	set_paused: (on: boolean) => void;
+	toggle_tilt: () => void;
+	add_spec_gain_db: (d: number) => void;
+	shift_offset_ms: (d: number) => void;
+	set_fps: (n: number) => void;
+	/* index into the shown modules, -1 = none */
+	focus: () => number;
+	set_focus: (i: number) => void;
+	help_on: () => boolean;
+	toggle_help: () => void;
+	close_help: () => void;
+};
+
+type t_view_state =
+{
+	nerd: 0 | 1 | 2;
+	depth: Record<string, number>;
+	paused: boolean;
+	tilt: boolean;
+	gain: number;
+	offset: number;
+	fps: number;
+	focus: number;
+	help: boolean;
+};
+
+/* modules that have no deeper face than the glance */
+const FLAT_IDS = ["radar", "track", "chain"];
+
+export function view_max_depth(id: string): number
+{
+	if (FLAT_IDS.includes(id))
+		return 0;
+	return 2;
+}
+
+/* a stored number; garbage or missing reads as 0 */
+function view_read_number(store: t_store, key: string): number
+{
+	return Number(store.get(key) ?? 0) || 0;
+}
+
+function view_nerd_of(n: number): 0 | 1 | 2
+{
+	const c = lib_clamp(n, 0, 2);
+
+	if (c >= 2)
+		return 2;
+	if (c >= 1)
+		return 1;
+	return 0;
+}
+
+export function view_create(store: t_store): t_view
+{
+	/* 1. read what was saved */
+	const s: t_view_state =
+	{
+		nerd: view_nerd_of(view_read_number(store, "nerd")),
+		depth: {},
+		paused: false,
+		tilt: store.get("tilt") !== "0",
+		gain: view_read_number(store, "gain"),
+		offset: view_read_number(store, "offset"),
+		fps: 0,
+		focus: -1,
+		help: false,
+	};
+
+	/* 2. the reads and the requests; only four values are saved */
+	return {
+		nerd_level: () => s.nerd,
+		depth: (id) => s.depth[id] ?? 0,
+		paused: () => s.paused,
+		tilt: () => s.tilt,
+		spec_gain_db: () => s.gain,
+		offset_ms: () => s.offset,
+		fps: () => s.fps,
+		focus: () => s.focus,
+		help_on: () => s.help,
+		set_nerd_level: (n) =>
+		{
+			s.nerd = view_nerd_of(n);
+			store.set("nerd", String(s.nerd));
+		},
+		next_nerd_level: () =>
+		{
+			s.nerd = view_nerd_of((s.nerd + 1) % 3);
+			store.set("nerd", String(s.nerd));
+		},
+		set_depth: (id, d) =>
+		{
+			s.depth[id] = lib_clamp(d, 0, view_max_depth(id));
+		},
+		reset_depths: () =>
+		{
+			s.depth = {};
+		},
+		set_paused: (on) =>
+		{
+			s.paused = on;
+		},
+		toggle_tilt: () =>
+		{
+			s.tilt = !s.tilt;
+			store.set("tilt", s.tilt ? "1" : "0");
+		},
+		add_spec_gain_db: (d) =>
+		{
+			s.gain += d;
+			store.set("gain", String(s.gain));
+		},
+		shift_offset_ms: (d) =>
+		{
+			s.offset += d;
+			store.set("offset", String(s.offset));
+		},
+		set_fps: (n) =>
+		{
+			s.fps = n;
+		},
+		set_focus: (i) =>
+		{
+			s.focus = i;
+		},
+		toggle_help: () =>
+		{
+			s.help = !s.help;
+		},
+		close_help: () =>
+		{
+			s.help = false;
+		},
+	};
+}
