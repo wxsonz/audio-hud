@@ -1,6 +1,6 @@
 # 007 Idle draws nothing (proposed: needs the human's OK)
 
-Status: proposed
+Status: accepted (the human, 2026-12-01: idle draws nothing; theme by fs.watch + SSE)
 Date: 2026-12-01
 
 ## Context
