@@ -1,7 +1,10 @@
-// The face helpers the ui_faces golden reads. When ui/faces is built, only
-// this file changes (import from ui/faces/index.ts); the golden must not.
-import { clamp } from "../../dsp.ts";
-import { load_hud_names } from "./hud_cut.ts";
+// The face helpers the ui_faces golden reads, now from ui/faces/index.ts.
+// The golden test and its data do not change.
+import
+{
+	face_cell, face_cols_width, face_flag, face_pack_fill, face_pack_rows,
+	face_plan, face_visible_length,
+} from "../../ui/faces/index.ts";
 
 export type t_cell = { h: string; p: number };
 export type t_plan =
@@ -25,14 +28,14 @@ export type t_ui_faces =
 
 export function subject_ui_faces(): t_ui_faces
 {
-	/* the `const FLOOR = 10, CAP = 13, CHW, LH, GAP` line comes first */
-	const names = [
-		"C", "Fl", "vlen", "FLOOR", "MIN_PIC", "ROUND", "colsW", "packFill",
-		"packRows", "plan",
-	];
-	const returns = [
-		"C", "Fl", "vlen", "colsW", "packFill", "packRows", "plan",
-	];
-
-	return load_hud_names(names, returns, { clamp }) as unknown as t_ui_faces;
+	return {
+		C: face_cell,
+		Fl: face_flag,
+		vlen: face_visible_length,
+		colsW: face_cols_width,
+		packFill: face_pack_fill,
+		packRows: face_pack_rows,
+		plan: (id, mode, prios, lens, W, H, key) =>
+			face_plan({ id, mode, prios, lens, w: W, h: H, key }),
+	};
 }
