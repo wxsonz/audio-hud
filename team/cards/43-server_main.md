@@ -47,3 +47,5 @@ All goldens above pass, `node server/main.ts` starts and `curl -s http://127.0.0
 - card 04 (server/exec): the MPRIS refresh-on-exit is card 19's `on_exit` (if it landed); check it's wired.
 - card 14 (server/events): the old `checkDesk` call on a new /events client goes through events' `on_connect` hook; wire it here. The 15 s ping now runs only while a client is connected (on purpose).
 - card 13 (server/assets): `/` serves `ui/page/index.html`; the old `/hud.js` `/dsp.js` `/worker.js` routes are gone (decision 003; the Spotify pane only uses /theme and /?embed=1).
+- card 19 (server/mpris): call `mpris.refresh` from events' `on_connect`; refresh-on-exit is already inside mpris (exec `on_exit`, B7). The 5 s poll now starts on the first client and stops when none are left.
+- card 22 (server/win): win readers share one line buffer across respawns; reset it from exec's `on_exit` (now exists) if cheap.

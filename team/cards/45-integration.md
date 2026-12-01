@@ -27,3 +27,7 @@ depends on cards: 43 (server/main.ts), 44 (ui/main.ts) (all built and green befo
 ## Done when
 `npm run check` and `npm run check:final` pass, the page runs against `server/main.ts`, and the report has the numbers and the human's list.
 
+
+## Carried over from finished cards: add to the human's look-and-feel list
+- card 29 (ui/radar): the radar square is sized from its canvas's css height (not the main element): check it is still square and the same size as before.
+- card 36/38: hover readouts on every tile and the chain still show the old text.
