@@ -10,7 +10,7 @@ Linux (needs PipeWire, Node and Chromium):
 ```sh
 ./audio-hud
 ```
-Windows:
+Windows (untested since the rewrite; reports welcome):
 ```
 powershell -ExecutionPolicy Bypass -File win\setup.ps1   # first time only
 .\audio-hud.ps1
