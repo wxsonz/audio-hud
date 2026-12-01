@@ -7,6 +7,8 @@ import type { t_finding } from "./check_core.ts";
 
 const PURE_DIRS = ["dsp", "shared", "lib"];
 const UI_CONTEXT = "shared/ui_context.ts";
+/* the page's wiring file has no index.ts: only its own test may import it */
+const WIRING_TESTS: Record<string, string> = { "ui/main": "ui/main.ts" };
 const IMPORT_RE = /(?:from\s+|import\s*\(\s*|import\s+)["']([^"']+)["']/g;
 
 /* every relative or node: import of a file, with its line number */
@@ -94,6 +96,8 @@ export function cross_check(file: string): t_finding[]
 		if (there === own || exempt || !existsSync(join(ROOT, target)))
 			continue;
 		if (in_tests && there === tested)
+			continue;
+		if (WIRING_TESTS[tested] === target)
 			continue;
 		if (!is_index)
 			add(line, `imports ${target}: only a folder's index.ts is public`);

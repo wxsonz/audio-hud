@@ -6,63 +6,10 @@ import type { t_from_worker, t_to_worker } from "../../../shared/index.ts";
 import { fake_ctx } from "../../support/ui_fakes.ts";
 import type { t_fake } from "../page/fake_doc.ts";
 import { fake_page } from "../page/fake_doc.ts";
+import { main_start } from "../../../ui/main.ts";
+import type { t_main, t_main_env, t_reply } from "../../../ui/main.ts";
 
 type t_listener = (e: Record<string, unknown>) => void;
-
-/* ui/main.ts has no index.ts, and arch lets a test import only a folder's
-	index.ts: so the module is loaded by URL and its shapes are written here,
-	the same as `t_main_env` there (a drift shows as a failing test) */
-type t_reply =
-{
-	ok: boolean;
-	json: () => Promise<unknown>;
-	text: () => Promise<string>;
-};
-
-type t_storage =
-{
-	getItem: (k: string) => string | null;
-	setItem: (k: string, v: string) => void;
-};
-
-type t_worker =
-{
-	post: (msg: t_to_worker) => void;
-	listen: (fn: (msg: t_from_worker) => void) => void;
-};
-
-type t_events =
-{
-	addEventListener: (name: string, fn: (e: { data: string }) => void) => void;
-};
-
-type t_main_env =
-{
-	doc: Document;
-	win: Window;
-	storage: t_storage | null;
-	search: string;
-	fetch: (url: string, init?: RequestInit) => Promise<t_reply>;
-	new_worker: () => t_worker;
-	open_events: () => t_events;
-	request_frame: (fn: (ts_ms: number) => void) => number;
-	cancel_frame: (handle: number) => void;
-	perf_ms: () => number;
-	wall_ms: () => number;
-	device_pixel_ratio: () => number;
-	prefers_dark: () => boolean;
-	viewport: () => { w: number; h: number };
-	visible: () => boolean;
-	copy_text: (text: string) => Promise<void>;
-	later: (ms: number, fn: () => void) => void;
-	observe: (els: HTMLElement[], fn: () => void) => void;
-};
-
-type t_main = { ready: Promise<void> };
-
-type t_main_module = { main_start: (env: t_main_env) => t_main };
-
-const MAIN_URL = new URL("../../../ui/main.ts", import.meta.url).href;
 
 export type t_harness =
 {
@@ -280,8 +227,7 @@ export async function harness_create(
 	};
 
 	/* 3. start, and the hands the tests use */
-	const mod = await import(MAIN_URL) as t_main_module;
-	const main = mod.main_start(env);
+	const main = main_start(env);
 
 	return {
 		env, main, posts, order, bodies, draws, theme_vars,
