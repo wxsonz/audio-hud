@@ -32,3 +32,4 @@ depends on cards: 43 (server/main.ts), 44 (ui/main.ts) (all built and green befo
 - card 29 (ui/radar): the radar square is sized from its canvas's css height (not the main element): check it is still square and the same size as before.
 - card 36/38: hover readouts on every tile and the chain still show the old text.
 - card 27 (ui/lane): the lane canvas (ghost, played/unplayed, playhead, colours) has no golden: compare it by eye with the old one.
+- card 28 (ui/spectrogram): colours, scrolling, axis chips and pause/unpause: compare by eye with the old one.
