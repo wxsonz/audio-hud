@@ -1,0 +1,40 @@
+# Card 43: server/main.ts, the wiring file of the server
+
+model: sonnet
+wave: 3
+depends on cards: 03 (server/config), 04 (server/exec), 12 (server/http), 13 (server/assets), 14 (server/events), 15 (server/kwin), 16 (server/theme), 17 (server/layout), 18 (server/chain), 19 (server/mpris), 20 (server/capture), 21 (server/tracklog), 22 (server/win) (all built and green before you start)
+
+## You may edit only
+- `server/main.ts`, `tests/server/main/**`, `tests/golden/subject_server.ts`, `tests/golden/data/server_static_routes.json` (re-record, see below)
+
+## Read first
+- `team/COMMON.md`, `shared/http_routes.ts` (`ROUTES`), every `server/*/CONTRACT.md`, the old `server.ts` lines 1-16 and 555-563
+
+## Job
+Replace the transitional `server/main.ts` (it only imports the old `server.ts`) with the real wiring file (SHAPE-4): a flat list of calls, no logic.
+
+## Order of the list
+1. `config_read(process.env, process.platform, os.homedir(), repo_dir)`
+2. `exec_create()`; `events_create()`
+3. `quantum = await chain_default_quantum(exec)` (read once; PLAN.md rule 1)
+4. start the sources with `publish = events.publish` and `has_clients = events.client_count`: `kwin_start`, `mpris_start`, `chain_start` (Linux) or `win_start` (Windows); `theme_watch` with `events.publish('theme', '{}')`
+5. `events.on_connect`: `kwin.recheck`, `mpris.refresh`, `chain.poll_now`
+6. routes: `assets_routes`, `theme_route`, `layout_routes`, `tracklog_routes(tracklog_open(data_dir))`, `capture_route` or `win.routes()`, `events.route()`, `kwin.route()`
+7. `http_create(port, routes).listen(...)` and print `audio-hud: http://127.0.0.1:PORT (quantum N)` (the golden harness waits for that text)
+8. `process.on('uncaughtException')` and `unhandledRejection` print `audio-hud:` and keep running (old lines 561-562)
+
+## Proof
+- `tests/server/main/main.test.ts`: the set of `method path` registered equals `ROUTES` in `shared/http_routes.ts` (a route in one and not the other fails).
+- Flip `tests/golden/subject_server.ts` so `SERVER_ENTRY` is `server/main.ts`'s real entry (it already is: only the shim changes) and run `npm run golden:server`. Every golden must pass EXCEPT the ones changed on purpose:
+  - `server_static_routes.json`: the `/` page bytes change (`ui/page/index.html`), and `/hud.js`, `/dsp.js`, `/worker.js` are now 404 (decision 003). Re-record with `GOLDEN_UPDATE=1 node --test tests/golden/server.test.ts`, then `git diff tests/golden/data` must show ONLY those keys. Say so in the commit.
+  - `server_events_initial.json`, `server_vis_*`, `server_pcm_*`, `server_play_log.json`, `server_theme.json`, `server_layout.json`, `server_host_check.json` must be byte-identical. If one differs, a folder is wrong: report it, do not re-record.
+- `npm run check:folder server` (all of `server/`).
+
+## Do not
+- put logic here (decisions belong in the folders)
+- edit any `server/<job>/` folder (report a problem in one instead)
+- delete `server.ts` (the integration card does)
+
+## Done when
+All goldens above pass, `node server/main.ts` starts and `curl -s http://127.0.0.1:7787/library` answers.
+
