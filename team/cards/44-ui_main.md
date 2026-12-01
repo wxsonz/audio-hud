@@ -45,3 +45,6 @@ The one file that creates every ui owner, hands each its dependencies and starts
 ## Done when
 `ui/main.ts` is a flat list, `npm run check:folder ui` passes, the page loads in headless Chromium against `server/main.ts` with no console error (`chromium --headless=new --disable-extensions --dump-dom http://127.0.0.1:PORT/` shows the lane and tiles).
 
+
+## Carried over from finished cards
+- card 07 (ui/surface): `surface.update()` returns true on its first call after create (the old `lastDpr = 0`); keep OR-ing it into the frame's force-redraw flag, as the old layout code did.
