@@ -20,7 +20,7 @@ Read what the player is doing over MPRIS and publish it as `now`.
 - **B1** When the player does not answer, then `now` is `{"status":"Stopped","at":<ms>}`.
 - **B2** When `GetAll` answers (the fixture of `server_fixtures.ts`), then `now` equals `server_events_initial.json` key `now` (`at` ignored).
 - **B3** When `artist` is an array, then it is joined with ", "; lengths and positions are microseconds / 1e6 seconds.
-- **B4** When only `at` or the position of a playing track moved, then nothing new is published by a refresh; a forced refresh always publishes.
+- **B4** Every read (watch line, watch exit, poll, connect) is a forced refresh and publishes, as the old server did: a seek while playing only moves the position, and a change-key rule would drop it. The change key (`at` zeroed, position ignored while playing) is kept only to compare states.
 - **B5** When a `PropertiesChanged` line arrives, then a refresh runs within 100 ms and publishes the new state (`server_events_now_change.json`).
 - **B6** When no client is connected, then no 5 s timer wakes up.
 
