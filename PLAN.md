@@ -1,0 +1,238 @@
+# audio-hud: industry grade + nerd stats
+
+Rules every change must keep:
+1. **Don't disturb the graph.** The HUD must not move PipeWire's quantum. pw-record asks for exactly the
+   graph's default quantum (`clock.quantum` from `pw-metadata -n settings 0`, fallback 1024).
+2. **Every number names its tap.** `track` = before Easy Effects (monitor of `easyeffects_sink`, else the default
+   sink), with Spotify's stream volume added back. `heard` = default sink, no `--target`, so it follows changes.
+3. **Audio clock, not frame clock.** All DSP runs in a Worker at a fixed hop of 512 samples. The page only draws:
+   while visible, each canvas only when it's dirty (its data arrived, a glide is still moving, a clock moves it — beat grid,
+   bar playhead, live chord — or input/layout/theme changed; plus a full redraw every second), capped at 60 fps for moving
+   canvases and 30 fps for 10 Hz-data tiles (`FAST_FPS`/`SLOW_FPS`; every vsync on a 240 Hz panel pinned Chromium's GPU process), nothing (1 fps at most) when hidden, and 4 fps while idle (Spotify not playing and silent for 1.5 s or more).
+   On KWin it stops entirely while off screen: the server watches the current desktop (`currentChanged` + `getWindowInfo`), and
+   the Simple Grid effect POSTs `/vis?grid=1|0` while its grid is up; pushed to the page as SSE `vis`. Pointer/focus overrides.
+4. **Tested.** `dsp.ts` is pure (no DOM). `node --test` runs it against EBU Tech 3341/3342 and synthetic fixtures.
+
+No dependencies: plain TS (type-stripped by the server), DOM, canvas, `node:` built-ins only.
+
+## Files
+| file | role |
+|---|---|
+| `server.ts` | http on 127.0.0.1 (Host header must be `127.0.0.1:PORT`/`localhost:PORT`, else 403); serves `index.html`, `/{hud,dsp,worker}.js` (type-stripped `.ts`), `/theme`, `/pcm`, `/events` (SSE), `/log`, `/track`, `/library` |
+| `dsp.ts` | `Engine`: per-sample meters + per-hop spectra/features + slow (0.5 s) tasks; `snapshot()` → `Stats` |
+| `worker.ts` | module worker: fetches `/pcm`, feeds `Engine`, posts columns/radar/odf/stats/lane/tempo to the page; optional 2nd stream (`heard`) for the Easy Effects transfer curve |
+| `hud.ts` | renderer + UI: lane, spectrogram (dB history), radar, tiles, nerd faces, hover, keys, MPRIS track scope, track log |
+| `test/*.test.ts` | `node --test test/` |
+
+## server.ts contract
+- `GET /pcm?tap=track|heard|<sink>` runs `pw-record --raw --format f32 --rate 48000 --channels 2 --latency <defaultQuantum>`
+  with `-P { stream.capture.sink=true node.name=audio-hud-<tap> node.description=audio-hud-<tap> }`.
+  `track` targets `easyeffects_sink` if it exists, else the default sink. `heard` has no `--target`. `<sink>` targets
+  that sink. Response headers: `x-tap`, `x-sink` (node name), `x-sink-desc` (description).
+- `GET /events` is SSE with two events (`event: <name>\ndata: <json>\n\n`):
+  - `now` = `{player,status,trackid,title,artist,album,length(s),position(s),at(ms epoch),art}`.
+    Sent on change and every 5 s.
+    Source: `gdbus monitor --session --dest org.mpris.MediaPlayer2.spotify --object-path /org/mpris/MediaPlayer2`.
+    Any `PropertiesChanged`/`Seeked` line triggers a refresh (debounced 50 ms) via
+    `busctl --user --json=short call org.mpris.MediaPlayer2.spotify /org/mpris/MediaPlayer2 org.freedesktop.DBus.Properties GetAll s org.mpris.MediaPlayer2.Player`.
+    If gdbus exits, respawn it after 3 s. If there is no player, send `{status:"Stopped"}`.
+  - `chain` = `{stream:{app,format,rate,channels,volumePct,volumeDb,corked,sink}|null,
+    graph:{rate,quantum,defaultQuantum,allowedRates}, sink:{name,desc,format,rate,latencyMs,xruns},
+    ee:{present}}`.
+    Polled every 2 s (`pw-top -b -n 2` every 6 s for `quantum` and the default sink's ERR = xruns) and sent
+    only when it changes. `stream` = the sink-input whose `application.name` matches /spotify/i.
+  - On connect, send the latest of both immediately.
+- `POST /log` takes `{summary, lane}`, where `summary` has at least `trackid,title,artist,length,played_at`.
+  Inserted into `${XDG_DATA_HOME:-~/.local/share}/audio-hud/tracks.db` (`node:sqlite`). Table
+  `tracks(id INTEGER PRIMARY KEY, trackid TEXT, title TEXT, artist TEXT, played_at INTEGER, summary TEXT, lane TEXT)`.
+- `GET /track?id=<trackid>` returns `{plays, last: summary|null, lane: lane|null}` (most recent play).
+- `GET /library` returns `{n, fields:{<name>: number[] sorted asc}}`.
+  Fields: `I, LRA, TP, PLR, PSR, DR, bpm, centroid, slope, side, onsetRate, low, bal0..bal7` (latest play per trackid).
+
+## Engine (dsp.ts)
+- 48 kHz stereo; `push(interleaved Float32Array)`. Input gain `setGainDb(db)` (Spotify volume compensation).
+- **Per sample**:
+  - K-weighting, with 100 ms sub-blocks feeding M (400 ms), S (3 s), I (gated −70/−10) and LRA (Tech 3342).
+  - True peak: the BS.1770 Annex 2 4×12-tap filter, `max(sample, interpolated)`.
+  - Sample peak, overs (|x|>1), clips (≥0.9999).
+  - DR (TT: 3 s blocks per channel, RMS·√2, top 20 %, 2nd-highest peak).
+  - Limiter hits/s (samples within 0.5 dB of the previous 3 s max).
+  - L/R correlation per 100 ms block.
+- **Per hop (512)**: Hann FFTs of 512 and 2048 every hop, and 8192 every 4th hop (23 Hz). Each FFT packs L as real and R as imaginary.
+  - 256 log rows (20 Hz–20 kHz) built from tiers: 8192 below 250 Hz, 2048 from 250 Hz to 3 kHz, 512 above. Crossfade ±¼ octave at the
+    boundaries.
+  - Row power = overlap-weighted Σ|X|²·32/(3N²) (full-scale sine = 0 dB, pink = flat). Rows narrower than a bin
+    interpolate the bin power.
+  - Column out: dB per row plus direction per row (x = (R−L)/(R+L), y = (M−S)/(M+S), as Int8 ×127).
+  - Radar: 72 log bands from the same tiers, with the old smoothing (attack 0.05 s, release 30 dB/s).
+  - Features: centroid, flatness, rolloff95 (2048); slope = LSQ fit of row dB vs log2 f over 100 Hz–10 kHz (`slope−3` =
+    per-Hz dB/oct); cutoff = highest row with long-term level above (mean of 1–8 kHz) − 35 dB, steep if it drops >25 dB
+    over ±6 rows.
+  - Balance: the 8 old bands from rows (vs pink).
+  - Stereo: side share, mono loss, L/R balance, side share below 120 Hz, side share in 4 bands (<120, 120–500, 500–4k, >4k).
+  - Chroma from 8192 (100–5000 Hz, tuning-corrected); tuning (cents, from parabolic peaks 200–2000 Hz, circular EMA);
+    bass note (strongest peak 30–250 Hz).
+  - Onset function = spectral flux of the 2048 log power (bins up to 11 kHz), 93.75 Hz, 8 s ring.
+- **Slow (every 0.5 s of audio)**:
+  - Tempo: the old voting/lock on the flux ODF. Beat phase, swing (offbeat peak position in the folded ODF, as %),
+    meter (comb at 3 vs 4 beats), onsets/s (peak picking) and peak 1 s density.
+  - Key (Krumhansl, slow chroma) with Camelot code, relative key, r and top 3.
+  - Chord (maj/min triads) plus the last 4 distinct chords.
+  - LRA and DR.
+- **Every 100 ms of audio**: a lane sample `{m, lo(<250), mid(250–4k), hi(>4k)}` in dB.
+- `reset()` = new track scope (I, LRA, maxima, DR, key, tempo votes, chord history).
+
+## Worker ↔ page messages
+- page → worker:
+  - `{t:'start', tap}`
+  - `{t:'reset'}`
+  - `{t:'gain', db}`
+  - `{t:'pause', on}`
+  - `{t:'heard', on}` (open/close the 2nd stream)
+- worker → page:
+  - `{t:'cols', n, db:Float32Array, dx:Int8Array, dy:Int8Array}` (transferred, batched at most 60 Hz)
+  - `{t:'radar', x, y, lev}`
+  - `{t:'odf', v}` (new onset values)
+  - `{t:'stats', s}` (10 Hz)
+  - `{t:'tempo', votes, …}` (2 Hz)
+  - `{t:'lane', …}` (10 Hz)
+  - `{t:'ee', h, coh, delayMs}` (2 Hz, Easy Effects curve: dual-FFT H = Gxy/Gxx on 64 log bands, delay found by
+    cross-correlation every 5 s)
+  - `{t:'status', tap, sink, desc, state}`
+
+## UI (hud.ts / index.html)
+- **Lane** (22 px, replaces the bar): the whole track by position. Height = M, colour = lo/mid/hi mix of theme roles.
+  Playhead synced to MPRIS. Dim "ghost" of the last play from `/track`. Text overlays: title · artist | I TP LRA PLR BPM
+  key | tap + vol comp.
+- **Spectrogram**: a ring of dB columns (survives resize). Palette/gain/tilt re-render the whole history. 1 column = 1 hop.
+- **Footers**: live numbers only. All help sits behind `?`.
+- **Colour grammar**: ok/caution/over = theme green/yellow/red. Accent = current value only. Red is only for problems.
+- **Nerd mode** (`n` cycles: visuals → numbers → numbers + visuals). Two extra tiles appear:
+  - TRACK: 6-axis radar (loud, punch, density, width, bright, low) as library percentiles.
+  - CHAIN: Easy Effects curve + stream/graph/sink/HUD lines.
+- **Keys**:
+  - `h`/`l` focus a module; `j`/`k` depth (glance → numbers → expanded); `Esc` returns everything to glance.
+  - `c` copies the track card; `,`/`.` visual offset ±5 ms; `a` switches the tap.
+  - `p`, `t`, `[`, `]`, `r`, `space` work as before.
+- **Hover readouts** on every canvas. Verdict words show their rule.
+- **Track scope**:
+  - When the trackid changes, POST the previous track to `/log` (if it played ≥30 s), then `reset()`, then fetch `/track`.
+  - `r` = reset stats only.
+
+## Tests (node --test test/)
+- Tech 3341 cases 1–5 (M/S/I ±0.1).
+- Tech 3342 cases 1–4 (LRA ±1).
+- True peak on an fs/4 sine at 45° (±0.3 dB).
+- Sine row level and centroid; pink-noise flatness across tier seams; stereo side/correlation.
+- Click tracks at 128 and 174 BPM, and a soft 808 at 150 BPM (lock ±1).
+- Triad → chord; cadence → key; A440 +20 ¢ → tuning.
+
+## Fit + readability (full nerd mode) — implemented 2026-11-14, rules 1–5; rule 6 skipped (the radar stays full size)
+Budget: the tiles get about 1600 × 150 CSS px.
+- At a 10 px floor (≈6.1 px per char, 13 px lines) that's ≈260 chars × 11 rows ≈ 2900 chars.
+- Numbers mode needs ≈1450, so it fits.
+- Full mode gives the text half the height, ≈1450, so there's no slack and fonts fall to 7–8 px. That's what the screenshot shows.
+
+Rules:
+1. **Type never yields, content does.** Floor 10 px, headline values 13 px. Every cell gets a priority: 1 headline, 2 detail, 3 deep.
+   `fitFace` drops priority 3, then 2, until the floor holds. Dropped cells stay reachable through hover and `j` (wide).
+2. **Full mode labels the picture instead of repeating it.** A value the visual already encodes is printed on the visual:
+   balance bar dB, tone marker values, BPM in the pulse, key in the circle, width % on the stereo line.
+   The text block keeps only what the picture can't show.
+3. **Layout by aspect, per tile, at fit time.** Round visuals need height, so they sit side by side with their text:
+   harmony circle, rhythm pulse, track hexagon. Wide plots stack: loudness, tone, stereo, balance, chain.
+4. **Width follows content area (done), with a minimum set by the visual** (a circle needs about the tile height).
+5. **Hide what says nothing.** CHAIN only shows while Easy Effects has an active stack. The server reads this from Easy Effects itself:
+   `easyeffects -b 3` (1 = bypassed, 2 = active; run only when EE runs, its config changes, or every 30 s), the loaded preset's
+   `plugins_order` (or `ee_soe_*` graph nodes), and per-plugin `bypass=true` in `~/.config/easyeffects/db/*rc` `[soe][Name#n]`.
+   States: off · bypassed · empty · all bypassed · active. When CHAIN is hidden, the lane shows the state, quantum and xruns.
+6. **In full mode the radar shrinks to ~75 % of the height.** The spectrogram stays at 13 %.
+
+## Modules & layouts (2026-11-14)
+- 13 visualizers, each one DOM element moved between `#main` and `#parking`:
+  spec · radar · loud · rhythm · neck · tone · bal · stereo · harm · func · scale · track · chain.
+- 4 layouts (keys `1`–`4`: mix · theory · groove · everything) live in `~/.config/audio-hud/layout.json`
+  as `{cur, layouts: [{name, slots: [{id, w, nerd?}]}]}`, via `GET`/`PUT /layout`. The file is hand-editable.
+- Editing:
+  - `h`/`l` focus, `H`/`L` move, `s` (or double-click) swap through a picker grid.
+  - `+` add, `x` remove, `<`/`>` width ×1.2, `o` nerd-only, `R` reset.
+  - Drag one module onto another to reorder it.
+  - A visualizer can only be shown once: picking one that is already shown makes the two slots trade.
+- Widths = base weight per mode (`GLANCE_W` / `NERD_W` / `FULL_W`) × the slot's factor. The radar is always square.
+- Volume compensation applies only when Spotify's stream is playing alone on the tap. Other apps show in the lane
+  (`+vesktop`).
+
+## Sources (2026-11-15)
+- `/pcm?tap=apps&only=a,b` or `&except=a` starts pw-record with `node.autoconnect=false`.
+- A link manager (`pw-dump` + `pw-link`, every 2 s, only while that stream is open) links the chosen apps' output ports
+  (FL/FR; MONO → both) into it and removes stale links. That follows streams that come, go or get recreated.
+- Output ports fan out, so the apps' own routing is untouched. The links vanish with the capture.
+- `f` opens the source picker (enter = listen to, x / shift-click = leave out). The choice is saved as `sources` in
+  layout.json. The `chain` event lists every app (`apps`).
+- Volume compensation applies only when Spotify is playing, included, and no other included app is playing.
+
+## Theory (dsp.ts, tested in test/theory.test.ts)
+- **Chords:** 10 templates (triads, 7, maj7, m7, m7♭5, dim, sus2/4, aug). Scoring is cosine similarity × a weight,
+  so richer chords pay a little.
+- **Roman numerals:** relative to the mode (minor: i ii° III iv v VI VII). Function kinds: tonic / subdominant / dominant
+  (harmonic-minor V counts as dominant) / secondary (V/x) / borrowed / chromatic.
+- **Progressions:** matched in relative-major numerals, so minor songs match the same patterns. Loops match in any
+  rotation. 王道進行, 丸サ進行, 小室進行, カノン進行, Axis, 50s, Andalusian, ii–V–I, borrowed iv, IV–V–vi.
+- **Mode:** the whole-track pitch-class profile around the key tonic, judged by the degrees that tell modes apart:
+  ♯4 Lydian · ♭7 Mixolydian · ♮6 Dorian · ♭2 Phrygian · ♮7 harmonic · ♮6+♮7 melodic.
+- **Necklace:**
+  - low (<150 Hz), mid (<2 kHz) and high flux, folded into 16 steps per bar (12 in 3/4), ≈8 s memory.
+  - Anchored on the beat grid, with steps centred on beats. Step 0 = a strongest kick step that has no snare.
+  - Names: rotation-free shapes (clave, tresillo, habanera, bossa), relational grooves (four on the floor,
+    backbeat, dembow, breakbeat) and Euclidean E(k,n).
+
+## Status (2026-11-14)
+- [x] server.ts: taps, Host check, SSE now/chain, sqlite log/track/library
+- [x] dsp.ts + tests: 31/31 pass (`node --test test/`)
+- [x] worker.ts: audio clock, heard stream + Easy Effects transfer curve on demand, silence gate (paused ≈ 0.4 % of a core)
+- [x] hud.ts + index.html: lane, dB-history spectrogram, colour grammar, live footers, nerd faces, TRACK/CHAIN, hover, h/j/k/l, `?`
+- [x] launcher (`?tap=`), README
+- [x] live check: headless chromium on port 7788 against the real stream: glance, nerd, help, focus/expand, hover
+- [x] round 2: lane text and waveform in separate areas; theme frequency colour code (radar, lane) + sequential theme heatmap;
+  TONE = long-term spectrum vs pink with tilt/centroid/rolloff/bandwidth markers; STEREO = side share per band coloured by pan;
+  nerd faces = cell grids packed to the best column count, tile widths follow content; peaks reset when the volume comp changes (23/23 tests)
+
+Measured: worker DSP ≈ 0.4 ms per hop ≈ 3.7 % of one core while music plays; page runs at monitor Hz visible / ~0 hidden.
+2026-11-17 (240 Hz panel, playing, % of one core): on screen at every vsync (~120 fps reached) GPU process 100, main 50, kwin 16,
+worker 13, server 5; with 60/30 fps tiers GPU 46, main 30, kwin 12;
+with dirty drawing + those caps GPU 29, main 18, kwin 5 (HUD total ≈ 73 vs 203). Off screen: main 1.3, worker 12, server 4.5.
+Open: the 8192 FFT is the main cost (radix-4 would save ~30 %); meter (3/4 vs 4/4) and swing are rough on dense metal.
+
+## Performance backlog (2026-11-17)
+
+Constraint: none of these may change what the analysis computes. Measure each one the same way, with Spotify playing and the
+HUD on screen, for 10 s: CPU per thread from `/proc/<pid>/task/*/stat` for the HUD renderer (the biggest-RSS
+`--type=renderer` with `--user-data-dir=~/.cache/audio-hud`), its `--type=gpu-process`, `server.ts`, and `kwin_wayland`.
+The worker shows up as `DedicatedWorker` and the main thread as `chromium`. One sample is noisy (the worker moves 8–13 with
+the music), so compare drawing numbers, not the worker. Baseline after dirty drawing, on screen, % of one core:
+GPU process 28.5 · main 18 · compositor + raster 8 · worker 8–13 · kwin 5 · server 3.6 ≈ 73.
+In btop every Chromium is "chromium": check the PID before blaming the HUD.
+
+Leave alone: the BIOS MUX is set to discrete, so the HUD renders on NVIDIA (renderD129) on purpose.
+
+In the order to try:
+1. **`--disable-accelerated-2d-canvas` in `audio-hud`** (one flag, measure only). The tiles are small and use many calls
+   (`fillText`, `rgba()` fills), and each call goes over IPC to the GPU process. Raster in the page may be cheaper, or it
+   may just move the cost to the raster threads. Keep it only if the total drops.
+2. **A static layer per tile.** Grid lines, `freqTicks`, the labels ("narrow / wide / very wide / mono", BPM 80…240,
+   loudness −14/−28/−42 rules) are redrawn on every dirty draw. Paint them once into an offscreen canvas, rebuilt on
+   `layout()` / `applyTheme()` / dpr change, and `drawImage` it first. Expected ~30–50 % of tile cost (GPU + main).
+3. **`updateText()` writes only what changed.** It rewrites every face at 10 Hz; keep the last string per element and
+   skip equal ones. Expected ~3–5 of main.
+4. **Rhythm tile: fewer state changes.** It builds an `rgba()` string and sets `fillStyle` per onset column. Quantise
+   alpha to ~8 steps and fill each step in one pass. It was the costliest tile (≈ 40 ms/s at 60 fps).
+5. **FFT (`dsp.ts`).** The 8192 transform takes ~750 µs, nearly 8× the 2048 one, when it should be ~4.6×: it waits on
+   memory (twiddles read with stride `k * step`). Per-stage contiguous twiddles, radix-4, or a real-input FFT for the 8192.
+   Output must match; the tests check it. Expected worker −4 to −5.
+6. **Bigger PCM chunks.** At quantum 256, each stream arrives as ~190 writes a second; the server pipes each one and the
+   worker copies each twice (`buf.slice`). Collect ~20 ms in `server.ts` before writing; pw-record's `--latency` stays the
+   default quantum (rule 1). Expected server + worker −2 to −3.
+7. Small: precompute each row's lo/mid/hi band in `Engine.hop()` (it calls `rowFreq` → `exp` per row per hop), and have
+   the worker skip posting `radar` while the page says it's off screen.
+
+What's left after that is mostly fixed cost: KWin compositing a 2560-wide strip, and the analysis itself.

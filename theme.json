@@ -1,0 +1,18 @@
+{
+  "theme_name": "audio-hud",
+  "bg": "#0b0a0c",
+  "fg": "#ddd6cb",
+  "muted": "#6f6a64",
+  "subtle": "#9a938a",
+  "surface0": "#161517",
+  "surface1": "#1f1d1f",
+  "surface2": "#2c292b",
+  "accent": "#ffb23c",
+  "red": "#ff5a4a",
+  "orange": "#e8540a",
+  "yellow": "#ffd04a",
+  "green": "#5aff6e",
+  "blue": "#28c8ff",
+  "cyan": "#28c8ff",
+  "magenta": "#ff46be"
+}

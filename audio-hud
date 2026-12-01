@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# audio-hud: multi-resolution spectrogram + 360° stereo radar + R128 loudness + nerd stats, per track (MPRIS).
+#   audio-hud              tap "track": before Easy Effects, Spotify's volume added back (default)
+#   audio-hud heard        tap "heard": what reaches the speakers (follows the default sink)
+#   audio-hud SINK         any other sink by name
+# Close the window (or Ctrl+C) to stop. In the window press ? for keys (n = nerd mode). Tests: node --test test/
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+PORT=${PORT:-7787}
+# audio-hud serve: the server alone, for the pane inside Spotify (~/_dot/spicetify-theme, tui-hud.js)
+if [[ ${1:-} == serve ]]; then exec node --no-warnings server.ts; fi
+node --no-warnings --watch server.ts &   # restarts itself when server.ts changes; the page reconnects
+SERVER=$!
+trap 'kill $SERVER 2>/dev/null' EXIT
+sleep 0.3
+# own profile so this call blocks until the window closes, and the server dies with it
+# no Wayland colour tagging: KWin would gamma-convert it and the bg stops matching Spotify (XWayland)
+# keep drawing when desktop 1 is out of view (no frozen spectrogram; KWin can resize it off-screen)
+chromium --disable-features=WaylandWpColorManagerV1 --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling --app="http://127.0.0.1:$PORT/${1:+?tap=$1}" \
+  --user-data-dir="${XDG_CACHE_HOME:-$HOME/.cache}/audio-hud" \
+  --window-size=1700,800 >/dev/null 2>&1

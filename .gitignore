@@ -1,0 +1,3 @@
+# built on Windows by win/setup.ps1
+win/hudcap.exe
+node_modules/
