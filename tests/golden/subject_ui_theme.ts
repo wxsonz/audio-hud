@@ -1,6 +1,6 @@
-// The colour helpers the ui_theme golden reads. When ui/theme is built, only
-// this file changes (import from ui/theme/index.ts); the golden must not.
-import { load_hud_names } from "./hud_cut.ts";
+// The colour helpers the ui_theme golden reads, from ui/theme/index.ts. The
+// golden itself (ui_theme.test.ts and its data) is unchanged.
+import { theme_hex, theme_rgba } from "../../ui/theme/index.ts";
 
 export type t_ui_theme =
 {
@@ -10,7 +10,5 @@ export type t_ui_theme =
 
 export function subject_ui_theme(): t_ui_theme
 {
-	const names = ["hex", "rgba"];
-
-	return load_hud_names(names, names, {}) as unknown as t_ui_theme;
+	return { hex: theme_hex, rgba: theme_rgba };
 }
