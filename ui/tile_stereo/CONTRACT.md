@@ -4,7 +4,7 @@
 Show stereo width: side share per band coloured by pan, with the mono-bass zone.
 
 ## Owns
-- `tile_stereo.ts`
+- `tile_stereo.ts` (the t_tile and the list), `tile_stereo_draw.ts` (the picture), `tile_stereo_text.ts` (view, cells, readout)
 
 ## Publishes (others may use this, and only this)
 - `tile_stereo_create(deps_for) -> t_tile[]`: one `t_tile` per id (`stereo`); `deps_for(id)` gives that tile's `t_tile_deps` (canvas, context and the read-only views)
