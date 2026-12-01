@@ -45,3 +45,5 @@ All goldens above pass, `node server/main.ts` starts and `curl -s http://127.0.0
 - card 16 (server/theme): pass `cache_dir` from server/config into `theme_route` / `theme_watch`.
 - card 03 (server/config): `cache_dir` is the cache root (~/.cache), not ~/.cache/audio-hud.
 - card 04 (server/exec): the MPRIS refresh-on-exit is card 19's `on_exit` (if it landed); check it's wired.
+- card 14 (server/events): the old `checkDesk` call on a new /events client goes through events' `on_connect` hook; wire it here. The 15 s ping now runs only while a client is connected (on purpose).
+- card 13 (server/assets): `/` serves `ui/page/index.html`; the old `/hud.js` `/dsp.js` `/worker.js` routes are gone (decision 003; the Spotify pane only uses /theme and /?embed=1).
