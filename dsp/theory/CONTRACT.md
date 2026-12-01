@@ -4,7 +4,7 @@
 Name musical things from numbers: notes, keys, chords, roman numerals, progressions, modes and rhythm grooves.
 
 ## Owns
-- `theory_names.ts` (notes, Camelot), `theory_chords.ts` (templates, roman numerals), `theory_progressions.ts` (named progressions, loops), `theory_modes.ts`, `theory_rhythm.ts` (Euclid; the legacy binary necklace names)
+- `theory_names.ts` (notes, Camelot), `theory_chords.ts` (templates, roman numerals), `theory_progressions.ts` (named progressions, loops), `theory_modes.ts`, `theory_rhythm.ts` (Euclid)
 - `theory_groove.ts` (`theory_name_groove`: the necklace's groove and layer names by template correlation) and `theory_groove_table.ts` (its tunables `GROOVE_TUNE` and its template rows)
 
 ## Publishes (others may use this, and only this)
@@ -16,7 +16,6 @@ Name musical things from numbers: notes, keys, chords, roman numerals, progressi
 - `theory_mode_of(profile, tonic, minor_key) -> t_mode`
 - `theory_euclid(k, n) -> number[]`
 - `theory_name_groove(bands, steps, prev?) -> t_name_result`: `bands` are the 3 x `steps` folded step energies (low, mid, high), un-normalised; `prev` is the last `t_name_result.state`. Gives `names` (per layer), `groove`, `rot` (the step that is the downbeat), `score`, `margin` and the new `state`
-- `theory_name_necklace(active, steps) -> { names, euclid, groove }`: legacy, no longer called by the engine; it stays only because `tests/golden/theory.test.ts` pins it (delete both at the golden re-record)
 - tables `PROGRESSIONS`, `MODES`; types `t_name_state`, `t_name_result`. The tunables `GROOVE_TUNE` stay inside the folder
 
 ## Uses

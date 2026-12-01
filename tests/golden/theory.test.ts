@@ -133,7 +133,7 @@ test("pinned mode detection for every tonic", () =>
 	golden_check("theory_modes", out);
 });
 
-test("pinned rhythm necklace naming and euclidean rhythms", () =>
+test("pinned euclidean rhythms", () =>
 {
 	const eu: unknown[] = [];
 
@@ -142,17 +142,7 @@ test("pinned rhythm necklace naming and euclidean rhythms", () =>
 		for (let k = 1; k <= n; k++)
 			eu.push([k, n, theory.euclid(k, n)]);
 	}
-	const patterns: number[][][] = [
-		[[0, 4, 8, 12], [4, 12], [0, 2, 4, 6, 8, 10, 12, 14]],
-		[[0, 3, 6, 10, 12], [4, 12], [2, 6, 10, 14]],
-		[[0, 3, 8, 11], [4, 12], []],
-		[[0, 6, 12], [2, 10], [0, 4, 8, 12]],
-		[[0, 3, 7, 10], [], [1, 5, 9, 13]],
-	];
-	const named = patterns.map((a) => ({
-		active: a, steps: 16, names: theory.nameNecklace(a, 16),
-	}));
-	const waltz = theory.nameNecklace([[0, 6], [4, 8], [0, 3, 6, 9]], 12);
-
-	golden_check("theory_necklace", { euclid: eu, named, waltz_12: waltz });
+	// the binary necklace names it also pinned were replaced by
+	// theory_name_groove (re-recorded with the human's approval)
+	golden_check("theory_necklace", { euclid: eu });
 });

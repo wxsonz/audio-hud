@@ -11,7 +11,6 @@ export
 	theory_parse_roman as parseRoman,
 	theory_mode_of as modeOf,
 	theory_euclid as euclid,
-	theory_name_necklace as nameNecklace,
 	PROGRESSIONS,
 	MODES,
 } from "../../dsp/theory/index.ts";

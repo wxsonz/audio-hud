@@ -11,6 +11,6 @@ export {
 } from "./theory_progressions.ts";
 export type { t_token } from "./theory_progressions.ts";
 export { MODES, theory_mode_of } from "./theory_modes.ts";
-export { theory_euclid, theory_name_necklace } from "./theory_rhythm.ts";
+export { theory_euclid } from "./theory_rhythm.ts";
 export { theory_name_groove } from "./theory_groove.ts";
 export type { t_name_result, t_name_state } from "./theory_groove.ts";
