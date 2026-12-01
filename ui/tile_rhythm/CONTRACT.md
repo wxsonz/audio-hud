@@ -10,6 +10,8 @@ Show rhythm: the onset function with the beat grid and tempo votes, the beat pul
 - `tile_rhythm_create(deps_for) -> t_tile[]`: one `t_tile` per id (`rhythm`, `neck`); `deps_for(id)` gives that tile's `t_tile_deps` (canvas, context and the read-only views)
 - each `t_tile` has `draw(now_ms, dt_s)`, `view(stats)` (header word, numbers line, warn/alert level), `cells(stats)` (the numeric face, priority 0-3) and `readout(x, y)` (hover text)
 
+- `cells(s)` has a fixed signature, so the rhythm tile keeps the `now_ms` of its last `draw` and counts `next` (seconds to the next beat) from it; before the first draw `next` is `–`
+
 ## Uses
 - `shared/ui_context.ts`: `t_tile_deps` and the views
 - `shared/`: `t_tile t_tile_view t_cell` and constants
