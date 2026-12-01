@@ -18,6 +18,8 @@ export type t_watch_spec =
 	args: string[];
 	on_text: (chunk: string) => void;
 	restart_ms?: number;
+	/* once per death, before the restart; not after the stop function */
+	on_exit?: () => void;
 };
 
 type t_child_opts = { env?: Record<string, string> };
@@ -121,6 +123,10 @@ export function exec_watch(exec: t_exec, spec: t_watch_spec): () => void
 				return;
 			dead = true;
 			state.child = null;
+			/* a child killed by the stop function is not news to the caller */
+			if (state.stopped)
+				return;
+			spec.on_exit?.();
 			schedule();
 		};
 

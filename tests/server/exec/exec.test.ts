@@ -178,3 +178,38 @@ test("B6 When env is given, then the child sees only that environment", async ()
 		delete process.env.EXEC_TEST_PARENT_ONLY;
 	}
 });
+
+test("B7 When a watched program dies, then on_exit runs once per death, before the restart", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+{
+	const order: string[] = [];
+	const base = exec_create();
+	const exec = {
+		run: base.run,
+		spawn: (cmd: string, args: string[]) =>
+		{
+			order.push("spawn");
+			return base.spawn(cmd, args);
+		},
+	};
+	const stop = exec_watch(exec, {
+		cmd: SH,
+		args: ["-c", "exit 0"],
+		on_text: ignore_text,
+		restart_ms: 50,
+		on_exit: () =>
+		{
+			order.push("exit");
+		},
+	});
+
+	await wait_for(() => order.filter((s) => s === "exit").length >= 3);
+	stop();
+	const seen = order.slice();
+
+	/* the stop kills nothing new: no exit or start may follow it */
+	await new Promise((resolve) => setTimeout(resolve, 300));
+	assert.deepEqual(order, seen, "on_exit or start after stop");
+	/* start, exit, start, exit ...: each exit comes before its restart */
+	assert.ok(seen.every((s, i) => s === (i % 2 === 0 ? "spawn" : "exit")),
+		`order was ${seen.join(",")}`);
+});
