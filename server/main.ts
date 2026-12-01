@@ -30,7 +30,7 @@ const routes: t_route_entry[] = [
 	...assets_routes(config.repo_dir),
 	theme_route({
 		cache_dir: config.cache_dir,
-		app_theme_file: `${config.repo_dir}/theme.json`,
+		app_theme_file: `${config.repo_dir}/data/theme.json`,
 	}),
 	...layout_routes(config.conf_dir),
 	...tracklog_routes(tracklog_open(config.data_dir)),

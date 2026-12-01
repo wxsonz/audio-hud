@@ -16,7 +16,7 @@ Read the terminal's colour scheme and the app theme, answer `/theme`, and say wh
 
 ## Behaviours (one test each, tests/server/theme/)
 - **B1** When `huewire/scheme.json` exists under the cache dir, then `ghostty` is its JSON; else `ghostty_colour_sync/scheme.json`; else null (`tests/golden/data/server_theme.json`).
-- **B2** `app` is the JSON of the file `app_theme_file` names (`theme.json` now, `data/theme.json` after card 45), or `{}` when unreadable.
+- **B2** `app` is the JSON of the file `app_theme_file` names (`data/theme.json`), or `{}` when unreadable.
 - **B3** When the request's `Origin` is `https://xpui.app.spotify.com`, then the answer carries `access-control-allow-origin` for that origin and `vary: origin`; for any other origin, neither.
 - **B4** When a scheme file is rewritten (in place or by rename), then `on_change` is called once within 300 ms.
 - **B5** When neither scheme directory exists, then `theme_watch` watches nothing, costs nothing, and the stop function is a no-op.

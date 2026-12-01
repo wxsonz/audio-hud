@@ -5,11 +5,9 @@
 		"types": ["node"]
 	},
 	"include": [
-		"server", "tools", "shared", "dsp", "lib", "tests",
-		"server.ts", "dsp.ts", "test"
+		"server", "tools", "shared", "dsp", "lib", "tests"
 	],
 	"exclude": [
-		"shared/ui_context.ts", "tests/support", "tests/ui", "tests/golden/ui_*", "tests/golden/subject_ui_*",
-		"tests/golden/hud_cut.ts"
+		"shared/ui_context.ts", "tests/support", "tests/ui", "tests/golden/ui_*", "tests/golden/subject_ui_*"
 	]
 }

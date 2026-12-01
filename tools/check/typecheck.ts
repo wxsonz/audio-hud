@@ -1,11 +1,11 @@
-// Run tsc once per runtime (node, dom, worker, and the legacy files until the
-// integration card). One config for all gives duplicate identifiers.
+// Run tsc once per runtime (node, dom, worker). One config for all gives
+// duplicate identifiers.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT, belongs, folder_arg } from "./check_core.ts";
 
-const CONFIGS = ["node", "dom", "worker", "legacy_dom"];
+const CONFIGS = ["node", "dom", "worker"];
 
 /* tsc error lines of one config, as `[name] path(line,col): error ...` */
 function run_config(name: string, folder: string | null): string[]

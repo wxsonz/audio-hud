@@ -21,6 +21,7 @@ export type t_ui_format =
 
 export function subject_ui_format(): t_ui_format
 {
+	/* 1. each old name, with the new function behind it */
 	return {
 		fmt: format.format_num,
 		sgn: format.format_signed,

@@ -6,7 +6,7 @@ import { ROOT, list_files, read_text } from "./check_core.ts";
 
 const LEGACY = [
 	"server.ts", "dsp.ts", "hud.ts", "worker.ts", "index.html", "test",
-	"tsconfig.legacy_dom.json", "tests/golden/hud_cut.ts", "tools/probe.ts",
+	"tsconfig.legacy_dom.json", "tests/golden/hud_cut.ts",
 ];
 const SELF = "tools/check/transitional.ts";
 

@@ -211,7 +211,7 @@ function theme_resolve(
 	s.follow_ghostty = !!scheme;
 	const roles = scheme ?? reply.app ?? {};
 
-	/* 2. the palette saved for that source, else theme (not built yet) */
+	/* 2. the palette saved for that source, else the "theme" palette */
 	const saved = deps.store.get(theme_pal_key(s)) ?? "";
 	s.palette_name = PALETTE_NAMES.includes(saved) ? saved : "theme";
 

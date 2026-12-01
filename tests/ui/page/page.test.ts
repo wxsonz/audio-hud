@@ -74,9 +74,8 @@ test(
 	"B4 style.css equals the old <style> block of index.html (the same rules, moved)", // style-ok: a test title is the contract's wording
 	() =>
 {
-	const old = readFileSync(`${ROOT}/index.html`, "utf8");
-	const open_at = old.indexOf("<style>") + "<style>".length;
-	const block = old.slice(open_at, old.indexOf("</style>"));
+	/* the old index.html is gone: its <style> block is kept as a fixture */
+	const block = readFileSync(`${ROOT}/tests/ui/page/old_style.css`, "utf8");
 	const css = readFileSync(`${ROOT}/ui/page/style.css`, "utf8");
 	/* comments may name their new folder; the rules must read the same */
 	const rules = (text: string): string => text

@@ -6,7 +6,7 @@
 	},
 	"include": [
 		"ui", "shared", "dsp", "lib", "tests/ui", "tests/support", "tests/golden/ui_*",
-		"tests/golden/subject_ui_*", "tests/golden/hud_cut.ts", "tests/golden/golden.ts",
+		"tests/golden/subject_ui_*", "tests/golden/golden.ts",
 		"tests/golden/signals.ts"
 	],
 	"exclude": ["ui/audio_clock/worker_entry.ts"]
