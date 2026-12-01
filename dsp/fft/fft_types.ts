@@ -3,6 +3,11 @@ export type t_fft =
 {
 	n: number;
 	half: number;
+	/* bit-reversed index of each sample */
+	rev: Uint32Array;
+	/* twiddle factors, half of them */
+	cos_t: Float64Array;
+	sin_t: Float64Array;
 	win: Float64Array;
 	re: Float64Array;
 	im: Float64Array;
