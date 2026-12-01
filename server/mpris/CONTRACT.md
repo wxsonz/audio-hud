@@ -7,9 +7,9 @@ Read what the player is doing over MPRIS and publish it as `now`.
 - `mpris.ts`, the debounce timer and the last published state
 
 ## Publishes (others may use this, and only this)
-- `mpris_start(deps) -> t_mpris`: `deps = { exec, publish, player_name }`; watches `PropertiesChanged`/`Seeked` on D-Bus, refreshes (debounced 50 ms), re-reads every 5 s while a client is connected
+- `mpris_start(deps) -> t_mpris`: `deps = { exec, publish, player_name, has_clients, now_ms? }` (`now_ms` defaults to the real clock); watches `PropertiesChanged`/`Seeked` on D-Bus, refreshes (debounced 50 ms), re-reads every 5 s while a client is connected; the poll is armed by `refresh()` and stops once no client is left
 - `t_mpris.refresh()`: read and publish now (first client, forced)
-- `mpris_read_now(exec, player_name) -> Promise<t_now>`: one `GetAll`, pure parse of the answer
+- `mpris_read_now(exec, player_name, now) -> Promise<t_now>`: one `GetAll`, pure parse of the answer; `now()` is read once the answer is in
 - `mpris_now_key(n) -> string`: the change key (`at` zeroed, position ignored while Playing)
 
 ## Uses
