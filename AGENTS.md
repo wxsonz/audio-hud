@@ -16,6 +16,7 @@ npm run check:folder ui/format   # the same, for one folder and its tests
 npm run golden                   # the pinned outputs of the pre-migration code (tests/golden)
 node --test "tests/ui/format/**/*.test.ts"   # one folder's tests
 ```
+`npm test` includes `tests/ui/main/browser.test.ts` (TS-7): the real page in headless Chromium (`chromium` on PATH), driven by the project's own `tests/ui/cdp.ts`, with the server on the golden shims; about 10 s, run in parallel with the rest.
 `npm run check:final` also fails while anything is still transitional (old flat files, stubs, shims); it passes now and must stay passing.
 
 ## Layout (one job per folder; each has CONTRACT.md and an index.ts, the only thing others import)
