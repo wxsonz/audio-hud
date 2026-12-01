@@ -59,9 +59,10 @@ export type t_rendered =
 export function loops_scene_name(s: t_scene): string
 {
 	const acc = s.accent3 > 1 ? " acc3" : "";
+	const ghost = s.ghosts ? " ghost" : "";
+	const click = s.click ? " click" : "";
 
-	return `${s.groove.name} @${s.bpm} mask${s.mask}${acc}`
-		+ `${s.ghosts ? " ghost" : ""}${s.click ? " click" : ""}`;
+	return `${s.groove.name} @${s.bpm} mask${s.mask}${acc}${ghost}${click}`;
 }
 
 export function loops_rng(seed: number): () => number
@@ -100,10 +101,12 @@ function loops_add(
 /* noise, high-passed by differencing `order` times (each ~ +6 dB/oct) */
 function loops_hp_noise(r: () => number, order: number): () => number
 {
+	/* 1. one memory per difference */
 	const hist = new Float64Array(order + 1);
 
 	return () =>
 	{
+		/* 2. white noise, differenced `order` times */
 		let x = r() * 2 - 1;
 
 		for (let k = 0; k < order; k++)

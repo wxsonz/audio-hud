@@ -42,7 +42,6 @@ export type t_mode =
 export type t_neck_names =
 {
 	names: string[];
-	euclid: string[];
 	groove: string;
 };
 

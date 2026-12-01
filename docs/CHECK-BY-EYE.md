@@ -18,7 +18,7 @@ Same song, same position, same size. Differences of a pixel in text are fine; a 
 | Stereo radar (card 29) | the square, the arcs, the trail | still a square, and the same size as in old (it is sized from its canvas height now, not from the main area: resize the window narrow and tall, and wide and short, and compare); mono music is a thin line straight up, wide music spreads left and right; the trail fades over about a second |
 | Loudness `loud` | the 20 s history of M, S and peak; the I line; the LRA band | same curves and rules (-14, -28, -42); numbers under it match old within the normal jitter |
 | Rhythm `rhythm` | onset function, beat grid, tempo votes, the pulse | the beat grid sits on the beats you hear and runs smoothly; BPM in the pulse (nerd full) is the same as old |
-| Rhythm necklace `neck` | circle with low/mid/high layers, the bar playhead | the playhead goes round once per bar; the groove name appears when it is sure |
+| Rhythm necklace `neck` | circle with low/mid/high layers, the bar playhead | the playhead goes round once per bar; the groove name appears when it is sure and stays while the same beat plays; on a real track with a clear beat the kick, snare and hat layers (inner to outer) light their own steps and step 0 (top) is beat 1 |
 | Tone `tone` | long-term spectrum against pink, tilt/centroid/rolloff/bandwidth markers | same shape; the markers glide, they do not jump |
 | Balance `bal` | 8 bands against pink, dB printed on the bars in full mode | same bars and labels |
 | Stereo width `stereo` | side share per band coloured by pan, the mono-bass zone | same four bands and colours; words "narrow / wide / very wide / mono" in the same places |

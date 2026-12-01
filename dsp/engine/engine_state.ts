@@ -9,12 +9,14 @@ import type
 	t_chord_hit, t_lane, t_mode, t_prog, t_quality,
 } from "../../shared/index.ts";
 import { lib_clamp } from "../../lib/index.ts";
+import type { t_name_state } from "../theory/index.ts";
 import
 {
 	fft_create, fft_row_freq, fft_row_map_create, fft_rows_in,
 } from "../fft/index.ts";
 import type { t_fft, t_ring, t_row_map } from "../fft/index.ts";
 import { engine_retune } from "./engine_harmony.ts";
+import { NECK_BINS, engine_neck_clear } from "./engine_necklace.ts";
 
 /* FFT sizes of the three tiers: lows, mids, highs */
 export const TIER_N = [8192, 2048, 512];
@@ -165,8 +167,13 @@ export type t_engine =
 	neckP: number;
 	neckSteps: number;
 	neckAnchor: number;
-	neckRot: number;
 	neckOff: number;
+	neckSeenBeat: number;
+	neckRotRem: number;
+	neckName: t_name_state | undefined;
+	neckPrev: Float64Array;
+	neckPrevOk: boolean;
+	neckHist: number[][];
 	keyNow: t_key_now;
 	keyTop: [string, number][];
 	/* onsets and tempo */
@@ -321,8 +328,13 @@ function engine_blank(spectral: boolean): t_engine
 		neckP: NaN,
 		neckSteps: 16,
 		neckAnchor: NaN,
-		neckRot: 0,
 		neckOff: 0,
+		neckSeenBeat: NaN,
+		neckRotRem: 0,
+		neckName: undefined,
+		neckPrev: new Float64Array(NECK_BINS),
+		neckPrevOk: false,
+		neckHist: [[], [], []],
 		keyNow: ["", 0, 0, false],
 		keyTop: [],
 		prevLog: new Float64Array(1025),
@@ -456,8 +468,7 @@ export function engine_reset(e: t_engine): void
 	e.progNow = null;
 	e.chromaTrack.fill(0);
 	e.modeNow = null;
-	e.neck = [];
-	e.neckP = NaN;
+	engine_neck_clear(e);
 	/* 3. tempo */
 	e.votes.fill(0);
 	e.bpmLocked = NaN;

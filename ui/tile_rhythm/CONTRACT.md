@@ -22,7 +22,7 @@ Show rhythm: the onset function with the beat grid and tempo votes, the beat pul
 - **B1** The onset function draws the last 4 s, newest at the right, scaled to its maximum, columns under 0.02 skipped; the beat grid draws a line per predicted beat from `beat_wall_ms` and the period; the tempo votes draw as bars with the locked tempo in accent and a challenger in warn.
 - **B2** The pulse is `exp(-phase * 6)` of the beat phase, from `beat_wall_ms` and `now_ms`; it flashes the circle and shows the BPM.
 - **B3** The necklace draws three rings (low, mid, high at radii 0.42, 0.68, 0.94) with the active steps lit and a playhead from `bar_wall_ms` and `bar_ms`; names come from `stats.neck`.
-- **B4** `view` for rhythm: the tempo word and `<bpm> BPM locked | holding n? | listening… raw x`; for neck: the groove name and `low <name> mid <name> high <name>` or `needs a tempo lock`.
+- **B4** `view` for rhythm: the tempo word and `<bpm> BPM locked | holding n? | listening… raw x`; for neck: the groove name and `low <name> mid <name> high <name>` (a layer without a name shows its `n hits`) or `needs a tempo lock`.
 - **B5** `readout` for rhythm distinguishes the votes strip (`n BPM · vote v · prior p`), the onset plot and the pulse; for neck the step number, its beat label (`1e&a`) and per-layer percentages.
 - **B6** When `stats()` is null, then `draw` shows the empty frame (grid, axes, ticks) and `view` / `cells` are not called.
 - **B7** `cells(s)` returns the same cells, in the same order and priorities, as the old `face*` function (compare the `h` strings and `p` values on a stats object taken from `tests/golden/data/engine_*.json`).

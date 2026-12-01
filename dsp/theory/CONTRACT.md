@@ -16,11 +16,11 @@ Name musical things from numbers: notes, keys, chords, roman numerals, progressi
 - `theory_mode_of(profile, tonic, minor_key) -> t_mode`
 - `theory_euclid(k, n) -> number[]`
 - `theory_name_groove(bands, steps, prev?) -> t_name_result`: `bands` are the 3 x `steps` folded step energies (low, mid, high), un-normalised; `prev` is the last `t_name_result.state`. Gives `names` (per layer), `groove`, `rot` (the step that is the downbeat), `score`, `margin` and the new `state`
-- `theory_name_necklace(active, steps) -> t_neck_names`: legacy, no longer called by the engine; it stays only because `tests/golden/theory.test.ts` pins it (delete both at the golden re-record)
+- `theory_name_necklace(active, steps) -> { names, euclid, groove }`: legacy, no longer called by the engine; it stays only because `tests/golden/theory.test.ts` pins it (delete both at the golden re-record)
 - tables `PROGRESSIONS`, `MODES`; types `t_name_state`, `t_name_result`. The tunables `GROOVE_TUNE` stay inside the folder
 
 ## Uses
-- `shared/`: `NOTES`, types `t_quality t_chord_hit t_roman t_prog t_mode t_neck_names`
+- `shared/`: `NOTES`, types `t_quality t_chord_hit t_roman t_prog t_mode`
 - `lib/`: `lib_clamp` if needed
 
 ## Behaviours (one test each, tests/dsp/theory/)

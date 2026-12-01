@@ -7,7 +7,8 @@ Analyse stereo PCM on the audio clock and publish per-hop columns, per-block lan
 - `engine_state.ts`: the `t_engine` state (every field of the old `Engine`) and `engine_create`
 - `engine_loudness.ts`: per-sample meters, 100 ms blocks, I, LRA, DR, true peak (old `push`, `block`, `drBlock`, `integrated`, `loudnessRange`, `dynamicRange`, `kw`)
 - `engine_spectrum.ts`: per hop spectra, columns, radar, features, balance, width (old `hop`, `silentHop`, `tierRows`, `radar`, `features`)
-- `engine_rhythm.ts`: onset function, tempo votes, beat, swing, meter, necklace (old `onsetFrame`, `neck*`, `odfWindow`, `tempoScores`, `updateTempo`, `updateBeat`, `rhythmExtras`)
+- `engine_rhythm.ts`: onset function, tempo votes, beat, swing, meter (old `onsetFrame`, `odfWindow`, `tempoScores`, `updateTempo`, `updateBeat`, `rhythmExtras`)
+- `engine_necklace.ts`: the rhythm necklace and its tunables `NECK_TUNE` (old `neck*`, redesigned: drum bands, common-floor flux, peak-picked fold, phase grid; the naming is `theory_name_groove`)
 - `engine_harmony.ts`: chroma, tuning, bass, chord steps, key, progression and mode (old `pitch`, `retune`, `tune`, `chordStep`, `bestKey`, `theory`, `slow`)
 - `engine_view.ts`: the outputs (old `snapshot`, `theoryView`, `takeCols`, `takeOdf`, `takeLanes`, `tempoView`)
 
@@ -26,13 +27,17 @@ Analyse stereo PCM on the audio clock and publish per-hop columns, per-block lan
 - `lib/`
 
 ## Behaviours (one test each, tests/dsp/engine/)
-- **B1** When the 11 scenarios of `tests/golden/engine.test.ts` are run, then every per-chunk output equals the golden byte for byte.
+- **B1** When the 11 scenarios of `tests/golden/engine.test.ts` are run, then every per-chunk output equals the golden byte for byte, except `stats.neck`, which changed on purpose with the necklace redesign (the golden is re-recorded by the human).
 - **B2** When EBU Tech 3341 cases 1-5 and Tech 3342 cases 1-4 are fed, then M, S, I and LRA are within the tolerances of the old unit tests (move them to `tests/dsp/engine/`).
 - **B3** When a spectral engine is silent for more than 1 s, then `engine_is_silent` is true, columns read -300 dB, and no FFT runs.
 - **B4** When `engine_take_cols` is called, then `first_hop` is the engine hop index of the first column returned, and a jump means columns were dropped or skipped.
 - **B5** When `engine_reset` is called, then I, LRA, maxima, DR, key, tempo votes and chord history start over, and the spectral state (columns, radar) does not.
 - **B6** When `engine_set_gain_db` moves by more than 0.5 dB, then peaks and overs restart (the old rule).
 - **B7** When nobody drains columns for 512 hops, then the oldest half is dropped, not the newest.
+- **B8** When drums play under chords, bass and a melody, then the necklace's three layers are the kick (40-150 Hz), the snare crack (150 Hz-5 kHz) and the hats (5-16 kHz): the lit steps match the truth steps (F1 at least 0.7 for a breakbeat on a dense mix) and step 0 is the downbeat.
+- **B9** When the same loop plays on, then its groove name holds in every once-a-second view of the last 12 s (the phase grid: fractional tempo, the stored pattern moves with the beat anchor, a new period keeps the bar phase, 4 s memory).
+- **B10** When the quick set of 15 labelled loops (`tests/support/necklace_loops.ts`) is played, then the groove is named right in at least 50 % of the once-a-second views of the last 12 s (measured 54 %; the old necklace 8 %) and the mean step F1 is at least 54 % (measured 57 %; old 51 %). Run by `npm run necklace:quick`, not by `npm test` (about 30 s of compute).
+- **B11** When the tempo is unlocked, or the track is reset, then `neck` is null until a tempo locks again, and the ring and the name start over.
 
 ## Rules here
 - Pure (SHAPE-5): no clock, no console, no `performance`. State lives in `t_engine` only; no module-level `let`.

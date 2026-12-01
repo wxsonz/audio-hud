@@ -2,7 +2,6 @@
 // on a bar (theory_groove.ts names the necklace now; this stays pinned by the
 // theory golden until it is re-recorded).
 // Moved from dsp.ts lines 1246-1299.
-import type { t_neck_names } from "../../shared/index.ts";
 import { SHAPE_ROWS_16 } from "./theory_groove_table.ts";
 
 /* Euclidean rhythm E(k,n): k hits spread as evenly as possible over n steps
@@ -149,9 +148,11 @@ function theory_groove(names: string[], eu: string[]): string
 	return theory_first_set(names) || theory_first_set(eu);
 }
 
-/* name each layer's pattern (low/mid/high) and the groove they form */
-export function theory_name_necklace(
-	active: number[][], steps: number): t_neck_names
+/* name each layer's pattern (low/mid/high) and the groove they form. Legacy:
+ * the necklace uses theory_name_groove; `euclid` is no longer a necklace
+ * field. */
+export function theory_name_necklace(active: number[][], steps: number):
+	{ names: string[]; euclid: string[]; groove: string }
 {
 	const names = active.map((a, b) => theory_layer_name(a, b, steps));
 	const eu = active.map((a) => theory_euclid_name(a, steps));

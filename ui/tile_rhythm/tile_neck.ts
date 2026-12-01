@@ -31,11 +31,10 @@ function neck_angle(k: number, steps: number): number
 	return -Math.PI / 2 + (k / steps) * 2 * Math.PI;
 }
 
-/* what to call a layer: its name, else its euclid rhythm, else its hits */
+/* what to call a layer: its name (kit, shape or Euclid), else its hits */
 function neck_layer_name(nk: t_neck, i: number): string
 {
-	return format_escape(
-		nk.names[i] || nk.euclid[i] || `${nk.active[i].length} hits`);
+	return format_escape(nk.names[i] || `${nk.active[i].length} hits`);
 }
 
 /* the rings and a spoke on each beat */
@@ -272,7 +271,7 @@ function neck_readout(d: t_tile_deps, x: number, y: number): string
 	const where = `${Math.floor(k / per) + 1}${part}`;
 	const v = nk.bands.map((b) => `${(b[k] * 100).toFixed(0)}`).join("/");
 	const names = LAYERS.map((name, i) =>
-		`${name}: ${nk.names[i] || nk.euclid[i] || "–"}`);
+		`${name}: ${nk.names[i] || "–"}`);
 
 	return `step ${k + 1}/${nk.steps} (${where}) · low/mid/high ${v}% · `
 		+ names.join(" · ");

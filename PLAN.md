@@ -190,11 +190,17 @@ Rules:
   rotation. 王道進行, 丸サ進行, 小室進行, カノン進行, Axis, 50s, Andalusian, ii–V–I, borrowed iv, IV–V–vi.
 - **Mode:** the whole-track pitch-class profile around the key tonic, judged by the degrees that tell modes apart:
   ♯4 Lydian · ♭7 Mixolydian · ♮6 Dorian · ♭2 Phrygian · ♮7 harmonic · ♮6+♮7 melodic.
-- **Necklace:**
-  - low (<150 Hz), mid (<2 kHz) and high flux, folded into 16 steps per bar (12 in 3/4), ≈8 s memory.
-  - Anchored on the beat grid, with steps centred on beats. Step 0 = a strongest kick step that has no snare.
-  - Names: rotation-free shapes (clave, tresillo, habanera, bossa), relational grooves (four on the floor,
-    backbeat, dembow, breakbeat) and Euclidean E(k,n).
+- **Necklace:** (redesigned 2026-12; the numbers and the lab are in `design/necklace-handoff.md` of the spicetify-theme repo)
+  - Three drum bands: kick 40-150 Hz, snare crack 150 Hz-5 kHz, hats 5-16 kHz. Flux with both frames floored by the
+    current frame's floor (low at the mean bin power, mid and high 20 dB under it). Only picked onsets are folded
+    (local max over ±2 frames above a ≈260 ms median plus 0.05), at their own frame.
+  - Folded into 16 steps per bar (12 in 3/4) on a phase grid: the fractional tempo, the stored pattern moves with the
+    beat anchor, a new period keeps the bar phase, 4 s memory.
+  - Names come from template correlation at every rotation (`theory_name_groove`): groove (four on the floor +
+    backbeat, dembow, breakbeat, rock / pop, half-time, waltz, 6/8), then a layer's kit name, a shape (clave,
+    tresillo, habanera, bossa) or Euclidean E(k,n). The same call picks step 0, the downbeat.
+  - On the quick set of labelled loops the groove is right in 54 % of the views (the old necklace 8 %); not yet
+    measured on real tracks. Open: the tempo tracker locks dembow at 152 and the meter flips 4/4 to 3 on some loops.
 
 ## Status (2026-11-14; the code moved to the Code Book layout in 2026-12)
 - [x] server: taps, Host check, SSE now/chain, sqlite log/track/library

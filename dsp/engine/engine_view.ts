@@ -13,7 +13,7 @@ import { fft_row_freq } from "../fft/index.ts";
 import { theory_camelot, theory_note_of, theory_roman_of }
 	from "../theory/index.ts";
 import { engine_tune } from "./engine_harmony.ts";
-import { engine_neck_view } from "./engine_rhythm.ts";
+import { engine_neck_view } from "./engine_necklace.ts";
 import type { t_engine } from "./engine_state.ts";
 
 /* the part of the stats that comes from the theory of the chord and key */

@@ -1,0 +1,338 @@
+// The rhythm necklace: the drum bands' onset energy, folded onto the steps of
+// one bar on a phase grid that follows the beat tracker, and named. Replaces
+// the necklace half of the old onsetFrame / neck* methods (dsp.ts 543-625,
+// 775-917); the design and its numbers are the necklace lab's front.ts.
+import { NECK_SUB, ORATE, RATE } from "../../shared/index.ts";
+import type { t_neck } from "../../shared/index.ts";
+import type { t_fft } from "../fft/index.ts";
+import { theory_name_groove } from "../theory/index.ts";
+import type { t_engine } from "./engine_state.ts";
+
+/* Tunables (FLOW-4, decision 006). Frequencies in Hz, times in frames of the
+ * onset function (93.75 per second) unless named otherwise. */
+export const NECK_TUNE =
+{
+	/* low / mid / high: kick, snare crack, hats (the old ones were <150 Hz,
+	 * <2 kHz, <11 kHz, mostly vocals and chords in the middle) */
+	bands_hz: [[40, 150], [150, 5000], [5000, 16000]],
+	/* the flux floor of each band, relative to the frame's mean bin power. A
+	 * floor under the loudest bins makes an onset count by how loud it is, not
+	 * only how sudden: low at the mean, mid and high 20 dB under it */
+	floor_rel: [1, 0.01, 0.01],
+	/* an onset: the local maximum over +-peak_half frames... */
+	peak_half: 2,
+	/* ...above the median of the peak_win frames before it... */
+	peak_win: 24,
+	/* ...plus this much flux */
+	peak_delta: 0.05,
+	/* memory of the ring, s */
+	decay_s: 4,
+	/* the fractional tempo: the median of the raw tempos within this many
+	 * BPM of the locked one, once there are bpm_min_raw of them */
+	bpm_window: 1.5,
+	bpm_min_raw: 4,
+	/* a step is lit when its 0..1 energy is above act_level and above the
+	 * layer's mean by act_over */
+	act_level: 0.55,
+	act_over: 0.15,
+} as const;
+
+/* power bins kept from the 2048-point spectrum: 0..683, up to 16 kHz */
+export const NECK_BINS = 684;
+
+function engine_median(a: number[]): number
+{
+	const s = [...a].sort((x, y) => x - y);
+
+	return s.length ? s[s.length >> 1] : 0;
+}
+
+/* start again: no ring, no history, no name (new track, or silence) */
+export function engine_neck_clear(e: t_engine): void
+{
+	e.neck = [];
+	e.neckP = NaN;
+	e.neckSeenBeat = NaN;
+	e.neckRotRem = 0;
+	e.neckOff = 0;
+	e.neckName = undefined;
+	e.neckPrevOk = false;
+	e.neckHist = [[], [], []];
+}
+
+/* Per band, the mean positive log-power jump since the previous frame. Both
+ * frames are floored with this frame's floor, so a frame that is suddenly
+ * louder raises the bar for its own quiet bins. Null on the first frame. */
+function engine_neck_flux(
+	e: t_engine, f2: t_fft, total: number): number[] | null
+{
+	/* 1. the bins of each band, and its floor at this frame's loudness */
+	const bin_hz = RATE / f2.n, mean_p = total / f2.half;
+	const p = f2.pSum, prev = e.neckPrev;
+	const o = [0, 0, 0];
+
+	for (let b = 0; e.neckPrevOk && b < 3; b++)
+	{
+		const [lo_hz, hi_hz] = NECK_TUNE.bands_hz[b];
+		const lo = Math.max(2, Math.ceil(lo_hz / bin_hz));
+		const hi = Math.min(NECK_BINS, Math.ceil(hi_hz / bin_hz));
+		const fl = Math.max(1e-12, mean_p * NECK_TUNE.floor_rel[b]);
+		let sum = 0;
+
+		/* 2. 10 log10 of the ratio of the floored powers, rises only */
+		for (let k = lo; k < hi; k++)
+		{
+			if (p[k] > prev[k])
+				sum += 10 * Math.log10((p[k] + fl) / (prev[k] + fl));
+		}
+		o[b] = sum / (hi - lo);
+	}
+	/* 3. keep this frame for the next */
+	const first = !e.neckPrevOk;
+
+	prev.set(p.subarray(0, NECK_BINS));
+	e.neckPrevOk = true;
+	return first ? null : o;
+}
+
+/* The onsets of this update: a band's value is its flux excess at a local
+ * maximum, picked `peak_half` frames late (it needs the frames after it). */
+function engine_neck_peaks(e: t_engine, o: number[]): number[]
+{
+	const half = NECK_TUNE.peak_half, v = [0, 0, 0];
+
+	for (let b = 0; b < 3; b++)
+	{
+		/* 1. the last peak_win + 2 half + 1 frames of this band */
+		const h = e.neckHist[b];
+
+		h.push(o[b]);
+		if (h.length > NECK_TUNE.peak_win + half + 1)
+			h.shift();
+		if (h.length < 2 * half + 1)
+			continue;
+		/* 2. the frame in the middle is the one judged */
+		const c = h.length - 1 - half, x = h[c];
+		let is_max = true;
+
+		for (let j = c - half; j <= c + half; j++)
+		{
+			if (j !== c && h[j] >= x)
+				is_max = false;
+		}
+		const thr = engine_median(h.slice(0, c)) + NECK_TUNE.peak_delta;
+
+		if (is_max && x > thr)
+			v[b] = x - thr;
+	}
+	return v;
+}
+
+/* the ring moves by `k` bins: what was at i + k is now at i */
+function engine_neck_rotate(e: t_engine, k: number): void
+{
+	for (const a of e.neck)
+	{
+		const old = Float64Array.from(a);
+		const n = a.length;
+
+		for (let i = 0; i < n; i++)
+			a[i] = old[(((i + k) % n) + n) % n];
+	}
+}
+
+/* The ring keeps NECK_SUB bins per step: the beat tracker's phase is rarely
+ * exact, and folding straight onto the steps would split every hit across two
+ * neighbours. The view picks the sub-step offset that makes the pattern
+ * sharpest.
+ *
+ * The phase grid: the period is the fractional tempo, the ring restarts only
+ * when the bar length changes, and the stored hits move with the anchor. */
+function engine_neck_grid(e: t_engine, steps: number, at: number): number
+{
+	/* 1. the period: median of the raw tempos near the lock */
+	const bpm = e.bpmLocked, R = steps * NECK_SUB;
+	const near = e.rawHist.filter((b) =>
+		Math.abs(b - bpm) < NECK_TUNE.bpm_window);
+	const bpm_f = near.length >= NECK_TUNE.bpm_min_raw
+		? engine_median(near) : bpm;
+	const P = (60 * ORATE) / bpm_f;
+
+	/* 2. a new bar length starts a ring; a new period keeps the bar phase */
+	if (steps !== e.neckSteps || !e.neck.length)
+	{
+		e.neckSteps = steps;
+		e.neckP = P;
+		e.neckAnchor = Number.isFinite(e.beatFrame) ? e.beatFrame : at;
+		e.neckRotRem = 0;
+		e.neckOff = 0;
+		e.neck = [0, 1, 2].map(() => new Float64Array(R));
+	}
+	if (P !== e.neckP)
+	{
+		const bar0 = (steps / 4) * e.neckP, bar1 = (steps / 4) * P;
+		const x = ((((at - e.neckAnchor) % bar0) + bar0) % bar0) / bar0;
+
+		e.neckAnchor = at - x * bar1;
+		e.neckP = P;
+	}
+	/* 3. the beat moved: nudge the anchor (under half a beat) and move the
+	 * stored pattern with it, keeping the part of a bin that did not fit */
+	if (Number.isFinite(e.beatFrame) && e.beatFrame !== e.neckSeenBeat)
+	{
+		e.neckSeenBeat = e.beatFrame;
+		let d = (((e.beatFrame - e.neckAnchor) % P) + P) % P;
+
+		if (d > P / 2)
+			d -= P;
+		e.neckAnchor += d;
+		const bins = (d / ((steps / 4) * P)) * R + e.neckRotRem;
+		const k = Math.round(bins);
+
+		e.neckRotRem = bins - k;
+		if (k)
+			engine_neck_rotate(e, k);
+	}
+	return (steps / 4) * P;
+}
+
+/* fold one frame's onset values into the bar ring at frame index `at` */
+function engine_neck_add(e: t_engine, v: number[], at: number): void
+{
+	/* 1. needs a locked tempo */
+	if (!Number.isFinite(e.bpmLocked))
+		return;
+	const steps = e.meter === 3 ? 12 : 16, R = steps * NECK_SUB;
+	const bar = engine_neck_grid(e, steps, at);
+	/* 2. decay everything, add this frame at its place in the bar */
+	const pos = (((at - e.neckAnchor) % bar) + bar) % bar;
+	const st = Math.floor((pos / bar) * R) % R;
+	const dec = Math.exp(-1 / (ORATE * NECK_TUNE.decay_s));
+
+	for (let b = 0; b < 3; b++)
+	{
+		const a = e.neck[b];
+
+		for (let k = 0; k < R; k++)
+			a[k] *= dec;
+		a[st] += v[b];
+	}
+}
+
+/* one hop's 2048-point spectrum. The caller has already counted this hop's
+ * onset value, so its frame index is oCount - 1. */
+export function engine_neck_frame(
+	e: t_engine, f2: t_fft, total: number): void
+{
+	const o = engine_neck_flux(e, f2, total);
+
+	if (o)
+		engine_neck_add(e, engine_neck_peaks(e, o),
+			e.oCount - 1 - NECK_TUNE.peak_half);
+}
+
+/* fold the fine ring onto `steps` steps, each step a window of NECK_SUB bins
+ * starting `off` bins early */
+function engine_neck_fold(e: t_engine, off: number): number[][]
+{
+	const steps = e.neckSteps, R = steps * NECK_SUB;
+
+	return e.neck.map((a) => Array.from({ length: steps }, (_, k) =>
+	{
+		let x = 0;
+
+		for (let j = 0; j < NECK_SUB; j++)
+			x += a[(((k * NECK_SUB - off + j) % R) + R) % R];
+		return x;
+	}));
+}
+
+/* the sub-step offset whose steps have the most uneven energy (sum of
+ * squares over the squared sum), with a little hysteresis */
+function engine_neck_offset(e: t_engine): number
+{
+	/* 1. score every offset, keeping the best */
+	let best_off = e.neckOff, best_sh = -1;
+
+	for (let off = 0; off < NECK_SUB; off++)
+	{
+		let sh = 0;
+
+		for (const a of engine_neck_fold(e, off))
+		{
+			let s1 = 0, s2 = 0;
+
+			for (const x of a)
+			{
+				s1 += x;
+				s2 += x * x;
+			}
+			sh += s1 > 0 ? s2 / (s1 * s1) : 0;
+		}
+		const margin = off === e.neckOff ? 0.97 : 1.03;
+
+		if (sh > best_sh * margin || best_sh < 0)
+		{
+			best_sh = sh;
+			best_off = off;
+		}
+	}
+	return best_off;
+}
+
+/* a layer scaled to 0..1 (lowest step 0, highest 1; flat is all 0) */
+function engine_neck_scale(a: number[]): number[]
+{
+	const lo = Math.min(...a), hi = Math.max(...a);
+
+	return a.map((x) => (hi > lo ? (x - lo) / (hi - lo) : 0));
+}
+
+/* the steps of a 0..1 layer that are lit */
+function engine_neck_lit(a: number[]): number[]
+{
+	const mu = a.reduce((x, y) => x + y, 0) / a.length;
+
+	return a.map((x, k) =>
+		(x >= NECK_TUNE.act_level && x > mu + NECK_TUNE.act_over ? k : -1))
+		.filter((k) => k >= 0);
+}
+
+/* the necklace as the page draws it, or null before a tempo is locked */
+export function engine_neck_view(e: t_engine): t_neck | null
+{
+	if (!e.neck.length || !Number.isFinite(e.bpmLocked))
+		return null;
+	/* 1. the sharpest grid, folded; the namer sees the raw energies */
+	const steps = e.neckSteps;
+	const best_off = engine_neck_offset(e);
+
+	e.neckOff = best_off;
+	const energy = engine_neck_fold(e, best_off);
+	/* 2. the groove, the layer names, and which step is the downbeat */
+	const named = theory_name_groove(energy, steps, e.neckName);
+
+	e.neckName = named.state;
+	const r = named.rot;
+	/* 3. each layer 0..1 from the downbeat, with its lit steps */
+	const bands = energy.map((a) =>
+	{
+		const x = engine_neck_scale(a);
+
+		return x.map((_, k) => x[(k + r) % steps]);
+	});
+	/* 4. where in the bar we are now */
+	const bar = (steps / 4) * e.neckP;
+	const pos0 = e.neckAnchor + ((r - e.neckOff / NECK_SUB) * bar) / steps;
+	const since_bar = ((((e.oCount - 1 - pos0) % bar) + bar) % bar) / ORATE;
+
+	return {
+		steps,
+		bands,
+		active: bands.map(engine_neck_lit),
+		names: named.names,
+		groove: named.groove,
+		sinceBar: since_bar,
+		barS: bar / ORATE,
+	};
+}

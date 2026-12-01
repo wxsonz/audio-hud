@@ -1,12 +1,17 @@
 // Tests of ui/tile_rhythm, one per behaviour of its CONTRACT.md (PROOF-2).
-// Stats come from the golden of the old engine; expected strings are the
-// ones the old hud.ts code builds, worked out by hand from its source.
+// Stats come from the golden of the old engine, except the necklace: that is
+// a fixed one below, so the tests do not move when the necklace is
+// re-recorded. Expected strings are the ones the old hud.ts code builds,
+// worked out by hand from its source.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as folder from "../../../ui/tile_rhythm/index.ts";
 import { golden_read } from "../../golden/golden.ts";
 import { fake_surface, fake_tile_deps } from "../../support/ui_fakes.ts";
-import type { t_tile, t_stats, t_tempo_view } from "../../../shared/index.ts";
+import type
+{
+	t_neck, t_stats, t_tempo_view, t_tile,
+} from "../../../shared/index.ts";
 import type { t_tile_deps } from "../../../shared/ui_context.ts";
 
 type t_golden_point = { stats: Record<string, unknown>; tempo: object };
@@ -29,6 +34,32 @@ function revive(v: unknown): unknown
 	return v;
 }
 
+/* a locked 16-step necklace of steady eighths, every layer named E(8,8): the
+ * old engine's at the end of the 128 BPM drums run (bands rounded) */
+const NECK: t_neck =
+{
+	steps: 16,
+	bands: [
+		[
+			1, 0.026, 0.861, 0, 0.746, 0.013, 0.722, 0.018,
+			0.773, 0.021, 0.685, 0.004, 0.882, 0.02, 0.673, 0.012,
+		],
+		[
+			1, 0.089, 0.965, 0.001, 0.787, 0.043, 0.81, 0.057,
+			0.774, 0.046, 0.695, 0, 0.959, 0.044, 0.77, 0.057,
+		],
+		[
+			1, 0.092, 0.896, 0.002, 0.728, 0.04, 0.788, 0.067,
+			0.755, 0.046, 0.648, 0, 0.879, 0.036, 0.75, 0.06,
+		],
+	],
+	active: [0, 1, 2].map(() => [0, 2, 4, 6, 8, 10, 12, 14]),
+	names: ["E(8,8)", "E(8,8)", "E(8,8)"],
+	groove: "E(8,8)",
+	sinceBar: 0.477515625,
+	barS: 1.875,
+};
+
 /* the last checkpoint of the 128 BPM drums run: locked, 16 step necklace */
 function drums(): { stats: t_stats; tempo: t_tempo_view }
 {
@@ -39,7 +70,7 @@ function drums(): { stats: t_stats; tempo: t_tempo_view }
 	const tempo = point.tempo as Record<string, unknown>;
 
 	return {
-		stats: point.stats as unknown as t_stats,
+		stats: { ...point.stats, neck: NECK } as unknown as t_stats,
 		tempo: {
 			...tempo, votes: Float32Array.from(tempo.votes as number[]),
 		} as unknown as t_tempo_view,
@@ -263,7 +294,7 @@ test("B4 view: tempo word and BPM line; groove and layer names", () =>
 	const named = { ...stats.neck!, names: ["four", "", "clave"] };
 
 	assert.equal(neck.view({ ...stats, neck: named }).nums,
-		"<i>low</i> four <i>mid</i> E(8,8) <i>high</i> clave");
+		"<i>low</i> four <i>mid</i> 8 hits <i>high</i> clave");
 });
 
 test("B5 readout: votes strip, onset plot, pulse; neck step", () =>
