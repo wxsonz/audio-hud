@@ -25,7 +25,7 @@ Own the modules and the four layouts: which visualizers show, in what order and 
 - **B3** `shown_ids` is the slots that are known, not nerd-only outside nerd mode, and not `chain` while Easy Effects has no active stack.
 - **B4** `apply` moves each shown module into `#main` in slot order, parks the rest in `#parking`, toggles `.off`, and sets `flex-grow` = base weight of the mode (glance, nerd or full table) times the slot width times 3 at depth 2; the radar is always square.
 - **B5** When a visualizer is picked that is already shown elsewhere, then the two slots trade ids; `add` removes an existing copy and inserts after the focus.
-- **B6** When an edit is made, then `on_change` runs (the page re-applies and saves); `save` PUTs `{cur, layouts, sources}` after 300 ms of quiet.
+- **B6** When an edit is made, then `on_change` runs (the page re-applies and saves); `save` PUTs `{cur, layouts, sources}` after 300 ms of quiet. An edit that changes nothing (no neighbour to trade with, a bad index, the last slot) runs neither. `load` does not call `on_change`: the caller applies after it. `move_focused(focus, dir)` returns the new focus index.
 - **B7** When `load` finds `layouts`, then each of the 4 is sanitised and missing ones fall back to the default; `cur` is limited to 0..3; the answer is returned so the caller can restore `sources`.
 
 ## Rules here
