@@ -72,6 +72,9 @@ export type t_main_env =
 	open_events: () => t_events_source;
 	request_frame: (fn: (ts_ms: number) => void) => number;
 	cancel_frame: (handle: number) => void;
+	/* one-shot timer for the schedule: fn runs once after ms (setTimeout) */
+	set_timer: (fn: () => void, ms: number) => number;
+	clear_timer: (id: number) => void;
 	/* performance.now(): frame and beat time */
 	perf_ms: () => number;
 	/* Date.now(): the player's `at` and the time a track was played */
@@ -334,6 +337,8 @@ export function main_start(env: t_main_env): t_main
 		spec_pending: () => false,
 		request_frame: env.request_frame,
 		cancel_frame: env.cancel_frame,
+		set_timer: env.set_timer,
+		clear_timer: env.clear_timer,
 		now_ms: env.perf_ms,
 		visible: env.visible,
 		on_frame: count_frame,
@@ -559,6 +564,8 @@ export function main_browser_env(): t_main_env
 		},
 		request_frame: (fn) => requestAnimationFrame(fn),
 		cancel_frame: (handle) => cancelAnimationFrame(handle),
+		set_timer: (fn, ms) => setTimeout(fn, ms) as unknown as number,
+		clear_timer: (id) => clearTimeout(id),
 		perf_ms: () => performance.now(),
 		wall_ms: () => Date.now(),
 		device_pixel_ratio: () => devicePixelRatio,

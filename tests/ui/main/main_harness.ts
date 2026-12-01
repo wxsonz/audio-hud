@@ -37,6 +37,10 @@ export type t_harness =
 	/* run frames until none is requested (at most `max`); returns the count */
 	drain: (max?: number) => number;
 	timers: () => number;
+	/* the schedule's one-shot timers that are armed */
+	schedule_timers: () => number;
+	/* a frame is requested or a timer waits for one: the page will draw */
+	wakes: () => number;
 	resize: () => void;
 	app: t_fake;
 	by_id: (id: string) => t_fake | null;
@@ -141,6 +145,10 @@ export async function harness_create(
 	const worker_on: ((m: t_from_worker) => void)[] = [];
 	const frames: ((ts: number) => void)[] = [];
 	const timers: (() => void)[] = [];
+	/* the manual clock (performance.now) and the schedule's one-shot timers */
+	const clock = { now: 0 };
+	const sched = new Map<number, { fn: () => void; at: number }>();
+	let sched_id = 0;
 	const observers: (() => void)[] = [];
 	const root = {
 		style: {
@@ -209,7 +217,16 @@ export async function harness_create(
 		}),
 		request_frame: (fn) => frames.push(fn),
 		cancel_frame: () => undefined,
-		perf_ms: () => 0,
+		set_timer: (fn, ms) =>
+		{
+			sched.set(++sched_id, { fn, at: clock.now + ms });
+			return sched_id;
+		},
+		clear_timer: (id) =>
+		{
+			sched.delete(id);
+		},
+		perf_ms: () => clock.now,
 		wall_ms: () => wall.now,
 		device_pixel_ratio: () => 1,
 		prefers_dark: () => true,
@@ -236,21 +253,40 @@ export async function harness_create(
 			event_on[name]?.forEach((fn) => fn({ data: JSON.stringify(data) })),
 		fire: (name, e = {}) => win_on[name]?.forEach((fn) => fn(e)),
 		pending_frames: () => frames.length,
-		run_frame: (ts) => frames.shift()?.(ts),
+		run_frame: (ts) =>
+		{
+			clock.now = ts;
+			frames.shift()?.(ts);
+		},
 		drain: (max = 200) =>
 		{
 			let ts = 1000;
 			let n = 0;
 
-			while (frames.length > 0 && n < max)
+			/* a frame on the next 17 ms vsync, or else the earliest timer */
+			clock.now = Math.max(clock.now, ts);
+			while ((frames.length > 0 || sched.size > 0) && n < max)
 			{
-				ts += 17;
+				if (frames.length === 0)
+				{
+					const [id, t] = [...sched].sort((a, b) =>
+						a[1].at - b[1].at)[0];
+
+					sched.delete(id);
+					clock.now = Math.max(clock.now, t.at);
+					t.fn();
+					continue;
+				}
+				ts = Math.max(ts + 17, clock.now);
+				clock.now = ts;
 				frames.shift()?.(ts);
 				n++;
 			}
 			return n;
 		},
 		timers: () => timers.length,
+		schedule_timers: () => sched.size,
+		wakes: () => frames.length + sched.size,
 		resize: () => observers.forEach((fn) => fn()),
 		app, wall,
 		by_id: (id) => page.by_id(id),

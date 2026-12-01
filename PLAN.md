@@ -11,7 +11,8 @@ Rules every change must keep:
    draws only what changed (decision 007: idle draws nothing). While visible, each canvas draws only when it is dirty (its
    data arrived, a glide is still moving, a clock moves it — beat grid, bar playhead, live chord, the lane playhead while
    playing — or input/layout/theme/size changed), capped at 60 fps for moving canvases and 30 fps for 10 Hz-data tiles
-   (`FAST_FPS`/`SLOW_FPS`; every vsync on a 240 Hz panel pinned Chromium's GPU process). There is no timer-driven full
+   (`FAST_FPS`/`SLOW_FPS`; every vsync on a 240 Hz panel pinned Chromium's GPU process). A canvas that is dirty but not yet due waits on one one-shot timer, not on a frame
+   per vsync (decision 010). There is no timer-driven full
    redraw. Hidden: a dirty canvas draws at most once a second. Idle (Spotify not playing and silent): nothing is drawn, no
    frame is requested, the spectrogram holds its last picture, the worker posts nothing and the server runs no timer while no
    page is connected. On KWin it also stops entirely while off screen: the server watches the current desktop

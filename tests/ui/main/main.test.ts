@@ -94,13 +94,13 @@ test("worker messages go to the feed: stats write the numbers and the "
 	h.drain();
 	for (const msg of worker_messages())
 		h.say(msg);
-	assert.ok(h.pending_frames() > 0, "the stats marked the canvases");
+	assert.ok(h.wakes() > 0, "the stats marked the canvases");
 	const loud = h.by_id("t-loud") as t_fake;
 
 	assert.match(h.query(loud, ".nums")?.innerHTML ?? "", /<i>LRA<\/i>/);
 	assert.match(h.by_id("lTitle")?.textContent ?? "", /audio-hud/);
 	assert.match(h.by_id("lNums")?.innerHTML ?? "", /<i>TP<\/i>/);
-	h.run_frame(5000);
+	h.drain();
 	assert.ok(h.draws.spec.some((c) => c.startsWith("drawImage")),
 		"the spectrogram painted its new columns");
 });
@@ -136,6 +136,7 @@ test("the idle rule: with no message and no input no frame is requested",
 	assert.ok(first > 0 && first < 20, `the start-up frames stop (${first})`);
 	assert.equal(h.pending_frames(), 0);
 	assert.equal(h.timers(), 0);
+	assert.equal(h.schedule_timers(), 0, "idle: no timer is armed");
 	h.resize();
 	assert.equal(h.pending_frames(), 1, "resizes coalesce into one frame");
 	h.resize();
@@ -165,7 +166,7 @@ test("any input marks every canvas and asks for a frame", async () =>
 	h.drain();
 	assert.equal(h.pending_frames(), 0);
 	h.fire("pointermove");
-	assert.equal(h.pending_frames(), 1);
+	assert.equal(h.wakes(), 1, "a frame, or one timer until it is due");
 });
 
 test("KWin says off screen: no frames until the pointer comes back",
@@ -178,7 +179,7 @@ test("KWin says off screen: no frames until the pointer comes back",
 	h.event("now", NOW_A);
 	assert.equal(h.pending_frames(), 0, "off screen: nothing is requested");
 	h.fire("pointermove");
-	assert.ok(h.pending_frames() > 0, "the pointer means it is seen");
+	assert.ok(h.wakes() > 0, "the pointer means it is seen");
 });
 
 test("a theme event fetches /theme and gives its text to theme.resolve",
@@ -194,7 +195,7 @@ test("a theme event fetches /theme and gives its text to theme.resolve",
 	await new Promise((done) => setImmediate(done));
 	assert.deepEqual(h.order, ["fetch GET /theme"]);
 	assert.ok(h.theme_vars.includes("--bg=#123456"), h.theme_vars.join(" "));
-	assert.ok(h.pending_frames() > 0, "a new theme repaints everything");
+	assert.ok(h.wakes() > 0, "a new theme repaints everything");
 });
 
 test("a track change: the finished track is logged with its lane, the "
