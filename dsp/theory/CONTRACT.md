@@ -1,10 +1,11 @@
 # CONTRACT: dsp/theory/
 
 ## Job
-Name musical things from numbers: notes, keys, chords, roman numerals, progressions, modes and rhythm patterns.
+Name musical things from numbers: notes, keys, chords, roman numerals, progressions, modes and rhythm grooves.
 
 ## Owns
-- `theory_names.ts` (notes, Camelot), `theory_chords.ts` (templates, roman numerals), `theory_progressions.ts` (named progressions, loops), `theory_modes.ts`, `theory_rhythm.ts` (Euclid, necklace names)
+- `theory_names.ts` (notes, Camelot), `theory_chords.ts` (templates, roman numerals), `theory_progressions.ts` (named progressions, loops), `theory_modes.ts`, `theory_rhythm.ts` (Euclid; the legacy binary necklace names)
+- `theory_groove.ts` (`theory_name_groove`: the necklace's groove and layer names by template correlation) and `theory_groove_table.ts` (its tunables `GROOVE_TUNE` and its template rows)
 
 ## Publishes (others may use this, and only this)
 - `theory_note_of(f, a4?) -> [name, cents]`; `theory_camelot(root, minor) -> string`
@@ -13,8 +14,10 @@ Name musical things from numbers: notes, keys, chords, roman numerals, progressi
 - `theory_parse_roman(r) -> [offset, class]`; `theory_match_progression(tokens) -> t_prog | null`; `theory_find_loop(tokens) -> number`
 - `theory_triad_class(q) -> string`: `M`, `m` or `d`, the triad a quality belongs to (old `qcls`)
 - `theory_mode_of(profile, tonic, minor_key) -> t_mode`
-- `theory_euclid(k, n) -> number[]`; `theory_name_necklace(active, steps) -> t_neck_names`
-- tables `PROGRESSIONS`, `MODES`
+- `theory_euclid(k, n) -> number[]`
+- `theory_name_groove(bands, steps, prev?) -> t_name_result`: `bands` are the 3 x `steps` folded step energies (low, mid, high), un-normalised; `prev` is the last `t_name_result.state`. Gives `names` (per layer), `groove`, `rot` (the step that is the downbeat), `score`, `margin` and the new `state`
+- `theory_name_necklace(active, steps) -> t_neck_names`: legacy, no longer called by the engine; it stays only because `tests/golden/theory.test.ts` pins it (delete both at the golden re-record)
+- tables `PROGRESSIONS`, `MODES`; types `t_name_state`, `t_name_result`. The tunables `GROOVE_TUNE` stay inside the folder
 
 ## Uses
 - `shared/`: `NOTES`, types `t_quality t_chord_hit t_roman t_prog t_mode t_neck_names`
@@ -28,6 +31,10 @@ Name musical things from numbers: notes, keys, chords, roman numerals, progressi
 - **B5** When a profile has the colour note of a mode, then `theory_mode_of` names that mode with `conf` and `scale`.
 - **B6** When `k > n` or `n < 1`, then `theory_euclid` returns the same answer the old `euclid` did (pinned).
 - **B7** Every answer equals the old `dsp.ts` one for the seeded inputs of `tests/golden/theory.test.ts`.
+- **B8** When the 5 grooves (four on the floor + backbeat, rock, breakbeat, dembow, half-time) are given at any rotation, uneven, with the kick click leaking into mid, with ghost notes or swung, then `theory_name_groove` names the groove and returns the rotation of its downbeat (at least 98 % of 165 cases).
+- **B9** When a band is flat, random or empty, then no groove is named (at least 88 % of 60 negative controls), and a lone clave or tresillo with one stray hit is still named.
+- **B10** When the bands are scaled or offset by any amount, then the answer is the same; a 0.5x-tempo rock bar still reads rock, a 12-step bar reads waltz (3/4).
+- **B11** When `prev` holds a groove and rotation, then a symmetric accent does not move the rotation, and a real change of groove still wins.
 
 ## Rules here
 - Pure functions of their arguments; tables are `const` and never mutated.

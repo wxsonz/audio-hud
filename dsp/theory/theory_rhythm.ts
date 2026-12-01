@@ -1,6 +1,9 @@
-// dsp/theory: Euclidean rhythms and the names of drum patterns on a bar.
+// dsp/theory: Euclidean rhythms and the legacy binary names of drum patterns
+// on a bar (theory_groove.ts names the necklace now; this stays pinned by the
+// theory golden until it is re-recorded).
 // Moved from dsp.ts lines 1246-1299.
 import type { t_neck_names } from "../../shared/index.ts";
+import { SHAPE_ROWS_16 } from "./theory_groove_table.ts";
 
 /* Euclidean rhythm E(k,n): k hits spread as evenly as possible over n steps
  * (E(3,8) = tresillo) */
@@ -50,15 +53,8 @@ function theory_has_none(a: number[], ...k: number[]): boolean
 	return !k.some((x) => a.includes(x));
 }
 
-// rotation-free names on a 16-step bar
-const SHAPES: [string, number[]][] = [
-	["double tresillo", [0, 3, 6, 8, 11, 14]],
-	["tresillo (3+3+2)", [0, 6, 12]],
-	["habanera", [0, 3, 4, 6, 8, 11, 12, 14]],
-	["son clave", [0, 3, 6, 10, 12]],
-	["rumba clave", [0, 3, 7, 10, 12]],
-	["bossa nova", [0, 3, 6, 10, 13]],
-];
+// rotation-free names on a 16-step bar: the shapes of the groove table
+const SHAPES = SHAPE_ROWS_16;
 
 /* the kick (layer 0): four on the floor, breakbeat or rock */
 function theory_kick_name(a: number[]): string
