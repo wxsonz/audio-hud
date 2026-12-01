@@ -26,6 +26,22 @@ Decide when each canvas redraws: only when something it shows changed, at its sp
 - **B7** Drawers that are not shown (not in `shown()`) are removed from the dirty set at once; `mark_all` on a layout change brings them back.
 - **B8** A full redraw of everything happens when `mark_all` is called (input, layout, theme, data events) and NOT on a timer.
 
+## Fields (what "changes" means per canvas)
+The page marks a canvas through `mark(ids)` when the data it shows arrives; schedule itself only adds what `clocks()`, `glide()` and `spec_pending()` say.
+- spec: new columns (`spec_pending()`) or a palette, gain, tilt, resize or theme change
+- radar: new radar arrays, then about 1 s more (through `glide`) while the trail fades
+- loud: a new lane point or stats
+- rhythm: new onset values or tempo; while playing with a locked tempo (beat clock, in `clocks()`)
+- neck: new stats or tempo; while playing with a bar clock (`clocks()`)
+- tone, bal, stereo: stats or long-term data, or a glide still moving (`glide()`)
+- harm, scale, track: stats
+- func: stats; while playing with chords the live chord grows (`clocks()`)
+- chain: an `ee` message or a `chain` event
+- lane: a lane point, a `now` event; while playing the playhead (`clocks()`)
+- every canvas: any pointer, key, wheel or context-menu event, a layout or theme change, a resize, becoming visible again (`mark_all`, `note_visible`)
+
+Unknown ids and ids not in `shown()` are ignored by `mark`. A drawer's `dt_s` is the time since its own last draw, at most 0.25 s (0.25 s for its first draw). `on_frame(true, ts)` is called only for a frame that drew something. `vis.on` (shared/FIELDS.md) is `set_on_screen`.
+
 ## Rules here
 - No `setInterval`, no `setTimeout` loop, no always-on `requestAnimationFrame`. `request_frame` and `now_ms` come in as `deps` so a test drives frames by hand.
 - Does not know what a tile is: it gets `t_drawer`s.
