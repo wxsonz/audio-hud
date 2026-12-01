@@ -11,7 +11,11 @@ Draw the track lane (the whole song by position, with the last play as a ghost) 
 - `t_lane_ui.add_points(points: t_lane[])`: write them at the playing position (old `onLanes` lane half)
 - `t_lane_ui.start_track(length_s)`: allocate `ceil(length / 0.5)` empty bins (600 s when unknown); drop the ghost
 - `t_lane_ui.set_ghost(lane_json | null)`, `t_lane_ui.to_json() -> t_lane_json` (0.5 s bins, rounded to 0.1, NaN to null)
-- `lane_text(input) -> { title, artist, nums_html, right_html }`: pure; what the lane shows from stats, player, chain and view
+- `lane_text(input) -> { title, artist, nums_html, right_html }`: pure; what the lane shows.
+  `input = { stats: t_stats | null, tempo: t_tempo_view | null, stream: t_stream_state, player: t_player_view, view: t_view_view }`.
+  The page passes `feed.stats()`, `feed.tempo()`, `feed.stream_status()`; the chain comes from `player.chain()`.
+  (Changed from the stub: `chain_line` and `listened_pos` are gone; `tempo` and `stream` came in.)
+- `lane_create` also returns `draw(now_ms, dt_s)` and `readout(x)` (device px) as `t_drawer` requires; `set_ghost` takes the raw `t_lane_json` and resamples it to this track's bins.
 
 ## Uses
 - `shared/ui_context.ts`: views
