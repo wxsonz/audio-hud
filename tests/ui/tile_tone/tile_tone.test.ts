@@ -1,34 +1,312 @@
 // Tests of ui/tile_tone, one per behaviour of its CONTRACT.md (PROOF-2).
-// Each starts as todo: write the body and the full title, then drop `todo`.
 import { test } from "node:test";
+import assert from "node:assert/strict";
 import * as folder from "../../../ui/tile_tone/index.ts";
+import { ROWS, type t_stats, type t_tile } from "../../../shared/index.ts";
+import type { t_tile_deps } from "../../../shared/ui_context.ts";
+import {
+	fake_canvas, fake_feed, fake_library, fake_surface, fake_tile_deps,
+	type t_call, type t_fake_deps,
+} from "../../support/ui_fakes.ts";
+import { golden_read } from "../../golden/golden.ts";
 
-test("B1 Tone plots the long-term spectrum minus its 100", { todo: true }, () =>
+type t_made = { tiles: t_tile[]; deps: Record<string, t_fake_deps> };
+
+/* both tiles on fakes; `over` replaces parts of each tile's deps */
+function make(over: Partial<t_tile_deps> = {}): t_made
 {
-	void folder;
+	const deps: Record<string, t_fake_deps> = {};
+	const tiles = folder.tile_tone_create((id) =>
+	{
+		const d = fake_tile_deps(id, over);
+
+		deps[id] = d;
+		return d;
+	});
+
+	return { tiles, deps };
+}
+
+function tile(made: t_made, id: string): t_tile
+{
+	const found = made.tiles.find((t) => t.id === id);
+
+	assert.ok(found, `no tile ${id}`);
+	return found;
+}
+
+/* the pink-noise golden run's stats: a real engine snapshot */
+function golden_stats(): t_stats
+{
+	const g = golden_read("engine_pink_noise") as { final: { stats: t_stats } };
+
+	return g.final.stats;
+}
+
+function stats_with(patch: Partial<t_stats>): t_stats
+{
+	return { ...golden_stats(), ...patch };
+}
+
+/* the library medians of a balance band: 1.4 dB, the rest 0 */
+const MEDIANS_14 = [1.4, 0, 0, 0, 0, 0, 0, 0];
+
+function flat(v: number): Float32Array
+{
+	return new Float32Array(ROWS).fill(v);
+}
+
+/* the last fillStyle set before log entry i, "" when none */
+function fill_before(log: t_call[], i: number): string
+{
+	for (let k = i - 1; k >= 0; k--)
+	{
+		if (log[k].startsWith("fillStyle = "))
+			return log[k];
+	}
+	return "";
+}
+
+/* the index of the bar of band b on a 200 px wide, 8-band picture */
+function bar_index(log: t_call[], b: number): number
+{
+	const x = String(b * 25 + 25 * 0.22);
+
+	return log.findIndex((e) => e.startsWith(`fillRect(${x}, `));
+}
+
+test("B1 Tone plots the long-term spectrum minus its 100 Hz-10 kHz mean "
+	+ "on a +-24 dB axis, with the tilt line, and centroid, 95 % and "
+	+ "bandwidth markers on three label rows; wall bandwidth is warn.", () =>
+{
+	const s = stats_with({
+		heard: true, steep: true, cutoff: 9000,
+		centroid: 3000, rolloff: 12000, slope: -3,
+	});
+	const made = make({
+		carries_values: () => true,
+		feed: {
+			...fake_feed(),
+			stats: () => s,
+			long_term_db: () => flat(-60),
+			long_term_display: () => flat(-60),
+			tone_display: () => ({
+					slope: -3, centroid: 3000, rolloff: 12000, cutoff: 9000,
+				side: 0,
+			}),
+		},
+	});
+	const log = made.deps.tone.log;
+
+	tile(made, "tone").draw(0, 0);
+	/* the spectrum is one stroked line, and the tilt a dashed one */
+	assert.ok(log.includes("stroke()"));
+	assert.ok(log.includes("setLineDash(4,3)"));
+	assert.ok(log.some((e) => e.startsWith("fillText(tilt -3.0 dB/oct, ")));
+	/* three markers on their rows: centroid 0, 95 % 9, bandwidth 18 */
+	assert.ok(log.some((e) =>
+		e.startsWith("fillText(centroid 3.00k, ") && e.endsWith(", 0)")));
+	assert.ok(log.some((e) =>
+		e.startsWith("fillText(95% 12.0k, ") && e.endsWith(", 9)")));
+	/* a steep bandwidth is a wall, drawn in the warn colour */
+	const wall = log.findIndex((e) => e.startsWith("fillText(wall 9.00k, "));
+
+	assert.ok(wall >= 0);
+	assert.ok(log[wall].endsWith(", 18)"));
+	assert.equal(fill_before(log, wall), "fillStyle = #ffff00");
 });
 
-test("B2 Balance draws 8 bars of bal clamped to +-12 dB,", { todo: true }, () =>
+test("B2 Balance draws 8 bars of bal clamped to +-12 dB, colour bad above 9, "
+	+ "warn above 6, else subtle; the library median is a tick on each bar; "
+	+ "names shorten to su ba mu bx hk pr si ai on narrow tiles.", () =>
 {
-	void folder;
+	const s = stats_with({ heard: true, bal: [10, 7, 0, 0, 0, 0, 0, 0] });
+	const made = make({
+		feed: {
+			...fake_feed(),
+			stats: () => s,
+			balance_display: () => new Float64Array([30, 7, 0, 0, 0, 0, 0, 0]),
+		},
+		library: {
+			...fake_library(),
+			balance_medians: () => [1.5, 0, 0, 0, 0, 0, 0, 0],
+		},
+	});
+	const log = made.deps.bal.log;
+
+	tile(made, "bal").draw(0, 0);
+	/* colours: bad for 10 dB, warn for 7 dB, subtle for 0 dB */
+	assert.equal(fill_before(log, bar_index(log, 0)), "fillStyle = #ff0000");
+	assert.equal(fill_before(log, bar_index(log, 1)), "fillStyle = #ffff00");
+	assert.equal(fill_before(log, bar_index(log, 2)),
+		"fillStyle = rgba(#aaaaaa,0.75)");
+	/* the clamp: 30 dB is drawn as 12 dB, the full half height of 42 px */
+	assert.ok(log[bar_index(log, 0)].endsWith(", 42)"));
+	/* the library median of band 0: a white tick at 1.5 dB */
+	const tick = log.findIndex((e) => e.startsWith("fillRect(3.5, 38.75, "));
+
+	assert.ok(tick >= 0);
+	assert.equal(fill_before(log, tick), "fillStyle = #ffffff");
 });
 
-test("B3 view for tone: <bright word> · <texture word> a", { todo: true }, () =>
+test("B2 names shorten on a narrow tile", () =>
 {
-	void folder;
+	const log: t_call[] = [];
+	const canvas = fake_canvas(100, 100, log);
+	const made = make({
+		canvas,
+		ctx: canvas.getContext("2d") as CanvasRenderingContext2D,
+		feed: { ...fake_feed(), stats: () => stats_with({ heard: true }) },
+	});
+
+	tile(made, "bal").draw(0, 0);
+	assert.ok(log.some((e) => e.startsWith("fillText(su, ")));
+	assert.ok(!log.some((e) => e.startsWith("fillText(sub, ")));
 });
 
-test("B4 When stats() is null, then draw shows the empty", { todo: true }, () =>
+test("B3 view for tone: <bright word> · <texture word> and <centroid>Hz · "
+	+ "roll … · flat …; for balance: the hot words joined by ' · ' or even, "
+	+ "the top 3 deviations, level 2 above 9 dB, 1 above 6.", () =>
 {
-	void folder;
+	const made = make();
+	const tone = tile(made, "tone");
+	const bal = tile(made, "bal");
+	const s = stats_with({
+		heard: true, centroid: 3221.35, flatness: 0.292,
+		rolloff: 16427.96, bal: [10, 7, 0, -7, 0, 0, 0, 0],
+	});
+
+	assert.deepEqual(tone.view(s), {
+		em: "bright · noisy",
+		nums: "3221<i>Hz · roll</i> 16.4k <i>· flat</i> 0.292",
+		level: 0,
+	});
+	/* the hot words in band order, the three largest, and level 2 */
+	assert.deepEqual(bal.view(s), {
+		em: "boomy sub · boomy · hollow",
+		nums: "<i>sub</i> +10.0 <i>·</i> <i>bass</i> +7.0 "
+			+ "<i>·</i> <i>box</i> -7.0",
+		level: 2,
+	});
+	/* nothing past 6 dB but a 7 dB band: level 1; all within 3 dB: even */
+	assert.equal(bal.view({ ...s, bal: [0, 7, 0, 0, 0, 0, 0, 0] }).level, 1);
+	assert.deepEqual(bal.view({ ...s, bal: [0, 0, 0, 0, 0, 0, 0, 0] }), {
+		em: "even",
+		nums: "<i>within ±3 dB of pink</i>",
+		level: 0,
+	});
+	/* not heard: the balance header and numbers are empty */
+	assert.deepEqual(bal.view({ ...s, heard: false }),
+		{ em: "", nums: "", level: 0 });
 });
 
-test("B5 cells(s) returns the same cells, in the same or", { todo: true }, () =>
+test("B4 When stats() is null, then draw shows the empty frame (grid, axes, "
+	+ "ticks) and view / cells are not called.", () =>
 {
-	void folder;
+	/* the frame is the page's business to call view and cells; the draw
+		must still show the grid, the axis and the names with no stats */
+	const ticks: string[] = [];
+	const made = make({
+		surface: {
+			...fake_surface(),
+			freq_ticks: () =>
+			{
+				ticks.push("freq_ticks");
+			},
+		},
+		feed: { ...fake_feed(), stats: () => null },
+	});
+	const tone = made.deps.tone.log;
+
+	tile(made, "tone").draw(0, 0);
+	assert.deepEqual(ticks, ["freq_ticks"]);
+	assert.ok(tone.includes("clearRect(0, 0, 200, 100)"));
+	assert.ok(tone.includes("fillRect(0, 51, 200, 1)"));
+	assert.ok(tone.includes("fillRect(0, 32, 200, 1)"));
+	assert.ok(tone.includes("fillRect(0, 71, 200, 1)"));
+	assert.ok(!tone.includes("stroke()"));
+	assert.ok(!tone.some((e) => e.startsWith("fillText(")));
+
+	tile(made, "bal").draw(0, 0);
+	assert.ok(made.deps.bal.log.some((e) => e.startsWith("fillText(sub, ")));
 });
 
-test("B6 readout returns the same text as the old branch", { todo: true }, () =>
+test("B5 cells(s) returns the same cells, in the same order and priorities, "
+	+ "as the old face* function (compare the h strings and p values on a "
+	+ "stats object taken from tests/golden/data/engine_*.json).", () =>
 {
-	void folder;
+	const s = golden_stats();
+	const made = make();
+
+	assert.deepEqual(tile(made, "tone").cells(s), [
+		{ h: "<i>flatness</i> 0.292", p: 1 },
+		{ h: "<i>centroid</i> 3221<i> Hz</i>", p: 0 },
+		{ h: "<i>rolloff95</i> 16.4k<i> Hz</i>", p: 0 },
+		{ h: "<i>tilt</i> -2.7<i> dB/oct</i>", p: 0 },
+		{ h: "<i>bandwidth</i> 18.7k<i> Hz</i>", p: 0 },
+		{ h: "<i>bass</i> G#2<i> 102 Hz</i>", p: 2 },
+	]);
+	/* a steep wall under the top of the plot: the unit is struck through */
+	const wall = tile(made, "tone").cells(
+		stats_with({ steep: true, cutoff: 9000 }));
+
+	assert.deepEqual(wall[4], {
+		h: "<i>bandwidth</i> 9.00k<i> <s>wall</s></i>", p: 0,
+	});
+	/* the balance cells, no library median yet */
+	assert.deepEqual(tile(made, "bal").cells(s).map((c) => c.h), [
+		"<i>sub</i> +0.1", "<i>bass</i> +0.2", "<i>mud</i> -0.2",
+		"<i>box</i> -0.1", "<i>honk</i> -0.0", "<i>pres</i> +0.0",
+		"<i>sib</i> -0.0", "<i>air</i> -0.0",
+	]);
+	/* with a median: the unit is the median, signed and rounded */
+	const with_median = make({
+		library: {
+			...fake_library(),
+			balance_medians: () => MEDIANS_14,
+		},
+	});
+
+	assert.equal(tile(with_median, "bal").cells(s)[0].h,
+		"<i>sub</i> +0.1<i> /+1</i>");
+});
+
+test("B6 readout returns the same text as the old branch of readout() for "
+	+ "the same state.", () =>
+{
+	const s = stats_with({
+		heard: true, slope: -2.74, centroid: 3221.35, rolloff: 16427.96,
+		bal: [2, 0, 0, 0, 0, 0, 0, 0],
+	});
+	const made = make({
+		feed: {
+			...fake_feed(),
+			stats: () => s,
+			long_term_db: () => flat(-60),
+		},
+	});
+	/* the middle of a 200 px plot: 632 Hz, on the flat line */
+	assert.equal(tile(made, "tone").readout(100, 0),
+		"632Hz: +0.0 dB vs pink (flat line) · tilt -2.7 dB/oct (pink −3) · "
+		+ "centroid 3221 Hz = bright (dark <700 · warm <1.4k · balanced <2.8k "
+		+ "· bright <4.5k) · 95% of energy below 16.4kHz");
+	/* the left edge of the balance tile: band sub, with no median */
+	assert.equal(tile(made, "bal").readout(0, 0),
+		'sub 20–60 Hz: +2.0 dB vs the mix\'s per-octave mean — '
+		+ '"boomy sub" above +6, "no sub" below −6');
+	/* with the library median of that band, and no stats, nothing */
+	const with_median = make({
+		feed: { ...fake_feed(), stats: () => s },
+		library: {
+			...fake_library(),
+			balance_medians: () => MEDIANS_14,
+		},
+	});
+
+	assert.ok(tile(with_median, "bal").readout(0, 0).endsWith(
+		" · your median +1.4"));
+	const none = make({ feed: { ...fake_feed(), stats: () => null } });
+
+	assert.equal(tile(none, "tone").readout(100, 0), "");
+	assert.equal(tile(none, "bal").readout(0, 0), "");
 });
