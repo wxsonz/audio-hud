@@ -277,3 +277,22 @@ test("B7 a theme event calls on_theme", () =>
 	send("theme", {});
 	assert.deepEqual(calls.filter((c) => c === "theme"), ["theme"]);
 });
+
+test("B8 A repeated now of a paused player marks nothing; a change does",
+() =>
+{
+	const r = make_rig();
+	const paused: t_now =
+		{ status: "Paused", trackid: "t1", position: 5, at: 1000 };
+	const marks = (): number => r.calls.filter((c) => c === "mark_all").length;
+
+	r.send("now", paused);
+	assert.equal(marks(), 1);
+	r.send("now", { ...paused, at: 6000 });
+	assert.equal(marks(), 1);
+	r.send("now", { ...paused, at: 11000, position: 9 });
+	assert.equal(marks(), 2);
+	r.send("now", { ...paused, status: "Playing", position: 9, at: 12000 });
+	r.send("now", { ...paused, status: "Playing", position: 9, at: 17000 });
+	assert.equal(marks(), 4);
+});

@@ -213,6 +213,19 @@ test("B4 When glide_step is called, then each display value moves by "
 	assert.deepEqual(flags, { tone: false, bal: false, stereo: false });
 });
 
+test("B4 a silent track (NaN slope and cutoff) settles: no group moves",
+() =>
+{
+	const r = rig_create();
+	const quiet = stats_make({ slope: NaN, cutoff: NaN });
+	let flags = { tone: true, bal: true, stereo: true };
+
+	r.feed.on_message(stats_msg(quiet, -300));
+	for (let i = 0; i < 2000; i++)
+		flags = r.feed.glide_step(1 / 60);
+	assert.deepEqual(flags, { tone: false, bal: false, stereo: false });
+});
+
 test("B5 When cols or lane arrives, then the callback gets it "
 	+ "unchanged and the feed keeps no copy of the columns", () =>
 {

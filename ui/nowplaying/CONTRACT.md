@@ -25,6 +25,7 @@ Follow the player and the PipeWire chain over server events, and decide the capt
 - **B5** When `vis` arrives and the page is not embedded (`?embed`), then `on_vis(on)` runs; embedded pages ignore it.
 - **B6** When `set_sources` or `set_tap` is called, then `/pcm` is restarted through the worker with the new query; `tap` is saved in the store; the launcher's `?tap=` wins over the store at start.
 - **B7** When a `theme` event arrives, then `deps.on_theme()` runs (the page refetches `/theme`).
+- **B8** When a `now` event repeats the last one of a player that is not Playing (every field equal, only `at` newer), then nothing is marked for redraw: the server repeats `now` every 5 s, and idle draws nothing (decision 007).
 
 ## Rules here
 - FLOW-1: this folder writes `tap`, `sources` and the compensation; `controls` and `layout` ask through the requests.

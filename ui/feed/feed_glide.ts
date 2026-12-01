@@ -66,9 +66,12 @@ function glide_to(cur: number, to: number, k: number): number
 	return cur + (to - cur) * k;
 }
 
-/* NaN to number counts as a move */
+/* NaN to number counts as a move; NaN to NaN is settled (silence has
+ * no slope or cutoff, and must not keep a frame loop alive) */
 function glide_moved(cur: number, next: number, eps: number): boolean
 {
+	if (Number.isNaN(cur) && Number.isNaN(next))
+		return false;
 	return !(Math.abs(next - cur) <= eps);
 }
 

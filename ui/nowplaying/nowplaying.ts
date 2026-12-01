@@ -131,6 +131,19 @@ function nowplaying_on_now(
 	nowplaying_on_chain(s, deps, false);
 }
 
+/* the server repeats `now` every 5 s; a repeat of a paused player (the same
+ * fields, only `at` newer) changes nothing, so it must not redraw */
+function nowplaying_is_repeat(
+	prev: t_now, next: Record<string, unknown>): boolean
+{
+	if (prev.status === "Playing" || !prev.status)
+		return false;
+	const a: Record<string, unknown> = { ...prev, at: 0 };
+	const b: Record<string, unknown> = { ...next, at: 0 };
+
+	return JSON.stringify(a) === JSON.stringify(b);
+}
+
 /* tell the worker to listen again with the current source */
 function nowplaying_restart(s: t_state, deps: t_nowplaying_deps): void
 {
@@ -151,6 +164,11 @@ function nowplaying_connect(s: t_state, deps: t_nowplaying_deps): void
 	{
 		const now = nowplaying_parse(e.data);
 
+		if (now && nowplaying_is_repeat(s.now, now))
+		{
+			s.now = now as t_now;
+			return;
+		}
 		deps.mark_all();
 		if (now)
 			nowplaying_on_now(s, deps, now as t_now);
