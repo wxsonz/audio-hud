@@ -125,7 +125,10 @@ function start(now: number): {
 	return { win, published, spawns, children };
 }
 
-test("B1 When media.ps1 prints a JSON line, then now is published with player spotify and at, once when its key changed", () => // style-ok: the title is the CONTRACT behaviour, kept whole
+test(
+	"B1 When media.ps1 prints a JSON line, then now is published with " +
+	"player spotify and at, once when its key changed",
+	() =>
 {
 	/* 1. start; media.ps1 is the first child */
 	const { win, published, spawns, children } = start(1000);
@@ -162,7 +165,10 @@ test("B1 When media.ps1 prints a JSON line, then now is published with player sp
 	assert.equal(published.length, 3);
 });
 
-test("B2 When hudcap apps prints {device, rate, apps}, then chain is published with graph null, volumeDb null and ee off", () => // style-ok: the title is the CONTRACT behaviour, kept whole
+test(
+	"B2 When hudcap apps prints {device, rate, apps}, then chain is " +
+	"published with graph null, volumeDb null and ee off",
+	() =>
 {
 	/* 1. the apps line from hudcap */
 	const { published, spawns, children } = start(1000);
@@ -200,7 +206,10 @@ test("B2 When hudcap apps prints {device, rate, apps}, then chain is published w
 	assert.equal(published.length, 1);
 });
 
-test("B3 When /pcm asks tap=apps&only=x and x is not playing yet, then 503 (the page retries)", () => // style-ok: the title is the CONTRACT behaviour, kept whole
+test(
+	"B3 When /pcm asks tap=apps&only=x and x is not playing yet, then 503 " +
+	"(the page retries)",
+	() =>
 {
 	/* 1. no apps line yet: nothing plays as x */
 	const { win, spawns } = start(1000);
@@ -218,7 +227,10 @@ test("B3 When /pcm asks tap=apps&only=x and x is not playing yet, then 503 (the 
 	assert.equal(spawns.length, before);
 });
 
-test("B4 When /win?cmd= is not one of the five, then 200 {ok:true} and nothing is run; clip starts at most one hudcap win clip", () => // style-ok: the title is the CONTRACT behaviour, kept whole
+test(
+	"B4 When /win?cmd= is not one of the five, then 200 {ok:true} and " +
+	"nothing is run; clip starts at most one hudcap win clip",
+	() =>
 {
 	/* 1. an unknown command: 200 ok, nothing run */
 	const { win, spawns } = start(1000);
@@ -242,7 +254,10 @@ test("B4 When /win?cmd= is not one of the five, then 200 {ok:true} and nothing i
 	assert.equal(clips.length, 1);
 });
 
-test("B5 On Linux (is_windows false) main.ts never registers this folder, so /win is 404", () => // style-ok: the title is the CONTRACT behaviour, kept whole
+test(
+	"B5 On Linux (is_windows false) main.ts never registers this folder, so " +
+	"/win is 404",
+	() =>
 {
 	/* 1. this folder starts nothing on import: only win_start spawns */
 	assert.deepEqual(Object.keys(folder).sort(), ["win_start"]);

@@ -10,7 +10,8 @@ const ROOT = `${import.meta.dirname}/../../..`;
 const INDEX_HTML = readFileSync(`${ROOT}/ui/page/index.html`, "utf8");
 
 test(
-	"B1 When page_dom runs on index.html, then every id in TILE_IDS has a section, canvas, header em, numbers line and face element", // style-ok: a test title is the contract's wording
+	"B1 When page_dom runs on index.html, then every id in TILE_IDS has a " +
+	"section, canvas, header em, numbers line and face element",
 	() =>
 {
 	const f = fake_page(INDEX_HTML);
@@ -34,7 +35,8 @@ test(
 });
 
 test(
-	"B2 When a tile's view has not changed, then page_set_tile writes nothing (no DOM mutation)", // style-ok: a test title is the contract's wording
+	"B2 When a tile's view has not changed, then page_set_tile writes " +
+	"nothing (no DOM mutation)",
 	() =>
 {
 	const f = fake_page(INDEX_HTML);
@@ -56,7 +58,8 @@ test(
 });
 
 test(
-	"B3 index.html loads /ui/main.ts as a module and /ui/page/style.css; nothing else", // style-ok: a test title is the contract's wording
+	"B3 index.html loads /ui/main.ts as a module and /ui/page/style.css; " +
+	"nothing else",
 	() =>
 {
 	const scripts = INDEX_HTML.match(/<script\b[^>]*>/gi) ?? [];
@@ -71,7 +74,8 @@ test(
 });
 
 test(
-	"B4 style.css equals the old <style> block of index.html (the same rules, moved)", // style-ok: a test title is the contract's wording
+	"B4 style.css equals the old <style> block of index.html (the same " +
+	"rules, moved)",
 	() =>
 {
 	/* the old index.html is gone: its <style> block is kept as a fixture */

@@ -62,7 +62,11 @@ test("B1 theme_hex and theme_rgba give what the old hex and rgba gave", () =>
 		folder.theme_rgba("#ffb23c", 0.35), "rgba(255,178,60,0.35)");
 });
 
-test("B2 When apply is called, then --bg --fg --dim --line --hot --bad --warn --panel --selbg --selfg are set on the root, and on_change runs once", () => // style-ok: the full contract title
+test(
+	"B2 When apply is called, then --bg --fg --dim --line --hot --bad " +
+	"--warn --panel --selbg --selfg are set on the root, and on_change runs " +
+	"once",
+	() =>
 {
 	const t = make_theme();
 
@@ -85,7 +89,10 @@ test("B2 When apply is called, then --bg --fg --dim --line --hot --bad --warn --
 	assert.equal(t.counter.changes, 2);
 });
 
-test("B3 ok(), warn(), bad() are the roles green, yellow, red; accent is never returned for them", () => // style-ok: the full contract title
+test(
+	"B3 ok(), warn(), bad() are the roles green, yellow, red; accent is " +
+	"never returned for them",
+	() =>
 {
 	const t = make_theme();
 
@@ -101,7 +108,10 @@ test("B3 ok(), warn(), bad() are the roles green, yellow, red; accent is never r
 	assert.notEqual(t.theme.ok(), "#123456");
 });
 
-test("B4 When the palette is theme, then the 6 stops are built from bg surface2 blue accent yellow fg as before; viridis stays fixed", () => // style-ok: the full contract title
+test(
+	"B4 When the palette is theme, then the 6 stops are built from bg " +
+	"surface2 blue accent yellow fg as before; viridis stays fixed",
+	() =>
 {
 	const t = make_theme();
 
@@ -116,7 +126,10 @@ test("B4 When the palette is theme, then the 6 stops are built from bg surface2 
 	assert.deepEqual(lut_at(t.theme.lut(), 255), [253, 231, 37]);
 });
 
-test("B5 dir_rgb(0, 1) is the fg colour and dir_rgb(-1, 0) the blue role colour; freq_rgb runs red, yellow, cyan", () => // style-ok: the full contract title
+test(
+	"B5 dir_rgb(0, 1) is the fg colour and dir_rgb(-1, 0) the blue role " +
+	"colour; freq_rgb runs red, yellow, cyan",
+	() =>
 {
 	const t = make_theme();
 
@@ -127,7 +140,10 @@ test("B5 dir_rgb(0, 1) is the fg colour and dir_rgb(-1, 0) the blue role colour;
 	assert.deepEqual(rounded(t.theme.freq_rgb(1)), [40, 200, 255]);
 });
 
-test("B6 When resolve gets bad JSON, then the defaults stay and nothing throws", () => // style-ok: the full contract title
+test(
+	"B6 When resolve gets bad JSON, then the defaults stay and nothing " +
+	"throws",
+	() =>
 {
 	const t = make_theme();
 
@@ -139,7 +155,10 @@ test("B6 When resolve gets bad JSON, then the defaults stay and nothing throws",
 	assert.equal(t.counter.changes, 4);
 });
 
-test("B7 When the scheme source changes between ghostty and app, then the saved palette of the new source is used", () => // style-ok: the full contract title
+test(
+	"B7 When the scheme source changes between ghostty and app, then the " +
+	"saved palette of the new source is used",
+	() =>
 {
 	const t = make_theme(true);
 	const ghostty = JSON.stringify({

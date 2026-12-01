@@ -164,7 +164,9 @@ function reply_shape(r: t_reply): Record<string, unknown>
 	};
 }
 
-test("B1 When KWin is not there (no answer to current), then vis stays on", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B1 When KWin is not there (no answer to current), then vis stays on",
+	async () =>
 {
 	const rig = fake_rig({ ...KW_ON, present: false });
 
@@ -174,7 +176,10 @@ test("B1 When KWin is not there (no answer to current), then vis stays on", asyn
 	assert.deepEqual(rig.published, []);
 });
 
-test("B2 When the HUD window is on another desktop or minimised, then vis becomes off", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B2 When the HUD window is on another desktop or minimised, then vis " +
+	"becomes off",
+	async () =>
 {
 	const other = fake_rig({ ...KW_ON, desks: ["desk-2"] });
 
@@ -193,7 +198,10 @@ test("B2 When the HUD window is on another desktop or minimised, then vis become
 	assert.deepEqual(all_desks.published, [ON], "an empty desktop list is all");
 });
 
-test("B3 When Simple Grid posts grid=1, then vis is on while any grid is up, and the last grid down rechecks the desktop", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B3 When Simple Grid posts grid=1, then vis is on while any grid is up, " +
+	"and the last grid down rechecks the desktop",
+	async () =>
 {
 	const rig = fake_rig({ ...KW_ON, desks: ["desk-2"] });
 
@@ -230,7 +238,10 @@ test("B4 When the value did not change, then nothing is published", async () =>
 	assert.deepEqual(rig.published, [ON]);
 });
 
-test("B5 When no client is connected, then no check runs on a timer; a check runs on currentChanged and on connect only", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B5 When no client is connected, then no check runs on a timer; a check " +
+	"runs on currentChanged and on connect only",
+	async () =>
 {
 	const rig = fake_rig({ ...KW_ON });
 

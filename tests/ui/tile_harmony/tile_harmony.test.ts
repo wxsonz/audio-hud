@@ -70,7 +70,11 @@ const MIXOLYDIAN = {
 	scale: [0, 2, 4, 5, 7, 9, 10],
 };
 
-test("B1 Harmony draws 12 wedges in circle-of-fifths order, filled by chroma, chord tones outlined, the key root dotted (fg: red is for problems), the chord name in the middle when the score is above 0.6", () => // style-ok: full title of the CONTRACT behaviour
+test(
+	"B1 Harmony draws 12 wedges in circle-of-fifths order, filled by " +
+	"chroma, chord tones outlined, the key root dotted (fg: red is for " +
+	"problems), the chord name in the middle when the score is above 0.6",
+	() =>
 {
 	const s = golden_stats();
 	const r = rig(s);
@@ -124,7 +128,13 @@ test("B1 Harmony draws 12 wedges in circle-of-fifths order, filled by chroma, ch
 		low.logs.harm.filter((l) => l.startsWith("arc(")).length, 24);
 });
 
-test("B2 Functions draws the live chord, the last 8 held chords as a strip of roman numerals coloured by function (tonic cyan, subdominant yellow, dominant, secondary, borrowed, chromatic), and the matched progression name (Japanese name first when present); the live chord grows with time while playing", () => // style-ok: full title of the CONTRACT behaviour
+test(
+	"B2 Functions draws the live chord, the last 8 held chords as a strip " +
+	"of roman numerals coloured by function (tonic cyan, subdominant " +
+	"yellow, dominant, secondary, borrowed, chromatic), and the matched " +
+	"progression name (Japanese name first when present); the live chord " +
+	"grows with time while playing",
+	() =>
 {
 	const s = golden_stats();
 	const r = rig(s);
@@ -172,7 +182,10 @@ test("B2 Functions draws the live chord, the last 8 held chords as a strip of ro
 	assert.ok(widths(true) > widths(false));
 });
 
-test("B3 Scale draws 12 degree bars above the tonic from prof, the mode's notes outlined and its colour note lit", () => // style-ok: full title of the CONTRACT behaviour
+test(
+	"B3 Scale draws 12 degree bars above the tonic from prof, the mode's " +
+	"notes outlined and its colour note lit",
+	() =>
 {
 	const s = with_stats(golden_stats(), { mode: MIXOLYDIAN });
 	const r = rig(s);
@@ -203,7 +216,11 @@ test("B3 Scale draws 12 degree bars above the tonic from prof, the mode's notes 
 	assert.deepEqual(names.slice(0, 6), ["1", "G", "♭2", "G#", "2", "A"]);
 });
 
-test("B4 The explanation tables FUNC_NOTE, PROG_NOTE, PROG_APPROX, MODE_NOTE, DEG move unchanged (they are data: FLOW-4) into harmony_notes.ts", () => // style-ok: full title of the CONTRACT behaviour
+test(
+	"B4 The explanation tables FUNC_NOTE, PROG_NOTE, PROG_APPROX, " +
+	"MODE_NOTE, DEG move unchanged (they are data: FLOW-4) into " +
+	"harmony_notes.ts",
+	() =>
 {
 	/* 1. the hash of the five tables as the old hud.ts declares them */
 	const text = JSON.stringify({ DEG, FUNC_NOTE, PROG_NOTE, PROG_APPROX,
@@ -220,7 +237,10 @@ test("B4 The explanation tables FUNC_NOTE, PROG_NOTE, PROG_APPROX, MODE_NOTE, DE
 		"major with a raised 4th: floating, dreamy (film scores)");
 });
 
-test("B5 When stats() is null, then draw shows the empty frame (grid, axes, ticks) and view / cells are not called", () => // style-ok: full title of the CONTRACT behaviour
+test(
+	"B5 When stats() is null, then draw shows the empty frame (grid, axes, " +
+	"ticks) and view / cells are not called",
+	() =>
 {
 	const r = rig(null);
 
@@ -246,7 +266,11 @@ test("B5 When stats() is null, then draw shows the empty frame (grid, axes, tick
 	assert.ok(weak.logs.scale.some((l) => l.includes("needs a key")));
 });
 
-test("B6 cells(s) returns the same cells, in the same order and priorities, as the old face* function (compare the h strings and p values on a stats object taken from tests/golden/data/engine_*.json)", () => // style-ok: full title of the CONTRACT behaviour
+test(
+	"B6 cells(s) returns the same cells, in the same order and priorities, " +
+	"as the old face* function (compare the h strings and p values on a " +
+	"stats object taken from tests/golden/data/engine_*.json)",
+	() =>
 {
 	const s = golden_stats();
 	const r = rig(s);
@@ -321,7 +345,10 @@ test("B6 cells(s) returns the same cells, in the same order and priorities, as t
 	]);
 });
 
-test("B7 readout returns the same text as the old branch of readout() for the same state", () => // style-ok: full title of the CONTRACT behaviour
+test(
+	"B7 readout returns the same text as the old branch of readout() for " +
+	"the same state",
+	() =>
 {
 	const s = golden_stats();
 	const r = rig(s);

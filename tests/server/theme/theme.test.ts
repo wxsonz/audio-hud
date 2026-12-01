@@ -70,7 +70,10 @@ function count_resources(name: string): number
 	return process.getActiveResourcesInfo().filter((n) => n === name).length;
 }
 
-test("B1 When huewire/scheme.json exists under the cache dir, then ghostty is its JSON; else the ghostty_colour_sync one; else null", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B1 When huewire/scheme.json exists under the cache dir, then ghostty " +
+	"is its JSON; else the ghostty_colour_sync one; else null",
+	async () =>
 {
 	const rig = make_rig();
 	const golden = golden_read("server_theme") as
@@ -102,7 +105,10 @@ test("B1 When huewire/scheme.json exists under the cache dir, then ghostty is it
 	}
 });
 
-test("B2 app is the JSON of the file app_theme_file names, or {} when unreadable", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B2 app is the JSON of the file app_theme_file names, or {} when " +
+	"unreadable",
+	async () =>
 {
 	const rig = make_rig();
 
@@ -128,7 +134,11 @@ test("B2 app is the JSON of the file app_theme_file names, or {} when unreadable
 	}
 });
 
-test("B3 When the Origin is the Spotify page, then the answer carries access-control-allow-origin and vary: origin; for any other origin, neither", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B3 When the Origin is the Spotify page, then the answer carries " +
+	"access-control-allow-origin and vary: origin; for any other origin, " +
+	"neither",
+	async () =>
 {
 	const rig = make_rig();
 
@@ -153,7 +163,10 @@ test("B3 When the Origin is the Spotify page, then the answer carries access-con
 	}
 });
 
-test("B4 When a scheme file is rewritten (in place or by rename), then on_change is called once within 300 ms", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B4 When a scheme file is rewritten (in place or by rename), then " +
+	"on_change is called once within 300 ms",
+	async () =>
 {
 	const rig = make_rig();
 	let calls = 0;
@@ -181,7 +194,10 @@ test("B4 When a scheme file is rewritten (in place or by rename), then on_change
 	}
 });
 
-test("B5 When neither scheme directory exists, then theme_watch watches nothing, costs nothing, and the stop function is a no-op", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B5 When neither scheme directory exists, then theme_watch watches " +
+	"nothing, costs nothing, and the stop function is a no-op",
+	async () =>
 {
 	const rig = make_rig();
 
@@ -203,7 +219,9 @@ test("B5 When neither scheme directory exists, then theme_watch watches nothing,
 	}
 });
 
-test("B6 When nothing changes, then no timer runs (idle costs zero)", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B6 When nothing changes, then no timer runs (idle costs zero)",
+	async () =>
 {
 	const rig = make_rig();
 

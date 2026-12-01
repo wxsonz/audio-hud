@@ -55,21 +55,29 @@ function ignore_text(): void
 	return undefined;
 }
 
-test("B1 When the program is missing, then run resolves \"\" and nothing throws", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B1 When the program is missing, then run resolves \"\" and nothing " +
+	"throws",
+	async () =>
 {
 	const out = await exec_create().run("no-such-program-exec-test", []);
 
 	assert.equal(out, "");
 });
 
-test("B2 When the program prints, then run resolves its stdout as text", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B2 When the program prints, then run resolves its stdout as text",
+	async () =>
 {
 	const out = await exec_create().run(SH, ["-c", "printf 'hello\\nworld'"]);
 
 	assert.equal(out, "hello\nworld");
 });
 
-test("B3 When the program runs past timeout_ms, then run resolves \"\" and kills it", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B3 When the program runs past timeout_ms, then run resolves \"\" and " +
+	"kills it",
+	async () =>
 {
 	const dir = temp_dir();
 	const pid_file = join(dir, "pid");
@@ -91,7 +99,10 @@ test("B3 When the program runs past timeout_ms, then run resolves \"\" and kills
 	}
 });
 
-test("B4 When a watched program exits, then it starts again after restart_ms once per exit", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B4 When a watched program exits, then it starts again after restart_ms " +
+	"once per exit",
+	async () =>
 {
 	const dir = temp_dir();
 	const log = join(dir, "starts");
@@ -121,7 +132,10 @@ test("B4 When a watched program exits, then it starts again after restart_ms onc
 	}
 });
 
-test("B5 When the stop function is called, then the child is killed and not restarted", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B5 When the stop function is called, then the child is killed and not " +
+	"restarted",
+	async () =>
 {
 	const dir = temp_dir();
 	const log = join(dir, "pids");
@@ -150,7 +164,9 @@ test("B5 When the stop function is called, then the child is killed and not rest
 	}
 });
 
-test("B6 When env is given, then the child sees only that environment", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B6 When env is given, then the child sees only that environment",
+	async () =>
 {
 	process.env.EXEC_TEST_PARENT_ONLY = "parent";
 	try
@@ -179,7 +195,10 @@ test("B6 When env is given, then the child sees only that environment", async ()
 	}
 });
 
-test("B7 When a watched program dies, then on_exit runs once per death, before the restart", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B7 When a watched program dies, then on_exit runs once per death, " +
+	"before the restart",
+	async () =>
 {
 	const order: string[] = [];
 	const base = exec_create();

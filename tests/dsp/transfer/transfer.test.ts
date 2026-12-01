@@ -53,7 +53,10 @@ function feed_pieces(
 	}
 }
 
-test("B1 When B is A delayed by 100 samples at -6 dB, then transfer_update reads -6 dB, coherence above 0.9 and 2.08 ms", () => // style-ok: full title of the CONTRACT behaviour
+test(
+	"B1 When B is A delayed by 100 samples at -6 dB, then transfer_update " +
+	"reads -6 dB, coherence above 0.9 and 2.08 ms",
+	() =>
 {
 	const x = transfer_create();
 	const a = white(6, 0.1, 1);
@@ -91,7 +94,10 @@ test("B2 When B has not started, then transfer_update returns null", () =>
 	assert.equal(transfer_update(x), null);
 });
 
-test("B3 When the same inputs are fed in the same pieces, then the answers equal tests/golden/data/transfer_curve.json", () => // style-ok: full title of the CONTRACT behaviour
+test(
+	"B3 When the same inputs are fed in the same pieces, then the answers " +
+	"equal tests/golden/data/transfer_curve.json",
+	() =>
 {
 	const x = transfer_create();
 	const a = pink(14, 0.1, 31, true);
@@ -117,7 +123,10 @@ test("B3 When the same inputs are fed in the same pieces, then the answers equal
 	assert.equal(golden_encode({ updates, last }), want);
 });
 
-test("B4 When the rings wrap (more than 2^17 values), then the answer is unchanged in kind: no throw, finite delay", () => // style-ok: full title of the CONTRACT behaviour
+test(
+	"B4 When the rings wrap (more than 2^17 values), then the answer is " +
+	"unchanged in kind: no throw, finite delay",
+	() =>
 {
 	const x = transfer_create();
 	const a = white(6, 0.1, 3);

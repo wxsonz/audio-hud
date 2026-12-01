@@ -47,7 +47,10 @@ function one_band_feed(): t_feed_view
 	return { ...fake_feed(), radar: () => radar };
 }
 
-test("B1 Each frame fades the old trail with destination-out at ease(dt, 0.16), then draws each band above 1 px as an arc", () => // style-ok: full title of the CONTRACT behaviour
+test(
+	"B1 Each frame fades the old trail with destination-out at ease(dt, " +
+	"0.16), then draws each band above 1 px as an arc",
+	() =>
 {
 	const { ui, trail } = radar_rig(200, one_band_feed(), fake_theme());
 
@@ -68,7 +71,10 @@ test("B1 Each frame fades the old trail with destination-out at ease(dt, 0.16), 
 	assert.ok(arcs[0].startsWith("arc(100, 100, 42, "), arcs[0]);
 });
 
-test("B2 With the stereo palette the arc colour is dir_rgb(x, y), else the band's frequency colour", () => // style-ok: full title of the CONTRACT behaviour
+test(
+	"B2 With the stereo palette the arc colour is dir_rgb(x, y), else the " +
+	"band's frequency colour",
+	() =>
 {
 	/* 1. stereo: the colour of the direction, rounded down per channel */
 	const stereo = {
@@ -95,7 +101,10 @@ test("B2 With the stereo palette the arc colour is dir_rgb(x, y), else the band'
 	assert.ok(ot.trail.includes("strokeStyle = band3"), ot.trail.join("\n"));
 });
 
-test("B3 The background has rings at -54 -42 -30 -18 -6 dB, 8 spokes, and the FRONT / BACK / L / R labels (short labels under 260 css px)", () => // style-ok: full title of the CONTRACT behaviour
+test(
+	"B3 The background has rings at -54 -42 -30 -18 -6 dB, 8 spokes, and " +
+	"the FRONT / BACK / L / R labels (short labels under 260 css px)",
+	() =>
 {
 	/* 1. a big square (300 px): ring labels and the long words */
 	const big = radar_rig(300, one_band_feed(), fake_theme());
@@ -122,7 +131,10 @@ test("B3 The background has rings at -54 -42 -30 -18 -6 dB, 8 spokes, and the FR
 	assert.ok(small.bg.some((line) => line.startsWith("fillText(BACK, ")));
 });
 
-test("B4 readout(x, y) names the nearest arc within 14 px: Hz · centre | n° L/R · phase · dB, else the explanation text", () => // style-ok: full title of the CONTRACT behaviour
+test(
+	"B4 readout(x, y) names the nearest arc within 14 px: Hz · centre | n° " +
+	"L/R · phase · dB, else the explanation text",
+	() =>
 {
 	const { ui } = radar_rig(200, one_band_feed(), fake_theme());
 
@@ -138,7 +150,9 @@ test("B4 readout(x, y) names the nearest arc within 14 px: Hz · centre | n° L/
 	assert.equal(ui.readout(0, 0).startsWith("radar · angle"), true);
 });
 
-test("B5 radar_display() is not used here: the trail itself is the smoothing", () => // style-ok: full title of the CONTRACT behaviour
+test(
+	"B5 radar_display() is not used here: the trail itself is the smoothing",
+	() =>
 {
 	/* 1. a feed whose eased copy throws if anything reads it */
 	const feed = {

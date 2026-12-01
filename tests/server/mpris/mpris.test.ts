@@ -96,7 +96,10 @@ function busctl_calls(rig: t_rig): number
 	return rig.calls.filter((c) => c === "busctl").length;
 }
 
-test("B1 When the player does not answer, then now is {\"status\":\"Stopped\",\"at\":<ms>}", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B1 When the player does not answer, then now is " +
+	"{\"status\":\"Stopped\",\"at\":<ms>}",
+	async () =>
 {
 	const rig = make_rig();
 
@@ -107,7 +110,10 @@ test("B1 When the player does not answer, then now is {\"status\":\"Stopped\",\"
 	assert.equal(rig.published[0], "{\"status\":\"Stopped\",\"at\":4321}");
 });
 
-test("B2 When GetAll answers (the fixture of server_fixtures.ts), then now equals server_events_initial.json key now (at ignored)", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B2 When GetAll answers (the fixture of server_fixtures.ts), then now " +
+	"equals server_events_initial.json key now (at ignored)",
+	async () =>
 {
 	const rig = make_rig();
 
@@ -118,7 +124,10 @@ test("B2 When GetAll answers (the fixture of server_fixtures.ts), then now equal
 	assert.equal(JSON.stringify({ ...got, at: 0 }), JSON.stringify(want));
 });
 
-test("B3 When artist is an array, then it is joined with \", \"; lengths and positions are microseconds / 1e6 seconds", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B3 When artist is an array, then it is joined with \", \"; lengths and " +
+	"positions are microseconds / 1e6 seconds",
+	async () =>
 {
 	const rig = make_rig();
 
@@ -148,7 +157,10 @@ test("B3 When artist is an array, then it is joined with \", \"; lengths and pos
 	assert.equal(solo.artist, "Solo");
 });
 
-test("B4 When only at or the position of a playing track moved, then the change key ignores them; a forced refresh always publishes", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B4 When only at or the position of a playing track moved, then the " +
+	"change key ignores them; a forced refresh always publishes",
+	async () =>
 {
 	const base = { player: "spotify", status: "Playing", title: "T" };
 
@@ -173,7 +185,10 @@ test("B4 When only at or the position of a playing track moved, then the change 
 	assert.equal(rig.published[1], rig.published[0]);
 });
 
-test("B5 When a PropertiesChanged line arrives, then a refresh runs within 100 ms and publishes the new state", async () => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B5 When a PropertiesChanged line arrives, then a refresh runs within " +
+	"100 ms and publishes the new state",
+	async () =>
 {
 	const rig = make_rig();
 
@@ -191,7 +206,9 @@ test("B5 When a PropertiesChanged line arrives, then a refresh runs within 100 m
 	assert.equal(JSON.stringify(got), golden[1]);
 });
 
-test("B6 When no client is connected, then no 5 s timer wakes up", async (t) => // style-ok: test title is the behaviour name in CONTRACT.md
+test(
+	"B6 When no client is connected, then no 5 s timer wakes up",
+	async (t) =>
 {
 	const rig = make_rig();
 
