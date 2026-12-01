@@ -4,18 +4,18 @@
 Turn key presses, clicks and menus into requests to the folders that own the state.
 
 ## Owns
-- `controls.ts` (key dispatch), `controls_menu.ts` (right-click menu), `controls_picker.ts` (module and source pickers, drag and drop), `controls_help.ts` (help text, track card)
+- `controls.ts` (key dispatch), `controls_menu.ts` (right-click menu), `controls_picker.ts` (module and source pickers, drag and drop), `controls_help.ts` (help text, track card), `controls_types.ts` (deps, state and item shapes)
 - the picker and menu open/closed state
 
 ## Publishes (others may use this, and only this)
-- `controls_create(deps) -> t_controls`: `deps` hold the owners' request functions (view, layout, nowplaying, feed, playlog, spectrogram, hover, theme, worker post)
+- `controls_create(deps) -> t_controls`: `deps` hold the owners' request functions (view, layout, nowplaying, feed, playlog, spectrogram, hover, theme, worker post). Added to the stub: `palette_name` (the menu label), `clear_ee` (ui/feed, when nerd mode goes off), `viewport() -> { w, h }` (placement; the folder never reads `window`) and `later(ms, fn)` (the old `setTimeout` of the short tips, passed in so tests control it)
 - `t_controls.key(k: string) -> boolean`: run an action for a key name (`n`, `h`, `Escape`, `1`..`4`, ...); true when the browser default must be prevented (space)
 - `t_controls.install(win)`: add the `keydown`, `contextmenu`, `mousedown`, drag and double-click listeners
-- `controls_help_html() -> string`, `controls_track_card(input) -> string`: pure
+- `controls_help_html() -> string`, `controls_track_card(input) -> string`: pure; the caller resolves a missing title or artist to `?` (`controls` does, in the `c` key)
 
 ## Uses
 - `shared/ui_context.ts`: views
-- `ui/view`, `ui/layout`, `ui/nowplaying`, `ui/feed`, `ui/playlog`, `ui/spectrogram`, `ui/hover`, `ui/theme` through the request functions passed in `deps` (types only imported)
+- `ui/view` (its pure `view_max_depth` too), `ui/layout`, `ui/nowplaying`, `ui/feed`, `ui/playlog`, `ui/spectrogram`, `ui/hover`, `ui/theme` through the request functions passed in `deps` (types only imported)
 - `ui/format`: `format_*`
 - `lib/`: `lib_clamp`
 

@@ -1,0 +1,267 @@
+// Fakes for ui/controls tests: elements that keep their listeners, a layout
+// that logs its edits, and the whole deps with one shared call log.
+import { view_create } from "../../../ui/view/index.ts";
+import type { t_view } from "../../../ui/view/index.ts";
+import type { t_controls_deps } from "../../../ui/controls/index.ts";
+import type { t_mod_def } from "../../../ui/layout/index.ts";
+import type { t_slot } from "../../../shared/index.ts";
+
+type t_fn = (e: unknown) => void;
+
+export type t_fake_el =
+{
+	el: HTMLElement;
+	classes: Set<string>;
+	listeners: Map<string, t_fn[]>;
+	html: () => string;
+	fire: (type: string, e?: unknown) => void;
+	/* the bounding box and the size the element reports */
+	box: { left: number; top: number; width: number; height: number };
+};
+
+/* an element with a class list, innerHTML, size and listeners */
+export function fake_el(): t_fake_el
+{
+	/* 1. what the element keeps: classes, listeners, size, html */
+	const classes = new Set<string>();
+	const listeners = new Map<string, t_fn[]>();
+	const box = { left: 0, top: 0, width: 100, height: 40 };
+	const state = { html: "" };
+	const el = {
+		classList: {
+			add: (...n: string[]) => n.forEach((c) => classes.add(c)),
+			remove: (...n: string[]) => n.forEach((c) => classes.delete(c)),
+			contains: (c: string) => classes.has(c),
+			toggle: (c: string, on?: boolean) =>
+			{
+				const want = on ?? !classes.has(c);
+
+				if (want)
+					classes.add(c);
+				else
+					classes.delete(c);
+				return want;
+			},
+		},
+		get innerHTML() { return state.html; },
+		set innerHTML(v: string) { state.html = v; },
+		style: { left: "", top: "" },
+		offsetWidth: 200,
+		offsetHeight: 100,
+		draggable: false,
+		parentElement: null as unknown,
+		addEventListener: (type: string, fn: t_fn) =>
+		{
+			listeners.set(type, [...(listeners.get(type) ?? []), fn]);
+		},
+		contains: (n: unknown) => n === el,
+		getBoundingClientRect: () => ({
+			left: box.left, top: box.top, width: box.width,
+			height: box.height, right: box.left + box.width,
+			bottom: box.top + box.height,
+		}),
+	};
+
+	/* 2. the element and the handles a test uses */
+	return {
+		el: el as unknown as HTMLElement,
+		classes,
+		listeners,
+		html: () => state.html,
+		fire: (type, e = {}) =>
+		{
+			for (const fn of listeners.get(type) ?? [])
+				fn(e);
+		},
+		box,
+	};
+}
+
+/* the window: only its listeners */
+export function fake_win()
+{
+	const w = fake_el();
+
+	return { win: w.el as unknown as Window, fire: w.fire };
+}
+
+/* an event whose target finds `found` for any selector */
+export function event_on(found: unknown, extra: object = {}): MouseEvent
+{
+	return {
+		target: { closest: () => found },
+		preventDefault: () => undefined,
+		stopPropagation: () => undefined,
+		...extra,
+	} as unknown as MouseEvent;
+}
+
+const MOD_IDS = [
+	"spec", "radar", "loud", "rhythm", "neck", "tone", "bal", "stereo",
+	"harm", "func", "scale", "track", "chain",
+];
+
+export type t_fake_layout =
+{
+	layout: t_controls_deps["layout"];
+	slots: t_slot[];
+	shown: string[];
+	els: Record<string, t_fake_el>;
+	cur: { v: number };
+};
+
+export function fake_layout(log: string[]): t_fake_layout
+{
+	/* 1. the module table: each module has its element; the radar is square */
+	const els: Record<string, t_fake_el> = {};
+	const defs: t_mod_def[] = MOD_IDS.map((id) =>
+	{
+		els[id] = fake_el();
+		return {
+			id, title: `T-${id}`, desc: `D-${id}`, el: els[id].el,
+			square: id === "radar",
+		};
+	});
+	const slots: t_slot[] = ["spec", "radar", "loud", "rhythm", "tone"]
+		.map((id) => ({ id, w: 1 }));
+	const shown = slots.map((s) => s.id);
+	const cur = { v: 0 };
+
+	/* 2. every edit is logged; the shown list is moved by the test */
+	const layout: t_controls_deps["layout"] = {
+		shown_ids: () => shown,
+		slots: () => slots,
+		cur: () => cur.v,
+		names: () => ["mix", "theory", "groove", "everything"],
+		defs: () => defs,
+		def: (id) => defs.find((d) => d.id === id),
+		apply: () => log.push("layout.apply"),
+		load: () => Promise.resolve(null),
+		save: () => log.push("layout.save"),
+		switch_to: (i) => log.push(`layout.switch_to ${i}`),
+		move_focused: (focus, dir) =>
+		{
+			log.push(`layout.move_focused ${focus} ${dir}`);
+			return focus + dir;
+		},
+		move_slot: (id, target, after) =>
+			log.push(`layout.move_slot ${id} ${target} ${after}`),
+		choose: (mode, at, id) => log.push(`layout.choose ${mode} ${at} ${id}`),
+		remove_at: (i) =>
+		{
+			log.push(`layout.remove_at ${i}`);
+			slots.splice(i, 1);
+			shown.splice(i, 1);
+		},
+		scale_width: (i, f) =>
+			log.push(`layout.scale_width ${i} ${f.toFixed(4)}`),
+		toggle_nerd_only: (i) => log.push(`layout.toggle_nerd_only ${i}`),
+		reset_current: () => log.push("layout.reset_current"),
+	};
+
+	return { layout, slots, shown, els, cur };
+}
+
+export type t_fake_world =
+{
+	deps: t_controls_deps;
+	log: string[];
+	view: t_view;
+	lay: t_fake_layout;
+	dom: { help: t_fake_el; picker: t_fake_el; ctx: t_fake_el;
+		main: t_fake_el; lane: t_fake_el };
+	timers: { ms: number; fn: () => void }[];
+	stored: Map<string, string>;
+	copied: { text: string; ok: boolean };
+	stats: { v: ReturnType<t_controls_deps["feed"]["stats"]> };
+	player: { sources: { mode: "all" | "only" | "except"; apps: string[] };
+		tap: string; apps: { app: string; corked: boolean }[];
+		graph: boolean };
+};
+
+/* the whole deps on fakes; every request of an owner lands in `log` */
+export function fake_world(): t_fake_world
+{
+	/* 1. the real view over a map; the fakes of the other owners */
+	const log: string[] = [];
+	const stored = new Map<string, string>();
+	const view = view_create({
+		get: (k) => stored.get(k) ?? null,
+		set: (k, v) => void stored.set(k, v),
+	});
+	const lay = fake_layout(log);
+	const dom = {
+		help: fake_el(), picker: fake_el(), ctx: fake_el(),
+		main: fake_el(), lane: fake_el(),
+	};
+	const timers: { ms: number; fn: () => void }[] = [];
+	const copied = { text: "", ok: true };
+	const stats = { v: null as ReturnType<t_controls_deps["feed"]["stats"]> };
+	const player = {
+		sources: {
+			mode: "all" as "all" | "only" | "except", apps: [] as string[],
+		},
+		tap: "track",
+		apps: [] as { app: string; corked: boolean }[],
+		graph: false,
+	};
+
+	/* 2. the deps */
+	const deps = {
+		dom: {
+			help: dom.help.el, picker: dom.picker.el, ctx_menu: dom.ctx.el,
+			main: dom.main.el, lane: dom.lane.el,
+		},
+		view,
+		layout: lay.layout,
+		nowplaying: {
+			set_tap: (t: string) => log.push(`nowplaying.set_tap ${t}`),
+			set_sources: (s: unknown) =>
+			{
+				log.push(`nowplaying.set_sources ${JSON.stringify(s)}`);
+				player.sources = s as typeof player.sources;
+			},
+			restart_source: () => log.push("nowplaying.restart_source"),
+		},
+		hover: {
+			show: (t: string, x: number, y: number) =>
+				log.push(`tip ${t} @${x},${y}`),
+			hide: () => log.push("tip off"),
+			visible: () => false,
+			refresh: () => undefined,
+		},
+		feed: { stats: () => stats.v },
+		library: { mean: (k: string) => (k === "PSR" ? 8.34 : NaN) },
+		player: {
+			now: () => ({ title: "Song", artist: "Band" }),
+			chain: () => (player.graph ? { graph: {} } : null),
+			gain_db: () => 0,
+			tap: () => player.tap,
+			sources: () => player.sources,
+			apps: () => player.apps,
+		},
+		set_offset_ms: (ms: number) => log.push(`set_offset_ms ${ms}`),
+		redraw_spectrogram: () => log.push("redraw_spectrogram"),
+		next_palette: () =>
+		{
+			log.push("next_palette");
+			return "x";
+		},
+		palette_name: () => "theme",
+		reset_means: () => log.push("reset_means"),
+		post_worker: (m: unknown) => log.push(`post ${JSON.stringify(m)}`),
+		apply_view: () => log.push("apply_view"),
+		copy_text: (text: string) =>
+		{
+			copied.text = text;
+			if (copied.ok)
+				return Promise.resolve();
+			return Promise.reject(new Error("no"));
+		},
+		clear_ee: () => log.push("clear_ee"),
+		viewport: () => ({ w: 1000, h: 600 }),
+		later: (ms: number, fn: () => void) => void timers.push({ ms, fn }),
+	} as unknown as t_controls_deps;
+
+	return { deps, log, view, lay, dom, timers, stored, copied, stats, player };
+}
