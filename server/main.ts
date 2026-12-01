@@ -1,4 +1,94 @@
-// server/main.ts: the one wiring file of the server (SHAPE-4).
-// TRANSITIONAL: until card 43 builds the real wiring, this starts the old flat
-// server so the launchers already use the final entry point.
-await import("../server.ts"); // transitional: removed by cards 43 and 45
+// server/main.ts: the one wiring file of the server (SHAPE-4): reads the
+// environment once, starts each source, lists the routes, listens.
+import { homedir } from "node:os";
+import { dirname } from "node:path";
+import { assets_routes } from "./assets/index.ts";
+import { capture_route } from "./capture/index.ts";
+import { chain_default_quantum, chain_start } from "./chain/index.ts";
+import { config_read } from "./config/index.ts";
+import { events_create } from "./events/index.ts";
+import { exec_create } from "./exec/index.ts";
+import { http_create } from "./http/index.ts";
+import { kwin_start } from "./kwin/index.ts";
+import { layout_routes } from "./layout/index.ts";
+import { mpris_start } from "./mpris/index.ts";
+import { theme_route, theme_watch } from "./theme/index.ts";
+import { tracklog_open, tracklog_routes } from "./tracklog/index.ts";
+import { win_start } from "./win/index.ts";
+import type { t_route_entry } from "./http/index.ts";
+
+/* 1. the settings, once */
+const repo_dir = dirname(import.meta.dirname);
+const config = config_read(process.env, process.platform, homedir(), repo_dir);
+
+/* 2. the programs and the open streams; the graph's quantum is only read */
+const exec = exec_create();
+const events = events_create();
+const quantum = await chain_default_quantum(exec);
+const has_clients = (): boolean => events.client_count() > 0;
+const routes: t_route_entry[] = [
+	...assets_routes(config.repo_dir),
+	theme_route({
+		cache_dir: config.cache_dir,
+		app_theme_file: `${config.repo_dir}/theme.json`,
+	}),
+	...layout_routes(config.conf_dir),
+	...tracklog_routes(tracklog_open(config.data_dir)),
+	events.route(),
+];
+
+/* 3. the sources: Windows has its own, the rest read D-Bus and PipeWire */
+if (config.is_windows)
+{
+	const win = win_start({
+		exec,
+		publish: events.publish,
+		hudcap_path: config.hudcap_path,
+		repo_dir: config.repo_dir,
+	});
+
+	events.on_connect(win.refresh);
+	routes.push(...win.routes());
+}
+else
+{
+	const kwin = kwin_start({ exec, publish: events.publish });
+
+	/* a new client is told "on" at once, before KWin has said anything */
+	events.publish("vis", kwin.vis_json());
+	const mpris = mpris_start({
+		exec,
+		publish: events.publish,
+		player_name: config.player_name,
+		has_clients,
+	});
+	const chain = chain_start({
+		exec,
+		publish: events.publish,
+		has_clients,
+		ee_db: config.ee_db,
+		ee_presets: config.ee_presets,
+		now: () => Date.now(),
+	});
+
+	events.on_connect(kwin.recheck);
+	events.on_connect(mpris.refresh);
+	events.on_connect(() => void chain.poll_now());
+	routes.push(capture_route({ exec, quantum }), kwin.route());
+}
+
+/* 4. the terminal's colours changed: tell the page */
+theme_watch(config.cache_dir, () => events.publish("theme", "{}"));
+
+/* 5. listen, say so (the golden harness waits for this line) */
+const server = http_create(config.port, routes);
+
+server.on("listening", () =>
+{
+	console.log(
+		`audio-hud: http://127.0.0.1:${config.port} (quantum ${quantum})`);
+});
+
+/* 6. a stray error is printed, never fatal */
+process.on("uncaughtException", (e) => console.error("audio-hud:", e));
+process.on("unhandledRejection", (e) => console.error("audio-hud:", e));
