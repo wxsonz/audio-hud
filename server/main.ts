@@ -74,7 +74,9 @@ else
 	events.on_connect(kwin.recheck);
 	events.on_connect(mpris.refresh);
 	events.on_connect(() => void chain.poll_now());
-	routes.push(capture_route({ exec, quantum }), kwin.route());
+	routes.push(capture_route({
+		exec, quantum: () => chain_default_quantum(exec),
+	}), kwin.route());
 }
 
 /* 4. the terminal's colours changed: tell the page */

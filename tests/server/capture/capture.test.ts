@@ -121,7 +121,9 @@ function rig_stop(rig: t_rig): void
 /* the capture route of a rig, on a loopback port */
 function serve_rig(rig: t_rig, quantum: number): Promise<t_served>
 {
-	return serve(capture_route({ exec: rig_exec(rig), quantum }));
+	return serve(capture_route({
+		exec: rig_exec(rig), quantum: async () => quantum,
+	}));
 }
 
 /* the route's stream on a loopback port, as the server runs it */
@@ -251,17 +253,23 @@ test("B3 When tap is another name, then that sink is the target and "
 	}
 });
 
-test("B4 --latency is always the graph's default quantum read at "
-	+ "start, and nothing here sets a quantum", async () =>
+test("B4 --latency is the graph's default quantum read when the capture "
+	+ "starts, and nothing here sets a quantum", async () =>
 {
-	/* 1. the quantum given at start is the one every capture asks for */
+	/* 1. each capture asks for the quantum the graph has then */
 	const rig = rig_make(base_scenario());
-	const srv = await serve_rig(rig, 512);
+	const now = { quantum: 512 };
+	const srv = await serve(capture_route({
+		exec: rig_exec(rig), quantum: async () => now.quantum,
+	}));
 
 	try
 	{
 		await get(srv.base, "/pcm?tap=track");
 		assert.equal(value_after(rig_last_args(rig), "--latency"), "512");
+		now.quantum = 1024;
+		await get(srv.base, "/pcm?tap=apps&only=spotify");
+		assert.equal(value_after(rig_last_args(rig), "--latency"), "1024");
 		/* 2. no program that sets the graph is ever started */
 		const cmds = new Set(rig_calls(rig).map((c) => c.cmd));
 
@@ -401,7 +409,7 @@ test("B8 When pw-record cannot start, then the answer is 500", async () =>
 {
 	const rig = rig_make(base_scenario());
 	const srv = await serve(capture_route({
-		exec: rig_exec(rig, true), quantum: 256,
+		exec: rig_exec(rig, true), quantum: async () => 256,
 	}));
 
 	try
@@ -447,7 +455,9 @@ test("B10 When the client is gone before pw-record has started, then "
 {
 	/* 1. an answer whose client left while the sinks were read */
 	const rig = rig_make({ ...base_scenario(), record_keep_ms: 10000 });
-	const route = capture_route({ exec: rig_exec(rig), quantum: 256 });
+	const route = capture_route({
+		exec: rig_exec(rig), quantum: async () => 256,
+	});
 	const req = Object.assign(new EventEmitter(), { destroyed: true });
 	const heads: number[] = [];
 	const res = Object.assign(new EventEmitter(), {

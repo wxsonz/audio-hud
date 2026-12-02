@@ -13,13 +13,17 @@ import {
 } from "./capture_args.ts";
 import { capture_links_start } from "./capture_links.ts";
 
-export type t_capture_deps = { exec: t_exec; quantum: number };
+/* quantum reads the graph's default quantum now (main passes chain's
+ * pw-metadata read); it is asked at each capture, never set */
+export type t_capture_deps =
+	{ exec: t_exec; quantum: () => Promise<number> };
 /* the recorder, as exec.spawn makes it (no import of child_process here) */
 type t_child = ReturnType<t_exec["spawn"]>;
 
 /* what a /pcm request needs: the programs, the graph's quantum, and the
  * counter that gives each app capture its own node name */
-type t_capture = { exec: t_exec; quantum: number; apps: number };
+type t_capture =
+	{ exec: t_exec; quantum: () => Promise<number>; apps: number };
 
 type t_stream_opts = {
 	headers: t_pcm_headers;
@@ -59,7 +63,7 @@ async function capture_serve(
 	/* 2. an app capture, or a sink tap */
 	if (tap === "apps")
 	{
-		capture_serve_apps(cap, req, res, url);
+		await capture_serve_apps(cap, req, res, url);
 		return;
 	}
 	await capture_serve_sink(cap, req, res, tap);
@@ -131,14 +135,16 @@ async function capture_serve_sink(
 	cap: t_capture, req: IncomingMessage, res: ServerResponse,
 	tap: string): Promise<void>
 {
-	/* 1. the sinks as the graph has them now, and the default one */
+	/* 1. the sinks as the graph has them now, the default one, and the
+	 * quantum it runs at now (PLAN.md rule 1: a later change is followed) */
 	const sinks = await chain_list_sinks(cap.exec);
 	const def = await chain_default_sink(cap.exec);
+	const quantum = await cap.quantum();
 
 	/* 2. which sink is recorded, and the node name of this tap */
 	const pick = capture_pick_tap(tap, sinks, def);
 	const sink = pick.target ?? def;
-	const args = capture_pw_record_args(pick.node, pick.target, cap.quantum);
+	const args = capture_pw_record_args(pick.node, pick.target, quantum);
 
 	/* 3. the recorder, then the answer; a recorder that cannot start is 500 */
 	const rec = capture_spawn(cap.exec, "pw-record", args);
@@ -153,11 +159,12 @@ async function capture_serve_sink(
 	});
 }
 
-function capture_serve_apps(
+async function capture_serve_apps(
 	cap: t_capture, req: IncomingMessage, res: ServerResponse,
-	url: URL): void
+	url: URL): Promise<void>
 {
-	/* 1. the apps picked, and this capture's own node name */
+	/* 1. the apps picked, the quantum now, and this capture's node name */
+	const quantum = await cap.quantum();
 	const only = capture_list(url.searchParams.get("only"));
 	const except = capture_list(url.searchParams.get("except"));
 
@@ -166,7 +173,7 @@ function capture_serve_apps(
 
 	/* 2. the recorder: its node takes no links of its own */
 	const rec = capture_spawn(cap.exec, "pw-record",
-		capture_apps_args(node, cap.quantum));
+		capture_apps_args(node, quantum));
 
 	if (rec === null)
 	{

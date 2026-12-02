@@ -7,7 +7,7 @@ Serve the raw PCM of a tap: start `pw-record` at the graph's quantum on the righ
 - `capture.ts` (the `/pcm` route), `capture_args.ts` (the pw-record argument lists, the tap choice and the app pick, pure), `capture_links.ts` (the 2 s link manager), the app-capture counter (in the route's state, not at module level)
 
 ## Publishes (others may use this, and only this)
-- `capture_route(deps) -> t_route_entry`: `GET /pcm?tap=track|heard|<sink>` and `tap=apps&only=a,b` / `&except=a`; `deps = { exec, quantum }`
+- `capture_route(deps) -> t_route_entry`: `GET /pcm?tap=track|heard|<sink>` and `tap=apps&only=a,b` / `&except=a`; `deps = { exec, quantum }`, where `quantum()` reads the graph's default quantum now
 - `capture_pw_record_args(tap_node, target, quantum) -> string[]`: the argument list (pure; tested against `server_pcm_taps.json`)
 
 ## Uses
@@ -20,7 +20,7 @@ Serve the raw PCM of a tap: start `pw-record` at the graph's quantum on the righ
 - **B1** When `tap=track`, then the target is `easyeffects_sink` if it exists, else the default sink; node `audio-hud-track` (PLAN.md rule 2).
 - **B2** When `tap=heard`, then there is no `--target`, so it follows the default sink.
 - **B3** When `tap` is another name, then that sink is the target and the node is `audio-hud-custom`.
-- **B4** `--latency` is always the graph's default quantum read at start; nothing here ever writes a quantum (PLAN.md rule 1; `server_pcm_taps.json`).
+- **B4** `--latency` is the graph's default quantum read when each capture starts, so a later change of the graph is followed; nothing here ever writes a quantum (PLAN.md rule 1; `server_pcm_taps.json`).
 - **B5** The answer carries `x-tap`, `x-sink`, `x-sink-desc` (description URI-encoded, `%20` as a space) and the stream bytes unchanged.
 - **B6** When the client goes away or `pw-record` exits, then the other one is stopped.
 - **B7** When `tap=apps`, then the capture node is `audio-hud-apps-<n>` with `node.autoconnect=false` and every 2 s the chosen apps' output ports (FL/FR, MONO to both) are linked in and stale links removed (`server_pcm_apps.json`); the links stop with the capture.
