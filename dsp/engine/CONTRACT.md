@@ -18,6 +18,7 @@ Analyse stereo PCM on the audio clock and publish per-hop columns, per-block lan
 - `engine_take_cols(e) -> t_cols | null` (now with `first_hop`); `engine_take_odf(e)`; `engine_take_lanes(e)`
 - `engine_radar(e) -> t_radar` (copies); `engine_long_term_db(e) -> Float32Array` (what the worker posts as `lt`)
 - `engine_hops(e)`, `engine_loudness_range(e)`, `engine_is_silent(e)` (true after 1 s of digital silence: the gate in the old `hop`)
+- `LOUD_VALUES_MAX` (36000: one hour of 100 ms values), `DR_BLOCKS_MAX` (1200: one hour of 3 s blocks): the loudness window
 - type `t_engine` (opaque to callers)
 
 ## Uses
@@ -39,6 +40,7 @@ Analyse stereo PCM on the audio clock and publish per-hop columns, per-block lan
 - **B10** When the quick set of 15 labelled loops (`tests/support/necklace_loops.ts`) is played, then the groove is named right in at least 50 % of the once-a-second views of the last 12 s (measured 54 %; the old necklace 8 %) and the mean step F1 is at least 54 % (measured 57 %; old 51 %). Run by `npm run necklace:quick`, not by `npm test` (about 30 s of compute).
 - **B11** When the tempo is unlocked, or the track is reset, then `neck` is null until a tempo locks again, and the ring and the name start over.
 - **B12** When 3 s of quiet end a song, then the tempo votes, the onset function and its onset times start over, so the next song's `onsetRate` is a fresh engine's for the same audio, give or take one onset in its 4 s window.
+- **B13** I, LRA and DR are measured over at most the last hour: the momentary and short-term values and the DR blocks hold at most `LOUD_VALUES_MAX` and `DR_BLOCKS_MAX`, dropping the oldest (FLOW-3). A track under an hour is measured whole, as before.
 
 ## Rules here
 - Pure (SHAPE-5): no clock, no console, no `performance`. State lives in `t_engine` only; no module-level `let`.

@@ -2,7 +2,8 @@
 // clock. Contract: CONTRACT.md.
 export
 {
-	engine_create, engine_reset, engine_set_gain_db,
+	DR_BLOCKS_MAX, LOUD_VALUES_MAX, engine_create, engine_reset,
+	engine_set_gain_db,
 } from "./engine_state.ts";
 export type { t_engine, t_engine_opts } from "./engine_state.ts";
 export { engine_loudness_range, engine_push } from "./engine_loudness.ts";

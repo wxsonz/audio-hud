@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import
 {
+	DR_BLOCKS_MAX, LOUD_VALUES_MAX,
 	engine_create, engine_is_silent, engine_loudness_range, engine_push,
 	engine_radar, engine_reset, engine_set_gain_db, engine_snapshot,
 	engine_take_cols, engine_tempo_view,
@@ -295,4 +296,28 @@ test(
 	 * hops fall at another phase); stale times counted gave 6 against 2 */
 	near(engine_snapshot(paused).onsetRate,
 		engine_snapshot(fresh).onsetRate, 0.25, "onsetRate");
+});
+
+test(
+	"B13 I, LRA and DR are measured over at most the last hour: the value " +
+	"lists hold at most LOUD_VALUES_MAX and DR_BLOCKS_MAX",
+	() =>
+{
+	/* 1. an engine whose last hour was quiet (-40 LUFS), set up directly */
+	const e = engine_create({ spectral: false });
+	const quiet = 10 ** ((-40 + 0.691) / 10);
+
+	e.gated = new Array(LOUD_VALUES_MAX).fill(quiet);
+	e.shortTerm = new Array(LOUD_VALUES_MAX).fill(quiet);
+	for (const list of [e.drRmsL, e.drRmsR, e.drPkL, e.drPkR])
+		list.push(...new Array(DR_BLOCKS_MAX).fill(0.01));
+	/* 2. 10 s of a loud tone: the lists stay at their limits, the oldest
+	 * values went, and I moved toward the tone */
+	feed((p) => engine_push(e, p), sine(1000, -10, 10));
+	assert.equal(e.gated.length, LOUD_VALUES_MAX);
+	assert.equal(e.shortTerm.length, LOUD_VALUES_MAX);
+	assert.equal(e.drRmsL.length, DR_BLOCKS_MAX);
+	assert.equal(e.drPkR.length, DR_BLOCKS_MAX);
+	assert.ok(e.gated[e.gated.length - 1] > quiet * 100);
+	assert.ok(engine_snapshot(e).I > -40);
 });

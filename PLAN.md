@@ -62,7 +62,7 @@ The folders and what each owns are in [AGENTS.md](AGENTS.md). The ones this page
 ## Engine (dsp/engine/)
 - 48 kHz stereo; `push(interleaved Float32Array)`. Input gain `setGainDb(db)` (Spotify volume compensation).
 - **Per sample**:
-  - K-weighting, with 100 ms sub-blocks feeding M (400 ms), S (3 s), I (gated −70/−10) and LRA (Tech 3342).
+  - K-weighting, with 100 ms sub-blocks feeding M (400 ms), S (3 s), I (gated −70/−10) and LRA (Tech 3342), each over at most the last hour (a longer stream drops its oldest values).
   - True peak: the BS.1770 Annex 2 4×12-tap filter, `max(sample, interpolated)`.
   - Sample peak, overs (|x|>1), clips (≥0.9999).
   - DR (TT: 3 s blocks per channel, RMS·√2, top 20 %, 2nd-highest peak).

@@ -270,7 +270,8 @@ test(
 	const { deps } = loud_deps({ feed: feed_with(hist, s) });
 	const tile = tile_loudness_create(() => deps)[0];
 	const help = "loudness history (20 s): M = 400 ms, S = 3 s, "
-		+ "I = whole track (gated), shaded = peak-to-M gap";
+		+ "I = whole track (gated; the last hour of a longer one), "
+		+ "shaded = peak-to-M gap";
 
 	assert.equal(tile.readout(199, 0),
 		"0.0 s ago · M -22.0 · S -20.0 · peak -12.0 dBTP");

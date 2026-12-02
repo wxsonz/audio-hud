@@ -5,7 +5,10 @@ import
 {
 	lib_db, lib_ease, lib_lufs, lib_mean, lib_pdb,
 } from "../../lib/index.ts";
-import { DR_BLOCK, RING } from "./engine_state.ts";
+import
+{
+	DR_BLOCK, DR_BLOCKS_MAX, LOUD_VALUES_MAX, RING,
+} from "./engine_state.ts";
 import type { t_engine } from "./engine_state.ts";
 import { engine_hop } from "./engine_spectrum.ts";
 
@@ -241,6 +244,8 @@ function engine_block_loudness(e: t_engine): void
 		if (e.M > -70)
 		{
 			e.gated.push(m4);
+			if (e.gated.length > LOUD_VALUES_MAX)
+				e.gated.shift();
 			e.I = engine_integrated(e);
 		}
 		if (e.M > e.Mmax)
@@ -255,7 +260,11 @@ function engine_block_loudness(e: t_engine): void
 
 		e.S = lib_lufs(s30);
 		if (e.S > -70)
+		{
 			e.shortTerm.push(s30);
+			if (e.shortTerm.length > LOUD_VALUES_MAX)
+				e.shortTerm.shift();
+		}
 		if (e.S > e.Smax)
 			e.Smax = e.S;
 	}
@@ -266,14 +275,22 @@ function engine_block_loudness(e: t_engine): void
 /* close one 3 s block of the DR meter */
 function engine_dr_block(e: t_engine): void
 {
-	/* skip silent blocks */
+	/* 1. keep the block unless it is silent; the last hour at most */
 	if (e.drSL + e.drSR > DR_BLOCK * 2e-8)
 	{
 		e.drRmsL.push(Math.sqrt((2 * e.drSL) / DR_BLOCK));
 		e.drRmsR.push(Math.sqrt((2 * e.drSR) / DR_BLOCK));
 		e.drPkL.push(e.drPL);
 		e.drPkR.push(e.drPR);
+		if (e.drRmsL.length > DR_BLOCKS_MAX)
+		{
+			e.drRmsL.shift();
+			e.drRmsR.shift();
+			e.drPkL.shift();
+			e.drPkR.shift();
+		}
 	}
+	/* 2. the next block starts empty */
 	e.drSL = 0;
 	e.drSR = 0;
 	e.drPL = 0;

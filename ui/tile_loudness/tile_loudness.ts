@@ -456,7 +456,7 @@ function loud_readout(deps: t_tile_deps, x: number): string
 	const i = Math.round((x - (w - (n - 1) * step)) / step);
 
 	if (i < 0 || i >= n)
-		return "loudness history (20 s): M = 400 ms, S = 3 s, I = whole track (gated), shaded = peak-to-M gap"; // style-ok: one help string the user reads whole
+		return "loudness history (20 s): M = 400 ms, S = 3 s, I = whole track (gated; the last hour of a longer one), shaded = peak-to-M gap"; // style-ok: one help string the user reads whole
 	const at = (arr: Float64Array): string =>
 		format_num(loud_at(arr, hist.count, n, i));
 

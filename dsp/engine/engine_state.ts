@@ -22,6 +22,12 @@ export const TIER_N = [8192, 2048, 512];
 export const RING = 1 << 15;
 /* frames in one block of the DR meter: 3 s */
 export const DR_BLOCK = RATE * 3;
+/* I, LRA and DR are measured over at most the last hour (FLOW-3): a longer
+ * stream (a mix, a radio) drops its oldest values. 100 ms values of M and
+ * S, 3 s blocks of DR */
+export const LOUD_WINDOW_S = 3600;
+export const LOUD_VALUES_MAX = LOUD_WINDOW_S * 10;
+export const DR_BLOCKS_MAX = LOUD_WINDOW_S / 3;
 
 export type t_engine_opts = { spectral?: boolean };
 

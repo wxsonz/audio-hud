@@ -35,14 +35,14 @@ Invariants are at the end.
 | `heard` | boolean | - | eng | tiles, playlog | sound above -70 dB was seen since the last reset |
 | `level` | number | dB | eng | feed, tiles | level of the latest 2048 spectrum; -120 in silence |
 | `gain` | number | dB | eng | tiles | volume compensation in force |
-| `M`, `S`, `I` | number | LUFS | eng | tiles, playlog | momentary (400 ms), short-term (3 s), integrated (gated) loudness; -Infinity = none yet |
-| `LRA`, `lraLo`, `lraHi` | number | LU, LUFS | eng | tiles, playlog | loudness range (Tech 3342) and its 10th/95th percentile edges; NaN until 20 short-term values |
+| `M`, `S`, `I` | number | LUFS | eng | tiles, playlog | momentary (400 ms), short-term (3 s), integrated (gated) loudness over the track, at most its last hour; -Infinity = none yet |
+| `LRA`, `lraLo`, `lraHi` | number | LU, LUFS | eng | tiles, playlog | loudness range (Tech 3342) and its 10th/95th percentile edges, over at most the last hour; NaN until 20 short-term values |
 | `Mmax`, `Smax` | number | LUFS | eng | tiles | highest M and S since reset |
 | `TP`, `TPmax` | number | dBTP | eng | tiles, playlog | true peak, last 400 ms and since reset |
 | `SPK`, `SPKmax` | number | dBFS | eng | tiles, playlog | sample peak, last 400 ms and since reset |
 | `PLR` | number | dB | eng | tiles, playlog | `TPmax - I` |
 | `PSR` | number | dB | eng | tiles, playlog | peak-to-short-term, last 3 s |
-| `DR` | number | dB | eng | tiles, playlog | dynamic range (TT meter), NaN until 2 blocks |
+| `DR` | number | dB | eng | tiles, playlog | dynamic range (TT meter) over at most the last hour, NaN until 2 blocks |
 | `crest` | number | dB | eng | tiles, playlog | peak over RMS, last 3 s |
 | `overs`, `clips` | number | samples | eng | tiles | samples over 1.0, and at or above 0.9999, since reset |
 | `hits` | number | per s | eng | tiles | limiter hits: samples within 0.5 dB of the 3 s peak |
