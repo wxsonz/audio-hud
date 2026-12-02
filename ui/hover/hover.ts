@@ -25,8 +25,10 @@ export type t_hover =
 /* the last pointer seen: its position and the .mod or #lane under it */
 type t_pointer = { x: number; y: number; el: HTMLElement | null };
 
-/* whether the tooltip is up, and the pointer it was last asked for */
-type t_hover_state = { visible: boolean; last: t_pointer };
+/* whether the tooltip is up, who put it there (the pointer's readout, or a
+ * tip of the controls), and the pointer it was last asked for */
+type t_hover_state =
+	{ visible: boolean; from: "pointer" | "tip"; last: t_pointer };
 
 export function hover_create(deps: t_hover_deps): t_hover
 {
@@ -34,6 +36,7 @@ export function hover_create(deps: t_hover_deps): t_hover
 	const state: t_hover_state =
 	{
 		visible: false,
+		from: "pointer",
 		last: { x: 0, y: 0, el: null },
 	};
 
@@ -47,12 +50,17 @@ export function hover_create(deps: t_hover_deps): t_hover
 
 	/* 3. the view handed out: the same state behind four names */
 	return {
-		show: (text, x, y) => hover_show(deps, state, text, { x, y }),
+		show: (text, x, y) =>
+		{
+			state.from = "tip";
+			hover_show(deps, state, text, { x, y });
+		},
 		hide: () => hover_hide(deps, state),
 		visible: () => state.visible,
+		/* new data re-asks the pointer's module; a controls tip stays */
 		refresh: () =>
 		{
-			if (state.visible)
+			if (state.visible && state.from === "pointer")
 				hover_at(deps, state, state.last);
 		},
 	};
@@ -62,6 +70,7 @@ export function hover_create(deps: t_hover_deps): t_hover
 function hover_on_move(
 	deps: t_hover_deps, state: t_hover_state, e: MouseEvent): void
 {
+	state.from = "pointer";
 	state.last =
 	{
 		x: e.clientX,

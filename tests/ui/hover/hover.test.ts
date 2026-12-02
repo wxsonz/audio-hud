@@ -228,3 +228,29 @@ test("B5 refresh() does nothing when the tooltip is hidden (the stats "
 	hover.refresh();
 	assert.equal(asks, 2);
 });
+
+test("B6 When the tooltip shows a tip of the controls, then refresh() "
+	+ "leaves it until it is hidden or the pointer moves", () =>
+{
+	let asks = 0;
+	const { hover, main, tip } = make_hover({
+		readouts: {
+			spec: () =>
+			{
+				asks += 1;
+				return `reading ${asks}`;
+			},
+		},
+	});
+
+	/* 1. the pointer was over a module, then the controls show a tip */
+	main.fire("mousemove", move_event(110, 70, fake_module("", "spec")));
+	hover.show("layout 2: theory", 500, 40);
+	hover.refresh();
+	assert.equal(tip.textContent, "layout 2: theory");
+	assert.equal(asks, 1);
+	/* 2. the pointer moves: the readout is back, and refresh follows it */
+	main.fire("mousemove", move_event(111, 70, fake_module("", "spec")));
+	hover.refresh();
+	assert.equal(tip.textContent, "reading 3");
+});

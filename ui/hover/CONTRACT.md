@@ -20,6 +20,7 @@ Show the hover tooltip: place it, hide it, and ask the canvas under the pointer 
 - **B3** The tooltip sits 14 px right and above the pointer; when it would leave the window it flips left or below; it never goes off the top-left.
 - **B4** When the pointer leaves the areas, then the tooltip hides.
 - **B5** `refresh()` does nothing when the tooltip is hidden (the stats loop calls it at 10 Hz).
+- **B6** When the tooltip shows a tip of the controls (`show`), then `refresh()` leaves it until it is hidden or the pointer moves.
 
 ## Rules here
 - Knows no tile by name: modules are found by `data-m` (or `lane`), the text comes from `deps.readouts[id]`.

@@ -31,6 +31,8 @@ Same song, same position, same size. Differences of a pixel in text are fine; a 
 ## 2. Hover readouts (cards 36 and 38)
 Move the pointer slowly over every tile, the lane, the spectrogram, the radar and the chain curve. Each shows a tooltip near the pointer with a value and what it means (verdict words show their rule). Right: the same text as old for the same spot, the tooltip stays inside the window at the edges, and it disappears when the pointer leaves.
 
+Changed on purpose (review pass, 2026-12-02): with music playing, the tips the controls show (the layout name after `1`-`4`, a picker's description) now stay up for their time. In old, the 10 Hz stats refresh replaced or hid them within 100 ms.
+
 ## 3. Idle draws nothing (decision 007)
 These are new behaviour the human approved. Measured numbers are in `decisions/007-idle-draws-nothing.md`; this is what you should see.
 1. Pause the song. Within about 2 s the picture is frozen and stays frozen: no number flickers, the playhead stops. In `btop`, the HUD's Chromium renderer and GPU process drop to about 0 % (in old they stayed busy at 4 fps).
