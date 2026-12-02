@@ -23,6 +23,7 @@ Know whether the HUD window is on screen under KWin (its desktop is current, or 
 - **B3** When Simple Grid posts `grid=1` for a screen, then `vis` is `on` while any screen's grid is up; when the last goes down, then it rechecks the desktop.
 - **B4** When the value did not change, then nothing is published (`tests/golden/data/server_vis_kwin.json`, `server_vis_no_kwin.json`).
 - **B5** When no client is connected, then no check runs on a timer; a check runs on `currentChanged` and on connect only.
+- **B6** When `s` is not 1-64 printable ASCII characters, or a 17th screen posts `grid=1`, then 400 `{ok:false}` and nothing changes (at most 16 screens are held).
 
 ## Rules here
 - PLAN.md rule 3: the page stops drawing while `vis` is false; do not change when it flips.

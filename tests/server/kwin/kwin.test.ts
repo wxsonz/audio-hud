@@ -366,3 +366,22 @@ test("golden server_vis_no_kwin: unknown KWin stays visible", async () =>
 		rmSync(root, { recursive: true, force: true });
 	}
 });
+
+test(
+	"B6 When s is not 1-64 printable ASCII characters, or a 17th screen " +
+	"posts grid=1, then 400 and nothing changes",
+	async () =>
+{
+	const rig = fake_rig({ ...KW_ON });
+
+	await wait_for(() => rig.published.length === 1);
+	/* 1. bad names */
+	for (const s of ["", "a%20b", "%E6%97%A5", "x".repeat(65)])
+		assert.equal((await post(rig.kwin, `grid=1&s=${s}`)).status, 400, s);
+	/* 2. 16 screens fit; the 17th does not, a known one still goes down */
+	for (let i = 0; i < 16; i++)
+		assert.equal((await post(rig.kwin, `grid=1&s=S${i}`)).status, 200);
+	assert.equal((await post(rig.kwin, "grid=1&s=S16")).status, 400);
+	assert.equal((await post(rig.kwin, "grid=0&s=S3")).status, 200);
+	assert.equal((await post(rig.kwin, "grid=1&s=S16")).status, 200);
+});

@@ -55,6 +55,10 @@ type t_window =
 };
 
 const KWIN_DEST = "org.kde.KWin";
+/* screens with a grid up at once: more than any desk has (FLOW-3) */
+const GRID_SCREENS_MAX = 16;
+/* a screen name as KWin gives it (DP-1, HDMI-A-1, eDP-1) */
+const SCREEN_NAME = /^[\x21-\x7e]{1,64}$/;
 const HUD_CAPTION = "audio-hud";
 const HUD_CLASS_PREFIX = "chrome-127.0.0.1";
 const CURRENT_CHANGED = /currentChanged/;
@@ -280,10 +284,16 @@ function kwin_watch_desk(st: t_kwin_state): void
 /* POST /vis?grid=1|0&s=<screen>, from Simple Grid, one per monitor */
 function kwin_post_vis(st: t_kwin_state, req: t_request): t_reply
 {
-	/* 1. record the screen's grid */
+	/* 1. record the screen's grid; a bad name or a screen past the limit
+	 * is refused */
 	const screen = req.query.get("s") ?? "";
+	const up = req.query.get("grid") === "1";
 
-	if (req.query.get("grid") === "1")
+	if (!SCREEN_NAME.test(screen)
+		|| (up && !st.grid_on.has(screen)
+			&& st.grid_on.size >= GRID_SCREENS_MAX))
+		return http_json(400, { ok: false });
+	if (up)
 		st.grid_on.add(screen);
 	else
 		st.grid_on.delete(screen);
