@@ -62,18 +62,20 @@ function read_answer(
 	}));
 }
 
-/* one request; `host` replaces the Host header when given */
+/* one request; `host` replaces the Host header, `origin` adds an Origin */
 function send(
 	port: number, method: string, path: string,
-	host?: string): Promise<t_got>
+	head: { host?: string; origin?: string } = {}): Promise<t_got>
 {
 	return new Promise((resolve, reject) =>
 	{
-		/* 1. the Host header is ours when asked */
+		/* 1. the Host and Origin headers are ours when asked */
 		const headers: Record<string, string> = {};
 
-		if (host !== undefined)
-			headers.host = host;
+		if (head.host !== undefined)
+			headers.host = head.host;
+		if (head.origin !== undefined)
+			headers.origin = head.origin;
 		/* 2. send, read the answer to its end */
 		const options = { host: "127.0.0.1", port, method, path, headers };
 		const req = request(options, (res) => read_answer(res, resolve));
@@ -100,7 +102,7 @@ test("B1 When the Host header is not 127.0.0.1:PORT or localhost:PORT, " +
 		for (const [key, want] of Object.entries(golden))
 		{
 			const host = key.replace("PORT", String(port));
-			const got = await send(port, "GET", "/library", host);
+			const got = await send(port, "GET", "/library", { host });
 
 			assert.equal(got.status, want.status, key);
 			assert.equal(got.body, want.body, key);
@@ -311,4 +313,39 @@ test("http_read_body keeps a character whole when a chunk ends inside it",
 	req.write(bytes.subarray(0, 11));
 	req.end(bytes.subarray(11));
 	assert.equal(await body, "{\"title\":\"夜に駆ける\"}");
+});
+
+test("B7 When a request carries an Origin that is not this server's, then "
+	+ "403, unless the route is cross_origin; no Origin passes", async () =>
+{
+	/* 1. a route that posts, and one a foreign page may read */
+	const routes: t_route_entry[] = [
+		{ method: "POST", path: "/log", handler: () => http_json(200, {}) },
+		{
+			method: "GET", path: "/theme", cross_origin: true,
+			handler: () => http_json(200, {}),
+		},
+	];
+	const [server, port] = await start(routes);
+	const post = (origin?: string): Promise<t_got> =>
+		send(port, "POST", "/log", { origin });
+
+	try
+	{
+		/* 2. a foreign page is refused; this server's page and programs pass */
+		assert.equal((await post("https://evil.example")).status, 403);
+		assert.equal((await post("null")).status, 403);
+		assert.equal((await post(`http://127.0.0.1:${port}`)).status, 200);
+		assert.equal((await post(`http://localhost:${port}`)).status, 200);
+		assert.equal((await post()).status, 200);
+		/* 3. the cross_origin route answers any page */
+		const theme = await send(port, "GET", "/theme",
+			{ origin: "https://xpui.app.spotify.com" });
+
+		assert.equal(theme.status, 200);
+	}
+	finally
+	{
+		await stop(server);
+	}
 });

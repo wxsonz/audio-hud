@@ -36,6 +36,9 @@ export type t_route_entry =
 	path: string;
 	handler?: t_handler;
 	stream?: t_stream_handler;
+	/* a page on another origin may ask this route (it sets its own CORS
+	 * headers); every other route refuses a foreign Origin */
+	cross_origin?: boolean;
 };
 
 /* a route matches its method and its path; "/dir/*" matches below "/dir/" */
@@ -62,12 +65,19 @@ function http_send(res: ServerResponse, reply: t_reply): void
 	res.end(reply.body);
 }
 
+/* the names this server answers to, as Host and as Origin */
+type t_local =
+{
+	hosts: ReadonlySet<string>;
+	origins: ReadonlySet<string>;
+};
+
 async function http_serve(
-	routes: readonly t_route_entry[], hosts: ReadonlySet<string>,
+	routes: readonly t_route_entry[], local: t_local,
 	req: IncomingMessage, res: ServerResponse): Promise<void>
 {
 	/* 1. only the two local host names may talk to us */
-	if (!hosts.has(String(req.headers.host ?? "")))
+	if (!local.hosts.has(String(req.headers.host ?? "")))
 	{
 		res.writeHead(403).end("forbidden");
 		return;
@@ -83,15 +93,25 @@ async function http_serve(
 		res.writeHead(404).end();
 		return;
 	}
+	/* 3. a page of another site (a browser sends its Origin) may not post,
+	 * record or log here; programs that send no Origin may */
+	const origin = req.headers.origin;
 
-	/* 3. a stream handler writes the response itself */
+	if (origin !== undefined && !local.origins.has(origin)
+		&& !route.cross_origin)
+	{
+		res.writeHead(403).end("forbidden");
+		return;
+	}
+
+	/* 4. a stream handler writes the response itself */
 	if (route.stream !== undefined)
 	{
 		await route.stream(req, res, url);
 		return;
 	}
 
-	/* 4. a plain handler returns the reply */
+	/* 5. a plain handler returns the reply */
 	if (route.handler === undefined)
 	{
 		res.writeHead(404).end();
@@ -128,9 +148,13 @@ export function http_create(
 {
 	/* 1. the server: every request goes through the Host check */
 	const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
+	const local: t_local = {
+		hosts,
+		origins: new Set([...hosts].map((h) => `http://${h}`)),
+	};
 	const server = createServer((req, res) =>
 	{
-		http_serve(routes, hosts, req, res).catch(() => http_fail(res));
+		http_serve(routes, local, req, res).catch(() => http_fail(res));
 	});
 
 	/* 2. a malformed request costs its own socket, not the server */

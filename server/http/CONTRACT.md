@@ -22,6 +22,7 @@ Accept local HTTP requests: check the Host header, route by method and path, and
 - **B4** When a route path ends in `/*`, then it matches every path below it; exact paths match exactly.
 - **B5** When a stream handler is registered, then it gets the raw `req`/`res` and the server sends nothing itself.
 - **B6** When a client sends a malformed request, then its socket is destroyed, not the server.
+- **B7** When a request carries an `Origin` that is not `http://127.0.0.1:PORT` or `http://localhost:PORT`, then 403 `forbidden`, unless its route is `cross_origin` (only `/theme`, which the Spotify pane reads); a request with no `Origin` (Simple Grid's QML, curl) passes. A web page you visit cannot post plays, start a capture or pin `vis`.
 
 ## Rules here
 - Knows nothing about audio-hud routes: `server/main.ts` lists them. No file or process access.

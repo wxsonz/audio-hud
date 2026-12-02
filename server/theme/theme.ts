@@ -60,6 +60,8 @@ export function theme_route(deps: t_theme_deps): t_route_entry
 		method: "GET",
 		path: "/theme",
 		handler: (req) => theme_answer(deps, req),
+		/* the Spotify pane reads the colours from its own origin */
+		cross_origin: true,
 	};
 }
 

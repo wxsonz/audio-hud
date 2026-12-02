@@ -172,3 +172,17 @@ test(
 
 	assert.equal(frames, 0, `${frames} frames in 3 s of idle`);
 });
+
+test(
+	"B6 The page's own writes pass the server's Origin check: a PUT of the " +
+	"layout from the page answers 200",
+	async (t) =>
+{
+	const page = await open_page(t);
+	const status = await cdp_eval<number>(page, `fetch("/layout", {
+		method: "PUT", headers: { "content-type": "application/json" },
+		body: JSON.stringify({ cur: 0, layouts: [] }),
+	}).then((r) => r.status)`);
+
+	assert.equal(status, 200);
+});
