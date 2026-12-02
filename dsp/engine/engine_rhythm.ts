@@ -144,6 +144,8 @@ function engine_tempo_quiet(e: t_engine): void
 	e.oCount = 0;
 	e.prevLogOk = false;
 	e.pickedTo = 0;
+	/* the onset times are on the clock that just restarted */
+	e.onsetTimes = [];
 	e.bpmLocked = NaN;
 	e.bpmRaw = NaN;
 	e.challengeN = 0;

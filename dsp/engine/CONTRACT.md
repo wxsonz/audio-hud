@@ -38,6 +38,7 @@ Analyse stereo PCM on the audio clock and publish per-hop columns, per-block lan
 - **B9** When the same loop plays on, then its groove name holds in every once-a-second view of the last 12 s (the phase grid: fractional tempo, the stored pattern moves with the beat anchor, a new period keeps the bar phase, 4 s memory).
 - **B10** When the quick set of 15 labelled loops (`tests/support/necklace_loops.ts`) is played, then the groove is named right in at least 50 % of the once-a-second views of the last 12 s (measured 54 %; the old necklace 8 %) and the mean step F1 is at least 54 % (measured 57 %; old 51 %). Run by `npm run necklace:quick`, not by `npm test` (about 30 s of compute).
 - **B11** When the tempo is unlocked, or the track is reset, then `neck` is null until a tempo locks again, and the ring and the name start over.
+- **B12** When 3 s of quiet end a song, then the tempo votes, the onset function and its onset times start over, so the next song's `onsetRate` is a fresh engine's for the same audio, give or take one onset in its 4 s window.
 
 ## Rules here
 - Pure (SHAPE-5): no clock, no console, no `performance`. State lives in `t_engine` only; no module-level `let`.

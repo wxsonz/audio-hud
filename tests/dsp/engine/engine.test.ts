@@ -275,3 +275,24 @@ test(
 
 	assert.equal(golden_sha(got.db), golden_sha(tail));
 });
+
+test(
+	"B12 When 3 s of quiet end a song, then the onset times start over: " +
+	"the next song's onsetRate is a fresh engine's, give or take one onset",
+	() =>
+{
+	/* 1. a beat, 6 s of digital silence, the beat again; and the same
+	 * second beat on a fresh engine */
+	const kit: t_drum[] = [[0, "kick"], [1, "snare"], [2, "kick"],
+		[3, "snare"]];
+	const paused = engine_create({ spectral: true });
+	const fresh = engine_create({ spectral: true });
+
+	feed((p) => engine_push(paused, p),
+		concat(drums(120, 20, kit), silence(6), drums(120, 12, kit)));
+	feed((p) => engine_push(fresh, p), drums(120, 12, kit));
+	/* 2. the same rate of onsets, give or take one in the 4 s window (the
+	 * hops fall at another phase); stale times counted gave 6 against 2 */
+	near(engine_snapshot(paused).onsetRate,
+		engine_snapshot(fresh).onsetRate, 0.25, "onsetRate");
+});
