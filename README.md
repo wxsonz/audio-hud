@@ -17,3 +17,6 @@ powershell -ExecutionPolicy Bypass -File win\setup.ps1   # first time only
 ```
 
 Press `?` in the window for keys. How it works: [PLAN.md](PLAN.md).
+
+## License
+[MIT](LICENSE)

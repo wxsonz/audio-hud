@@ -1,0 +1,28 @@
+# The same gate as on the desk: typecheck, arch, build, tests (with the
+# headless-browser test and the goldens), sizes, style. PipeWire, D-Bus and
+# KWin are the golden shims, so no audio stack is needed.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+      # tests/ui/cdp.ts starts `chromium`; the runner ships Google Chrome
+      - name: chromium on PATH
+        run: |
+          mkdir -p "$HOME/bin"
+          ln -s "$(command -v google-chrome)" "$HOME/bin/chromium"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - run: npm ci
+      - run: npm run check:final
