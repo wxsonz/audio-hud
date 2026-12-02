@@ -88,6 +88,13 @@ server.on("listening", () =>
 	console.log(
 		`audio-hud: http://127.0.0.1:${config.port} (quantum ${quantum})`);
 });
+/* the port is taken (a second instance): say so and exit, or the watchers
+ * would keep a server with no listener alive */
+server.on("error", (e) =>
+{
+	console.error(`audio-hud: cannot listen on ${config.port}:`, e.message);
+	process.exit(1);
+});
 
 /* 6. a stray error is printed, never fatal */
 process.on("uncaughtException", (e) => console.error("audio-hud:", e));
