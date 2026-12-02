@@ -23,6 +23,7 @@ Read what the player is doing over MPRIS and publish it as `now`.
 - **B4** Every read (watch line, watch exit, poll, connect) is a forced refresh and publishes, as the old server did: a seek while playing only moves the position, and a change-key rule would drop it. The change key (`at` zeroed, position ignored while playing) is kept only to compare states.
 - **B5** When a `PropertiesChanged` line arrives, then a refresh runs within 100 ms and publishes the new state (`server_events_now_change.json`).
 - **B6** When no client is connected, then no 5 s timer wakes up.
+- **B7** When refreshes come while a read is running, then one more read runs after it and publishes, so a change in that window is not lost.
 
 ## Rules here
 - Reads only; never controls the player.

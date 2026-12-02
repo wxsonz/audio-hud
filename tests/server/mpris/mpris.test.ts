@@ -233,3 +233,37 @@ test(
 	t.mock.timers.tick(20000);
 	assert.equal(busctl_calls(rig), 2);
 });
+
+test(
+	"B7 When refreshes come while a read is running, then one more read " +
+	"runs after it and publishes",
+	async () =>
+{
+	/* 1. busctl answers only when the test lets it */
+	const rig = make_rig();
+	const gate: (() => void)[] = [];
+
+	rig.exec.run = async (cmd: string) =>
+	{
+		rig.calls.push(cmd);
+		await new Promise<void>((resolve) => gate.push(resolve));
+		return rig.answer.text;
+	};
+	rig.answer.text = JSON.stringify(mpris("Playing", 0));
+	mpris_start(rig.deps);
+	await wait_for(() => gate.length === 1);
+	/* 2. the track changes during the start-up read: two change lines */
+	rig.children[0].stdout.emit("data", CHANGED_LINE + CHANGED_LINE);
+	await new Promise((resolve) => setTimeout(resolve, 100));
+	gate.shift()?.();
+	await wait_for(() => rig.published.length === 1);
+	assert.match(rig.published[0], /"status":"Playing"/);
+	rig.answer.text = JSON.stringify(mpris("Paused", 0));
+	/* 3. exactly one more read, and it publishes the new state */
+	await wait_for(() => gate.length === 1);
+	gate.shift()?.();
+	await wait_for(() => rig.published.length === 2);
+	await new Promise((resolve) => setTimeout(resolve, 100));
+	assert.equal(busctl_calls(rig), 2);
+	assert.match(rig.published[1], /"status":"Paused"/);
+});

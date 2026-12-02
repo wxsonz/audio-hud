@@ -23,6 +23,8 @@ type t_mpris_state =
 	deps: t_mpris_deps;
 	now_ms: () => number;
 	reading: boolean;
+	/* a refresh came during a read: read once more after it */
+	again: boolean;
 	debounce: ReturnType<typeof setTimeout> | null;
 	poll: ReturnType<typeof setInterval> | null;
 	line_buf: string;
@@ -43,6 +45,7 @@ export function mpris_start(deps: t_mpris_deps): t_mpris
 		deps,
 		now_ms: deps.now_ms ?? Date.now,
 		reading: false,
+		again: false,
 		debounce: null,
 		poll: null,
 		line_buf: "",
@@ -97,12 +100,16 @@ export function mpris_now_key(n: t_now): string
 	});
 }
 
-/* a read and its publish; a read that starts during one is skipped */
+/* a read and its publish; refreshes during one make one more read after it,
+ * so a change in that window is not lost */
 async function mpris_publish_now(state: t_mpris_state): Promise<void>
 {
 	/* 1. one read at a time */
 	if (state.reading)
+	{
+		state.again = true;
 		return;
+	}
 	state.reading = true;
 	try
 	{
@@ -119,6 +126,12 @@ async function mpris_publish_now(state: t_mpris_state): Promise<void>
 	finally
 	{
 		state.reading = false;
+	}
+	/* 3. the refreshes that came meanwhile, as one read */
+	if (state.again)
+	{
+		state.again = false;
+		void mpris_publish_now(state);
 	}
 }
 
