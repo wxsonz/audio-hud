@@ -41,6 +41,7 @@ Analyse stereo PCM on the audio clock and publish per-hop columns, per-block lan
 - **B11** When the tempo is unlocked, or the track is reset, then `neck` is null until a tempo locks again, and the ring and the name start over.
 - **B12** When 3 s of quiet end a song, then the tempo votes, the onset function and its onset times start over, so the next song's `onsetRate` is a fresh engine's for the same audio, give or take one onset in its 4 s window.
 - **B13** I, LRA and DR are measured over at most the last hour: the momentary and short-term values and the DR blocks hold at most `LOUD_VALUES_MAX` and `DR_BLOCKS_MAX`, dropping the oldest (FLOW-3). A track under an hour is measured whole, as before.
+- **B14** `engine_snapshot` writes nothing: the necklace is named once per 100 ms block of audio, so an engine asked for a snapshot after every block and one asked once give the same snapshot.
 
 ## Rules here
 - Pure (SHAPE-5): no clock, no console, no `performance`. State lives in `t_engine` only; no module-level `let`.

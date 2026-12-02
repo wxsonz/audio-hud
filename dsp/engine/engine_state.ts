@@ -5,7 +5,7 @@ import {
 } from "../../shared/index.ts";
 import type
 {
-	t_chord_hit, t_lane, t_mode, t_prog, t_quality,
+	t_chord_hit, t_lane, t_mode, t_neck, t_prog, t_quality,
 } from "../../shared/index.ts";
 import { lib_clamp } from "../../lib/index.ts";
 import type { t_name_state } from "../theory/index.ts";
@@ -37,6 +37,11 @@ export type t_prog_hit =
 	{ name: string; root: number; q: t_quality; t: number };
 
 export type t_key_now = [string, number, number, boolean];
+
+/* what the last 100 ms update of the necklace named; the view adds where in
+ * the bar we are now. rot is the step that is the downbeat */
+export type t_neck_shown =
+	Omit<t_neck, "sinceBar" | "barS"> & { rot: number };
 
 export type t_engine =
 {
@@ -176,6 +181,7 @@ export type t_engine =
 	neckSeenBeat: number;
 	neckRotRem: number;
 	neckName: t_name_state | undefined;
+	neckShown: t_neck_shown | null;
 	neckPrev: Float64Array;
 	neckPrevOk: boolean;
 	neckHist: number[][];
@@ -337,6 +343,7 @@ function engine_blank(spectral: boolean): t_engine
 		neckSeenBeat: NaN,
 		neckRotRem: 0,
 		neckName: undefined,
+		neckShown: null,
 		neckPrev: new Float64Array(NECK_BINS),
 		neckPrevOk: false,
 		neckHist: [[], [], []],

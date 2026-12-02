@@ -321,3 +321,28 @@ test(
 	assert.ok(e.gated[e.gated.length - 1] > quiet * 100);
 	assert.ok(engine_snapshot(e).I > -40);
 });
+
+test(
+	"B14 engine_snapshot writes nothing: snapshots after every block and " +
+	"one at the end give the same snapshot",
+	() =>
+{
+	/* 1. the same drums into two engines; one is asked after every 100 ms */
+	const kit: t_drum[] = [[0, "kick"], [1, "snare"], [2, "kick"],
+		[2.5, "kick"], [3, "snare"]];
+	const pcm = drums(118, 14, kit);
+	const asked = engine_create({ spectral: true });
+	const left = engine_create({ spectral: true });
+
+	feed((p) =>
+	{
+		engine_push(asked, p);
+		engine_snapshot(asked);
+	}, pcm);
+	feed((p) => engine_push(left, p), pcm);
+	/* 2. the same answer, the necklace included */
+	const a = engine_snapshot(asked), b = engine_snapshot(left);
+
+	assert.ok(a.neck !== null, "a tempo locked and the necklace is named");
+	assert.deepEqual(a, b);
+});

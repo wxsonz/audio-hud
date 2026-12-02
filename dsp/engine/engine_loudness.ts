@@ -10,6 +10,7 @@ import
 	DR_BLOCK, DR_BLOCKS_MAX, LOUD_VALUES_MAX, RING,
 } from "./engine_state.ts";
 import type { t_engine } from "./engine_state.ts";
+import { engine_neck_update } from "./engine_necklace.ts";
 import { engine_hop } from "./engine_spectrum.ts";
 
 /* K-weighting (BS.1770, 48 kHz) */
@@ -208,6 +209,8 @@ function engine_block(e: t_engine): void
 	});
 	if (e.lanes.length > 600)
 		e.lanes.splice(0, e.lanes.length - 600);
+	if (e.spectral)
+		engine_neck_update(e);
 	if (e.blocks % 5 === 0)
 	{
 		e.lraCache = engine_loudness_range(e);

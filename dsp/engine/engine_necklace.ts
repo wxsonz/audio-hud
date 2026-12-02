@@ -55,6 +55,7 @@ export function engine_neck_clear(e: t_engine): void
 	e.neckRotRem = 0;
 	e.neckOff = 0;
 	e.neckName = undefined;
+	e.neckShown = null;
 	e.neckPrevOk = false;
 	e.neckHist = [[], [], []];
 }
@@ -297,40 +298,68 @@ function engine_neck_lit(a: number[]): number[]
 		.filter((k) => k >= 0);
 }
 
-/* the necklace as the page draws it, or null before a tempo is locked */
-export function engine_neck_view(e: t_engine): t_neck | null
+/* once per 100 ms block: the sharpest grid and the groove name, kept for
+ * the view. The name's memory (hysteresis) moves with the audio, never with
+ * how often a view is asked for, so a snapshot changes nothing */
+export function engine_neck_update(e: t_engine): void
 {
+	/* 1. nothing to name before a tempo locks */
 	if (!e.neck.length || !Number.isFinite(e.bpmLocked))
-		return null;
-	/* 1. the sharpest grid, folded; the namer sees the raw energies */
+	{
+		e.neckShown = null;
+		return;
+	}
+	/* 2. the sharpest grid, folded; the namer sees the raw energies */
 	const steps = e.neckSteps;
-	const best_off = engine_neck_offset(e);
 
-	e.neckOff = best_off;
-	const energy = engine_neck_fold(e, best_off);
-	/* 2. the groove, the layer names, and which step is the downbeat */
+	e.neckOff = engine_neck_offset(e);
+	const energy = engine_neck_fold(e, e.neckOff);
+	/* 3. the groove, the layer names, and which step is the downbeat */
 	const named = theory_name_groove(energy, steps, e.neckName);
 
 	e.neckName = named.state;
 	const r = named.rot;
-	/* 3. each layer 0..1 from the downbeat, with its lit steps */
+	/* 4. each layer 0..1 from the downbeat, with its lit steps */
 	const bands = energy.map((a) =>
 	{
 		const x = engine_neck_scale(a);
 
 		return x.map((_, k) => x[(k + r) % steps]);
 	});
-	/* 4. where in the bar we are now */
-	const bar = (steps / 4) * e.neckP;
-	const pos0 = e.neckAnchor + ((r - e.neckOff / NECK_SUB) * bar) / steps;
-	const since_bar = ((((e.oCount - 1 - pos0) % bar) + bar) % bar) / ORATE;
 
-	return {
+	e.neckShown = {
 		steps,
 		bands,
 		active: bands.map(engine_neck_lit),
 		names: named.names,
 		groove: named.groove,
+		rot: r,
+	};
+}
+
+/* the necklace as the page draws it, or null before a tempo is locked; it
+ * reads the engine and writes nothing */
+export function engine_neck_view(e: t_engine): t_neck | null
+{
+	const shown = e.neckShown;
+
+	/* 1. nothing named yet, no tempo, or a new bar length since */
+	if (!shown || !e.neck.length || !Number.isFinite(e.bpmLocked)
+		|| shown.steps !== e.neckSteps)
+		return null;
+	/* 2. where in the bar we are now */
+	const steps = shown.steps;
+	const bar = (steps / 4) * e.neckP;
+	const pos0 = e.neckAnchor
+		+ ((shown.rot - e.neckOff / NECK_SUB) * bar) / steps;
+	const since_bar = ((((e.oCount - 1 - pos0) % bar) + bar) % bar) / ORATE;
+
+	return {
+		steps,
+		bands: shown.bands,
+		active: shown.active,
+		names: shown.names,
+		groove: shown.groove,
 		sinceBar: since_bar,
 		barS: bar / ORATE,
 	};
