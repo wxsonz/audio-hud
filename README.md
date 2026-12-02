@@ -3,7 +3,7 @@
 A live visualizer for whatever music is playing: spectrogram, loudness, stereo, rhythm and key.
 Made to sit under Spotify, but works with any player.
 
-<!-- screenshot: docs/screenshot.png -->
+![audio-hud on test audio: spectrogram, stereo radar, loudness, rhythm, tone, balance, stereo width and harmony](docs/screenshot.png)
 
 ## Run
 Linux (needs PipeWire, Node and Chromium):
