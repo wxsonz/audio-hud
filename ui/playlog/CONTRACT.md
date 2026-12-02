@@ -22,7 +22,7 @@ Keep the per-track scope of the page: means while a track plays, the finished-tr
 - **B2** `mean(key)` is the mean of the values added for `key` since the scope started, NaN when none.
 - **B3** `playlog_summary` has the same keys as the old `summary`: `TP` is the maximum, `PSR crest onsetRate centroid flatness slope side corr lowSide low bal0..7` are means, the rest are end values.
 - **B4** `percentile(field, v)` is the share of library values below v, or NaN with fewer than 5 values or a non-finite v.
-- **B5** `balance_medians()` is the median of `bal0..bal7` over the library, or null when none is finite.
+- **B5** `balance_medians()` is the median of `bal0..bal7` over the library last fetched (worked out when it arrives), or null when none is finite.
 - **B6** When `/track` answers for the current track, then `track_info()` is its `plays` and `last`, and `on_ghost(lane)` gets the last play's lane; an answer for another track is ignored.
 - **B7** When the server has no database or the fetch fails, then the old values stay and nothing throws.
 

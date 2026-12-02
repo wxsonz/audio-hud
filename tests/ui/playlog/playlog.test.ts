@@ -215,6 +215,11 @@ test(
 	fake.answers["/library"] = { n: 3, fields };
 	await log.refresh_library();
 	assert.deepEqual(log.balance_medians(), BAL.map((_, i) => i));
+	/* a replayed track: the same n, new values, new medians */
+	BAL.forEach((_, i) => { fields[`bal${i}`] = [i, i + 1, i + 2]; });
+	fake.answers["/library"] = { n: 3, fields };
+	await log.refresh_library();
+	assert.deepEqual(log.balance_medians(), BAL.map((_, i) => i + 1));
 	fake.answers["/library"] = { n: 4, fields: { I: [1, 2, 3, 4, 5] } };
 	await log.refresh_library();
 	assert.equal(log.balance_medians(), null);

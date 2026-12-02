@@ -24,8 +24,8 @@ type t_state =
 	track_id: string;
 	info: t_track_info;
 	library: t_library_reply;
-	/* the medians of the balance bands, kept for the library size `n` */
-	bal_cache: { n: number; v: number[] | null };
+	/* the medians of the balance bands of `library`, set with it */
+	bal_medians: number[] | null;
 };
 
 const LISTEN_STEP_S = 0.1;
@@ -166,10 +166,13 @@ async function library_fetch(
 {
 	try
 	{
+		/* 1. the reply, checked at the edge */
 		const lib = library_read(await deps.fetch_json("/library"));
 		if (!lib)
 			return;
+		/* 2. the library and what is worked out from it, then the page */
 		state.library = lib;
+		state.bal_medians = medians_of(lib);
 		deps.on_library();
 	}
 	catch
@@ -235,7 +238,7 @@ export function playlog_create(deps: t_playlog_deps): t_playlog
 	const state: t_state = {
 		acc: {}, listened: 0, played_at: deps.now_ms(), track_id: "",
 		info: { plays: 0, last: null }, library: { n: 0, fields: {} },
-		bal_cache: { n: -1, v: null },
+		bal_medians: null,
 	};
 
 	function on_track_change(
@@ -262,20 +265,12 @@ export function playlog_create(deps: t_playlog_deps): t_playlog
 		void track_fetch(deps, state, state.track_id);
 	}
 
-	function balance_medians(): number[] | null
-	{
-		const lib = state.library;
-		if (state.bal_cache.n !== lib.n)
-			state.bal_cache = { n: lib.n, v: medians_of(lib) };
-		return state.bal_cache.v;
-	}
-
 	return {
 		library: () => state.library,
 		track_info: () => state.info,
 		mean: (key) => acc_mean(state.acc, key),
 		percentile: (field, v) => percentile_of(state.library, field, v),
-		balance_medians,
+		balance_medians: () => state.bal_medians,
 		on_stats: (s, is_playing) => stats_add(state, s, is_playing),
 		on_track_change,
 		reset_means: () =>
