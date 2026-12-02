@@ -27,7 +27,6 @@ export type t_spectrogram_deps =
 export type t_spectrogram = t_drawer &
 {
 	add_columns: (cols: t_cols) => void;
-	add_gap: (n: number) => void;
 	resize: () => void;
 	redraw: () => void;
 	draw_axis: () => void;
@@ -52,26 +51,6 @@ function spectrogram_add_columns(s: t_spec_state, cols: t_cols): void
 
 	/* 2. they are new until the next draw paints them */
 	s.pending += cols.n;
-}
-
-/* append n silent columns, the skipped hops of a jump; at most one ring */
-function spectrogram_add_gap(s: t_spec_state, n: number): void
-{
-	/* 1. the gap, capped at the ring: more would only overwrite itself */
-	const k = Math.max(0, Math.min(n, HCOLS));
-
-	for (let j = 0; j < k; j++)
-	{
-		const o = (s.head % HCOLS) * ROWS;
-
-		s.db.fill(SILENT_DB, o, o + ROWS);
-		s.dx.fill(0, o, o + ROWS);
-		s.dy.fill(0, o, o + ROWS);
-		s.head++;
-	}
-
-	/* 2. the gap is painted like any new column */
-	s.pending += k;
 }
 
 /* repaint the whole canvas from the history, newest at the right edge */
@@ -164,7 +143,6 @@ export function spectrogram_create(deps: t_spectrogram_deps): t_spectrogram
 		draw: () => spectrogram_draw(s, deps),
 		readout: (x, y) => spectrogram_readout(s, deps, x, y),
 		add_columns: (cols) => spectrogram_add_columns(s, cols),
-		add_gap: (n) => spectrogram_add_gap(s, n),
 		resize: () => spectrogram_resize(s, deps),
 		redraw: () => spectrogram_repaint(s, deps),
 		draw_axis: () => spectrogram_paint_axis(

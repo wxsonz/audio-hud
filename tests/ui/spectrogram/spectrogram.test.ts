@@ -341,24 +341,3 @@ test(
 	assert.equal(rig.spec.readout(-1, 0), "");
 });
 
-test(
-	"B6 add_gap(n) followed by columns paints the gap as "
-	+ "background"
-	, () =>
-{
-	/* 1. two silent columns, then one loud one, on a 4 px stereo canvas */
-	const rig = make_rig(4, 1, { palette: "stereo" });
-
-	rig.spec.add_gap(2);
-	rig.spec.add_columns(make_cols(1, () => -20));
-	rig.spec.draw(0, 0);
-
-	/* 2. the three new columns are painted at x 1..3: the gap is first */
-	const img = rig.log.puts[0].img;
-
-	assert.equal(rig.log.puts[0].x, 1);
-	assert.equal(img.width, 3);
-	assert.deepEqual(pixel_at(img, 0, 0), [7, 8, 9]);
-	assert.deepEqual(pixel_at(img, 1, 0), [7, 8, 9]);
-	assert.notDeepEqual(pixel_at(img, 2, 0), [7, 8, 9]);
-});

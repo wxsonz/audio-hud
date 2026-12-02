@@ -34,7 +34,7 @@ Move the pointer slowly over every tile, the lane, the spectrogram, the radar an
 ## 3. Idle draws nothing (decision 007)
 These are new behaviour the human approved. Measured numbers are in `decisions/007-idle-draws-nothing.md`; this is what you should see.
 1. Pause the song. Within about 2 s the picture is frozen and stays frozen: no number flickers, the playhead stops. In `btop`, the HUD's Chromium renderer and GPU process drop to about 0 % (in old they stayed busy at 4 fps).
-2. The spectrogram keeps its last picture on silence. Old scrolled it to blank over about 18 s. Press play: the picture continues, with a blank gap where the silence was.
+2. The spectrogram keeps its last picture on silence. Old scrolled it to blank over about 18 s. Press play: the picture continues where it stopped, with no blank gap.
 3. Move the pointer over the window while paused: it redraws once, then settles again.
 4. Change your terminal theme (ghostty colours): the HUD colours follow within a moment. This is now a file watcher and not a 2 s poll.
 
