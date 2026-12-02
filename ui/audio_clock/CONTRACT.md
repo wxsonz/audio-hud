@@ -16,7 +16,7 @@ Run the engine on the audio clock inside a Web Worker: pump the PCM streams in, 
 
 ## Behaviours (one test each, tests/ui/audio_clock/)
 - **B1** When `start` arrives, then `/pcm?<q>` is fetched; the headers `x-tap x-sink x-sink-desc` become a `status` message with state `live`; the body is cut into whole 8-byte frames (a partial frame is carried to the next read).
-- **B2** When the stream ends or fails, then `status` says `reconnecting` and it retries after 1 s while still wanted; a newer `start` replaces the older pump.
+- **B2** When the stream ends or fails, then `status` says `reconnecting` and it retries after 1 s while still wanted; a newer `start` replaces the older pump, and an older pump that connects after it posts no status.
 - **B3** When PCM arrives, then the engine gets it unless `pause` is on; `gain` sets the volume compensation; `reset` resets the engine(s).
 - **B4** When the engine has columns, then `cols` is posted (transferred) at most every 16 ms, with `first_hop`; `radar` and `odf` with it; `stats` + `lane` every 100 ms; `tempo` and `ee` every 500 ms.
 - **B5** When `heard` is on, then a second stream `tap=heard` feeds a spectrum-less engine and a transfer estimator, and `ee` is posted; when off, `status` `heard` is `off` and the second pump stops.

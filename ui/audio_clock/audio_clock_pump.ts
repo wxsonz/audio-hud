@@ -40,6 +40,13 @@ async function clock_pump_once(deps: t_clock_deps, p: t_pump): Promise<void>
 
 		if (!res.ok || !res.body)
 			throw new Error(`http ${res.status}`);
+		const rd = res.body.getReader();
+
+		reader = rd;
+		/* a newer start replaced this pump while it connected: its status
+		 * must not follow the newer one's (the cleanup closes the body) */
+		if (!p.alive())
+			throw new Error("replaced");
 		let desc = res.headers.get("x-sink-desc") ?? "";
 
 		try
@@ -57,10 +64,8 @@ async function clock_pump_once(deps: t_clock_deps, p: t_pump): Promise<void>
 			desc,
 		});
 		/* 2. read until done */
-		const rd = res.body.getReader();
 		let carry: Uint8Array = new Uint8Array(0);
 
-		reader = rd;
 		while (p.alive())
 		{
 			const { value, done } = await rd.read();

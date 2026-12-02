@@ -30,6 +30,9 @@ export type t_harness =
 	headers: Record<string, string>;
 	/* the next n fetches fail */
 	fail_next: (n: number) => void;
+	/* the next fetch answers only when release() is called */
+	hold_next: () => void;
+	release: () => void;
 	/* timers that are not cancelled */
 	armed: () => number;
 	/* run the timers that are due while `ms` of wall time passes */
@@ -107,6 +110,7 @@ export function harness_create(): t_harness
 	};
 	let now = 1000;
 	let failing = 0;
+	const hold = { next: false, waiting: [] as (() => void)[] };
 	/* 2. its world */
 	const deps: t_clock_deps =
 	{
@@ -114,6 +118,11 @@ export function harness_create(): t_harness
 		fetch_pcm: async (url) =>
 		{
 			urls.push(url);
+			if (hold.next)
+			{
+				hold.next = false;
+				await new Promise<void>((go) => hold.waiting.push(go));
+			}
 			if (failing > 0)
 			{
 				failing--;
@@ -159,6 +168,11 @@ export function harness_create(): t_harness
 		{
 			failing = n;
 		},
+		hold_next: () =>
+		{
+			hold.next = true;
+		},
+		release: () => hold.waiting.shift()?.(),
 		armed: () => timers.filter((t) => t.active).length,
 		advance: (ms) =>
 		{

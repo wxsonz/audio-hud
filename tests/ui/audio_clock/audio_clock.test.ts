@@ -118,6 +118,30 @@ test(
 	});
 
 test(
+	"B2 An older pump that connects after a newer start posts no status, "
+	+ "and its stream is closed",
+	async () =>
+	{
+		/* 1. the first fetch hangs; a newer start connects first */
+		const h = harness_create();
+
+		h.hold_next();
+		h.clock.handle({ t: "start", q: "tap=track" });
+		await flush();
+		h.headers["x-tap"] = "heard";
+		h.clock.handle({ t: "start", q: "tap=heard" });
+		await flush();
+		assert.deepEqual(h.of("status").map((m) => "tap" in m && m.tap),
+			["heard"]);
+		/* 2. the old fetch answers last: nothing posted, its body closed */
+		h.release();
+		await flush();
+		assert.deepEqual(h.of("status").map((m) => "tap" in m && m.tap),
+			["heard"]);
+		assert.equal(h.streams[1].cancelled(), true);
+	});
+
+test(
 	"B3 When PCM arrives, then the engine gets it unless pause is "
 	+ "on; gain sets the volume compensation; reset resets the engine",
 	async () =>
