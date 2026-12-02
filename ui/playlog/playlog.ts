@@ -26,6 +26,8 @@ type t_state =
 	library: t_library_reply;
 	/* the medians of the balance bands of `library`, set with it */
 	bal_medians: number[] | null;
+	/* the tap of the last library asked for, "" before the first */
+	asked_tap: string;
 };
 
 const LISTEN_STEP_S = 0.1;
@@ -161,17 +163,31 @@ function percentile_of(
 	return lo / a.length;
 }
 
+/* B8: the plays of the current tap only. A new tap drops the old library
+ * at once, so no percentile compares against another tap's plays */
 async function library_fetch(
 	deps: t_playlog_deps, state: t_state): Promise<void>
 {
+	/* 1. what we ask for; a new tap starts from an empty library */
+	const tap = deps.tap();
+
+	if (tap !== state.asked_tap)
+	{
+		state.asked_tap = tap;
+		state.library = { n: 0, fields: {}, tap };
+		state.bal_medians = null;
+		deps.on_library();
+	}
 	try
 	{
-		/* 1. the reply, checked at the edge */
-		const lib = library_read(await deps.fetch_json("/library"));
-		if (!lib)
+		/* 2. the reply, checked at the edge; a reply for an old tap is
+		 * dropped (the new tap asked again) */
+		const q = `tap=${encodeURIComponent(tap)}`;
+		const lib = library_read(await deps.fetch_json(`/library?${q}`));
+		if (!lib || state.asked_tap !== tap)
 			return;
-		/* 2. the library and what is worked out from it, then the page */
-		state.library = lib;
+		/* 3. the library and what is worked out from it, then the page */
+		state.library = { ...lib, tap };
 		state.bal_medians = medians_of(lib);
 		deps.on_library();
 	}
@@ -238,7 +254,7 @@ export function playlog_create(deps: t_playlog_deps): t_playlog
 	const state: t_state = {
 		acc: {}, listened: 0, played_at: deps.now_ms(), track_id: "",
 		info: { plays: 0, last: null }, library: { n: 0, fields: {} },
-		bal_medians: null,
+		bal_medians: null, asked_tap: "",
 	};
 
 	function on_track_change(
@@ -271,7 +287,13 @@ export function playlog_create(deps: t_playlog_deps): t_playlog
 		mean: (key) => acc_mean(state.acc, key),
 		percentile: (field, v) => percentile_of(state.library, field, v),
 		balance_medians: () => state.bal_medians,
-		on_stats: (s, is_playing) => stats_add(state, s, is_playing),
+		on_stats: (s, is_playing) =>
+		{
+			/* the tap changed: that tap's library */
+			if (deps.tap() !== state.asked_tap)
+				void library_fetch(deps, state);
+			stats_add(state, s, is_playing);
+		},
 		on_track_change,
 		reset_means: () =>
 		{

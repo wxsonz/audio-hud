@@ -23,7 +23,8 @@ export type t_tracklog =
 {
 	append: (record: t_play_record) => boolean;
 	track: (id: string) => t_track_reply;
-	library: () => t_library_reply;
+	/* with a tap, only the plays measured on it */
+	library: (tap?: string) => t_library_reply;
 	reindex: () => number;
 };
 
@@ -91,7 +92,7 @@ export function tracklog_open(
 	return {
 		append,
 		track: (id) => index_track(db, id),
-		library: () => index_library(db),
+		library: (tap) => index_library(db, tap),
 		reindex,
 	};
 }
@@ -140,7 +141,8 @@ export function tracklog_routes(log: t_tracklog): t_route_entry[]
 			handler: (req) => http_json(200,
 				log.track(req.query.get("id") ?? "")) },
 		{ method: "GET", path: "/library",
-			handler: () => http_json(200, log.library()) },
+			handler: (req) => http_json(200,
+				log.library(req.query.get("tap") ?? undefined)) },
 	];
 }
 

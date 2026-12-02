@@ -65,7 +65,7 @@ export const ROUTES: readonly t_route[] = [
 	},
 	{
 		method: "GET", path: "/library", owner: "server/tracklog",
-		does: "sorted values of every logged field",
+		does: "sorted values of every logged field (?tap= one tap's plays)",
 	},
 	{
 		method: "GET", path: "/layout", owner: "server/layout",

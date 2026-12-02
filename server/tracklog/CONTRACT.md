@@ -9,7 +9,7 @@ Keep the play log: one file per finished play is the truth, a SQLite index over 
 ## Publishes (others may use this, and only this)
 - `tracklog_open(data_dir, now?, warn?) -> t_tracklog`: creates `plays/`, imports a legacy `tracks.db` once, opens or rebuilds the index; `now` (default `Date.now`) stamps a play whose summary has no `played_at`, `warn` hears how many play files were unreadable
 - `t_tracklog.append(record) -> boolean`: write the play file atomically, add it to the index
-- `t_tracklog.track(id) -> t_track_reply`, `t_tracklog.library() -> t_library_reply`
+- `t_tracklog.track(id) -> t_track_reply`, `t_tracklog.library(tap?) -> t_library_reply`
 - `t_tracklog.reindex() -> number`: drop the index and rebuild it from the files; returns the count
 - `tracklog_routes(log) -> t_route_entry[]`: `POST /log`, `GET /track`, `GET /library`
 - `tracklog_file_name(record) -> string`: `<played_at>-<safe trackid>.json`
@@ -27,6 +27,7 @@ Keep the play log: one file per finished play is the truth, a SQLite index over 
 - **B6** When the index file is deleted or older than the newest play file, then the next open rebuilds it from the files and the answers are the same.
 - **B7** When `<data_dir>/tracks.db` exists and `plays/` has no files, then every row is written out as a play file once (`played_at` from the row), and the old database is left untouched.
 - **B8** When a play file is not valid JSON, then it is skipped and counted (`reindex` returns the good ones), never a crash.
+- **B9** When `/library?tap=<tap>` is asked, then only plays whose `summary.tap` is that tap count (a play without `tap` counts as `track`, the default), the latest of each track among them, and the reply echoes `tap`. Without `tap` the answer is B5's, all plays.
 
 ## File formats
 `<data_dir>/plays/<played_at>-<safe trackid>.json` is the truth: one play, the body of `POST /log`. Every character of the trackid outside `[A-Za-z0-9._-]` becomes `_`; a second play with the same name gets `-2`, `-3` before `.json`. A play without a `played_at` in its summary is named and indexed with the time of the write. Example `1764000000000-_com_spotify_track_abc.json`:

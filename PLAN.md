@@ -56,8 +56,8 @@ The folders and what each owns are in [AGENTS.md](AGENTS.md). The ones this page
   Inserted into `${XDG_DATA_HOME:-~/.local/share}/audio-hud/tracks.db` (`node:sqlite`). Table
   `tracks(id INTEGER PRIMARY KEY, trackid TEXT, title TEXT, artist TEXT, played_at INTEGER, summary TEXT, lane TEXT)`.
 - `GET /track?id=<trackid>` returns `{plays, last: summary|null, lane: lane|null}` (most recent play).
-- `GET /library` returns `{n, fields:{<name>: number[] sorted asc}}`.
-  Fields: `I, LRA, TP, PLR, PSR, DR, bpm, centroid, slope, side, onsetRate, low, bal0..bal7` (latest play per trackid).
+- `GET /library?tap=<tap>` returns `{n, fields:{<name>: number[] sorted asc}, tap}`.
+  Fields: `I, LRA, TP, PLR, PSR, DR, bpm, centroid, slope, side, onsetRate, low, bal0..bal7` (latest play per trackid, among the plays measured on that tap: rule 2, a percentile never mixes taps). Without `tap`, every play.
 
 ## Engine (dsp/engine/)
 - 48 kHz stereo; `push(interleaved Float32Array)`. Input gain `setGainDb(db)` (Spotify volume compensation).

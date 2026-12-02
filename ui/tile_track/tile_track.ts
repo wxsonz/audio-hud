@@ -6,7 +6,7 @@ import type
 } from "../../shared/index.ts";
 import type { t_library_view, t_tile_deps } from "../../shared/ui_context.ts";
 import { lib_clamp, lib_is_finite } from "../../lib/index.ts";
-import { format_num } from "../format/index.ts";
+import { format_escape, format_num } from "../format/index.ts";
 import { face_cell } from "../faces/index.ts";
 
 /* one corner of the hexagon. lo..hi is the fixed range used until the log
@@ -241,6 +241,15 @@ function track_header(plays: number, trackid: string | undefined): string
 }
 
 /* the header word and the numbers line; this tile never warns */
+/* " on <tap>" when the library is one tap's plays (it always is on the
+ * page), else "" */
+function track_on_tap(lib: t_library_view): string
+{
+	const tap = lib.library().tap;
+
+	return tap ? ` on ${format_escape(tap)}` : "";
+}
+
 function track_view(deps: t_tile_deps): t_tile_view
 {
 	/* 1. this track's plays, the library size and what is playing */
@@ -248,9 +257,15 @@ function track_view(deps: t_tile_deps): t_tile_view
 	const n = deps.library.library().n;
 	const em = track_header(info.plays, deps.player.now().trackid);
 	const fixed = n < 5 ? " (radar uses fixed ranges until 5)" : "";
+	const on = track_on_tap(deps.library);
 
-	/* 2. the one-line numbers, as the tile prints them */
-	return { em, nums: `<i>library</i> ${n} <i>tracks${fixed}</i>`, level: 0 };
+	/* 2. the one-line numbers, as the tile prints them; a tap with no
+	 * plays yet says so */
+	const nums = n === 0 && on
+		? `<i>no plays${on} yet${fixed}</i>`
+		: `<i>library</i> ${n} <i>tracks${on}${fixed}</i>`;
+
+	return { em, nums, level: 0 };
 }
 
 /* the last play: its integrated loudness, tempo and camelot key, or a dash */
@@ -301,7 +316,8 @@ function track_readout(deps: t_tile_deps, x: number, y: number): string
 		const n = deps.library.library().n;
 		const rank = Math.round(p * 100);
 
-		return `${head} → higher than ${rank}% of ${n} logged tracks`;
+		return `${head} → higher than ${rank}% of ${n} logged tracks`
+			+ track_on_tap(deps.library);
 	}
 	return `${head} (fixed range ${a.lo}…${a.hi}; `
 		+ "percentiles after 5 logged tracks)";

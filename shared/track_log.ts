@@ -52,11 +52,13 @@ export type t_track_reply =
 	lane: t_lane_json | null;
 };
 
-/* GET /library: per field, the value of each track's latest play, sorted */
+/* GET /library[?tap=]: per field, the value of each track's latest play,
+ * sorted; with a tap, only plays measured on it, and the tap echoed */
 export type t_library_reply =
 {
 	n: number;
 	fields: Record<string, number[]>;
+	tap?: string;
 };
 
 /* the summary fields /library collects (FLOW-4: a table, not code) */

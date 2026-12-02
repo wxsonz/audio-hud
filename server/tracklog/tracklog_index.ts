@@ -95,8 +95,16 @@ export function index_track(db: DatabaseSync, id: string): t_track_reply
 	};
 }
 
-/* B5: per field the sorted finite values of each track's latest play */
-export function index_library(db: DatabaseSync): t_library_reply
+/* the tap a play was measured on; a play that does not say was the default */
+function index_tap_of(summary: Record<string, unknown>): string
+{
+	return typeof summary.tap === "string" ? summary.tap : "track";
+}
+
+/* B5, B9: per field the sorted finite values of each track's latest play;
+ * with a tap, only plays measured on it count */
+export function index_library(
+	db: DatabaseSync, tap?: string): t_library_reply
 {
 	const fields: Record<string, number[]> = {};
 	const latest = new Map<string, Record<string, unknown>>();
@@ -110,7 +118,7 @@ export function index_library(db: DatabaseSync): t_library_reply
 	{
 		const summary = index_parse<Record<string, unknown>>(row.summary);
 
-		if (summary)
+		if (summary && (tap === undefined || index_tap_of(summary) === tap))
 			latest.set(String(row.trackid), summary);
 	}
 	/* 2. collect the finite numbers of those latest plays */
@@ -127,5 +135,5 @@ export function index_library(db: DatabaseSync): t_library_reply
 	}
 	for (const name of LIBRARY_FIELDS)
 		fields[name].sort((a, b) => a - b);
-	return { n, fields };
+	return tap === undefined ? { n, fields } : { n, fields, tap };
 }

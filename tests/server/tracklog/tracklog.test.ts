@@ -293,3 +293,38 @@ test("B8 a play file that is not JSON is skipped and counted", async () =>
 	assert.equal(lib.n, 1);
 	rmSync(dir, { recursive: true });
 });
+
+test("B9 /library?tap= counts only plays measured on that tap; a play"
+	+ " without a tap is a track play; the reply echoes the tap", async () =>
+{
+	const dir = temp_dir();
+	const log = tracklog_open(dir);
+
+	/* 1. a on track then heard, b on heard, c with no tap (old) */
+	log.append({ summary: play("a", 10, { I: -20, tap: "track" }),
+		lane: null });
+	log.append({ summary: play("a", 30, { I: -12, tap: "heard" }),
+		lane: null });
+	log.append({ summary: play("b", 20, { I: -9, tap: "heard" }), lane: null });
+	log.append({ summary: play("c", 25, { I: -15 }), lane: null });
+	type t_lib = { n: number; fields: Record<string, number[]>; tap?: string };
+	const on = async (q: string) =>
+		(await get(log, "/library", q)).json as t_lib;
+
+	/* 2. each tap sees only its own plays, the latest per track */
+	const track = await on("tap=track");
+	const heard = await on("tap=heard");
+	const apps = await on("tap=apps");
+
+	assert.deepEqual([track.n, track.fields.I, track.tap],
+		[2, [-20, -15], "track"]);
+	assert.deepEqual([heard.n, heard.fields.I, heard.tap],
+		[2, [-12, -9], "heard"]);
+	assert.deepEqual([apps.n, apps.fields.I], [0, []]);
+	/* 3. no tap: every play, as B5, and no tap in the reply */
+	const all = await on("");
+
+	assert.deepEqual([all.n, all.fields.I], [3, [-15, -12, -9]]);
+	assert.ok(!("tap" in all));
+	rmSync(dir, { recursive: true });
+});

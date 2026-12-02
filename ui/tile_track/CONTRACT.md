@@ -18,8 +18,8 @@ Show the current track against your own play log: a six-axis radar of percentile
 
 ## Behaviours (one test each, tests/ui/tile_track/)
 - **B1** Six axes LOUD, PUNCH, DENSE, WIDE, BRIGHT, LOW; each value's radius is its library percentile, or its fixed range (centroid on a log scale) with fewer than 5 logged tracks; vertex labels carry the percentile.
-- **B2** `view`: `play n` or `first play`, and `library n tracks` (with the fixed-range note under 5).
-- **B3** `readout` names the axis nearest the pointer's angle, its value with unit, and `higher than n% of N logged tracks` or the fixed range.
+- **B2** `view`: `play n` or `first play`, and `library n tracks` (with the fixed-range note under 5); when the library is one tap's plays, `on <tap>` after it, and `no plays on <tap> yet` when that tap has none.
+- **B3** `readout` names the axis nearest the pointer's angle, its value with unit, and `higher than n% of N logged tracks` (with `on <tap>` when the library is one tap's) or the fixed range.
 - **B4** When `stats()` is null, then `draw` shows the empty frame (grid, axes, ticks) and `view` / `cells` are not called.
 - **B5** `cells(s)` returns the same cells, in the same order and priorities, as the old `face*` function (compare the `h` strings and `p` values on a stats object taken from `tests/golden/data/engine_*.json`).
 - **B6** `readout` returns the same text as the old branch of `readout()` for the same state.

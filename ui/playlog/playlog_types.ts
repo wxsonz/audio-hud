@@ -22,6 +22,8 @@ export type t_playlog_deps =
 	on_ghost: (lane: t_lane_json) => void;
 	lane_json: () => t_lane_json;
 	on_library: () => void;
+	/* the tap the page measures now: the library is that tap's plays */
+	tap: () => string;
 };
 
 export type t_playlog = t_library_view &

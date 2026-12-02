@@ -11,6 +11,8 @@ import { playlog_create, playlog_summary } from "../../../ui/playlog/index.ts";
 import type { t_playlog_deps } from "../../../ui/playlog/index.ts";
 
 const CTX = { tap: "track", gain_db: 1.5 };
+/* the library the page asks for on the default tap */
+const LIB = "/library?tap=track";
 const LANE: t_lane_json = { res: 1, m: [1], lo: [2], mid: [3], hi: [4] };
 
 /* the log fields of a summary, beside LIBRARY_FIELDS */
@@ -42,6 +44,7 @@ type t_fake =
 	fetches: string[];
 	ghosts: t_lane_json[];
 	library_calls: { n: number };
+	tap: { now: string };
 	answers: Record<string, unknown>;
 	fail: { fetch: boolean; post: boolean };
 };
@@ -52,7 +55,7 @@ function make_fake(): t_fake
 	const fake: t_fake = {
 		deps: undefined as unknown as t_playlog_deps,
 		posts: [], fetches: [], ghosts: [], library_calls: { n: 0 },
-		answers: {}, fail: { fetch: false, post: false },
+		tap: { now: "track" }, answers: {}, fail: { fetch: false, post: false },
 	};
 	/* 2. the answers */
 	fake.deps = {
@@ -76,6 +79,7 @@ function make_fake(): t_fake
 		{
 			fake.library_calls.n++;
 		},
+		tap: () => fake.tap.now,
 	};
 	return fake;
 }
@@ -99,12 +103,15 @@ test(
 	async () =>
 {
 	const fake = make_fake();
-	fake.answers["/library"] = { n: 2, fields: { I: [-14, -12] } };
+	fake.answers[LIB] = { n: 2, fields: { I: [-14, -12] } };
 	const log = playlog_create(fake.deps);
 	const a: t_now = { trackid: "a", title: "A" };
 	const b: t_now = { trackid: "b" };
 	log.on_track_change(null, a, null, CTX);
 	listen(log, 31);
+	await settle();
+	const asked = fake.fetches.length, drawn = fake.library_calls.n;
+
 	log.on_track_change(a, b, make_stats(), CTX);
 	await settle();
 	assert.equal(fake.posts.length, 1);
@@ -113,9 +120,9 @@ test(
 		{ summary: { trackid: string }; lane: unknown };
 	assert.equal(body.summary.trackid, "a");
 	assert.deepEqual(body.lane, LANE);
-	assert.ok(fake.fetches.includes("/library"));
+	assert.ok(fake.fetches.slice(asked).includes(LIB));
 	assert.equal(log.library().n, 2);
-	assert.equal(fake.library_calls.n, 1);
+	assert.equal(fake.library_calls.n, drawn + 1);
 
 	/* too short, or nothing heard: no post */
 	listen(log, 10);
@@ -188,7 +195,7 @@ test(
 	async () =>
 {
 	const fake = make_fake();
-	fake.answers["/library"] = {
+	fake.answers[LIB] = {
 		n: 6, fields: { I: [-20, -18, -16, -14, -12, -10], few: [1, 2, 3, 4] },
 	};
 	const log = playlog_create(fake.deps);
@@ -212,15 +219,15 @@ test(
 	assert.equal(log.balance_medians(), null);
 	const fields: Record<string, number[]> = {};
 	BAL.forEach((_, i) => { fields[`bal${i}`] = [i - 1, i, i + 1]; });
-	fake.answers["/library"] = { n: 3, fields };
+	fake.answers[LIB] = { n: 3, fields };
 	await log.refresh_library();
 	assert.deepEqual(log.balance_medians(), BAL.map((_, i) => i));
 	/* a replayed track: the same n, new values, new medians */
 	BAL.forEach((_, i) => { fields[`bal${i}`] = [i, i + 1, i + 2]; });
-	fake.answers["/library"] = { n: 3, fields };
+	fake.answers[LIB] = { n: 3, fields };
 	await log.refresh_library();
 	assert.deepEqual(log.balance_medians(), BAL.map((_, i) => i + 1));
-	fake.answers["/library"] = { n: 4, fields: { I: [1, 2, 3, 4, 5] } };
+	fake.answers[LIB] = { n: 4, fields: { I: [1, 2, 3, 4, 5] } };
 	await log.refresh_library();
 	assert.equal(log.balance_medians(), null);
 });
@@ -256,7 +263,7 @@ test(
 	async () =>
 {
 	const fake = make_fake();
-	fake.answers["/library"] = { n: 1, fields: { I: [1] } };
+	fake.answers[LIB] = { n: 1, fields: { I: [1] } };
 	fake.answers["/track?id=a"] = { plays: 2, last: null };
 	const log = playlog_create(fake.deps);
 	await log.refresh_library();
@@ -272,7 +279,7 @@ test(
 	assert.deepEqual(log.track_info(), { plays: 0, last: null });
 	/* a reply that is not what we expect is ignored too */
 	fake.fail.fetch = false;
-	fake.answers["/library"] = "no db";
+	fake.answers[LIB] = "no db";
 	fake.answers["/track?id=c"] = null;
 	await log.refresh_library();
 	assert.equal(log.library().n, 1);
@@ -283,4 +290,58 @@ test(
 	await settle();
 	assert.equal(fake.posts.length, 1);
 	assert.equal(fake.ghosts.length, 0);
+});
+
+test(
+	"B8 The library is the plays of the current tap: /library?tap= is asked"
+		+ " for it, a new tap drops the old library at once and asks again,"
+		+ " and a reply for a tap no longer current is dropped",
+	async () =>
+{
+	/* 1. the first stats ask for the track tap's library */
+	const fake = make_fake();
+	const heard = "/library?tap=heard";
+
+	fake.answers[LIB] = { n: 6, fields: { I: [1, 2, 3, 4, 5, 6] } };
+	fake.answers[heard] = { n: 5, fields: { I: [10, 20, 30, 40, 50] } };
+	const log = playlog_create(fake.deps);
+
+	log.on_stats(make_stats(), true);
+	await settle();
+	assert.deepEqual([log.library().n, log.library().tap], [6, "track"]);
+	assert.equal(log.percentile("I", 3.5), 0.5);
+	/* 2. the tap changes: empty at once, then that tap's plays */
+	fake.tap.now = "heard";
+	log.on_stats(make_stats(), true);
+	assert.deepEqual([log.library().n, log.library().tap], [0, "heard"]);
+	assert.ok(Number.isNaN(log.percentile("I", 3.5)));
+	await settle();
+	assert.equal(log.library().n, 5);
+	assert.equal(log.percentile("I", 25), 0.4);
+	assert.equal(fake.fetches.filter((u) => u === heard).length, 1);
+	/* 3. asked on track, the tap moves, and the track reply comes last:
+	 * it is dropped */
+	const quick = fake.deps.fetch_json;
+	let release: () => void = () => undefined;
+	const held = new Promise<void>((resolve) =>
+	{
+		release = resolve;
+	});
+
+	fake.deps.fetch_json = async (url) =>
+	{
+		if (url === LIB)
+			await held;
+		return quick(url);
+	};
+	fake.tap.now = "track";
+	const slow = log.refresh_library();
+
+	fake.tap.now = "heard";
+	log.on_stats(make_stats(), true);
+	await settle();
+	release();
+	await slow;
+	assert.equal(log.library().tap, "heard");
+	assert.equal(log.library().n, 5);
 });

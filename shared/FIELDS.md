@@ -174,6 +174,7 @@ One file per play: `<data>/audio-hud/plays/<played_at>-<trackid>.json` = `t_play
 | `lane.res` | number | s | ui lane | tracklog | seconds per entry (0.5) |
 | `lane.m`, `lo`, `mid`, `hi` | (number or null)[] | LUFS, dB | ui lane | tracklog, ui lane | one entry per `res`; null = not heard; rounded to 0.1 |
 | `/library` `fields[name]` | number[] | as stats | tracklog | ui playlog | values of the latest play per track for each name in `LIBRARY_FIELDS`, ascending |
+| `/library` query `tap`, reply `tap` | string | - | ui playlog | tracklog | only plays measured on that tap (no `summary.tap` = `track`); echoed back. The page always asks for its current tap, so a percentile compares like with like |
 
 ## Invariants
 - `ROWS * 4 === 1024` is not assumed anywhere; row count always comes from `ROWS`.

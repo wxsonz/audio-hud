@@ -63,6 +63,12 @@ function lib_fake(
 	};
 }
 
+/* the same, as the page has it: one tap's plays */
+function lib_on_tap(n: number, pct: number, tap: string): t_library_view
+{
+	return { ...lib_fake(n, pct), library: () => ({ n, fields: {}, tap }) };
+}
+
 /* the track tile on fakes, with its drawing log and the player's now */
 function tile_on(
 	stats: t_stats | null, library: t_library_view, now: t_now = {}): {
@@ -195,6 +201,13 @@ test(
 
 	assert.equal(small.view(s).nums,
 		"<i>library</i> 3 <i>tracks (radar uses fixed ranges until 5)</i>");
+	/* 5. one tap's plays: it is named, and a tap with none says so */
+	const on = tile_on(s, lib_on_tap(12, 0.5, "heard")).tile;
+	const empty = tile_on(s, lib_on_tap(0, NaN, "<x>")).tile;
+
+	assert.equal(on.view(s).nums, "<i>library</i> 12 <i>tracks on heard</i>");
+	assert.equal(empty.view(s).nums,
+		"<i>no plays on &#60;x&#62; yet (radar uses fixed ranges until 5)</i>");
 });
 
 test(
@@ -220,6 +233,11 @@ test(
 	const small = tile_on(golden_stats(), lib_fake(3, NaN)).tile;
 
 	assert.ok(small.readout(x1, y1).includes("(fixed range -30…-5; "));
+	/* 5. one tap's plays: the rank names the tap */
+	const on = tile_on(golden_stats(), lib_on_tap(12, 0.5, "heard"));
+
+	assert.ok(on.tile.readout(x1, y1)
+		.endsWith("higher than 50% of 12 logged tracks on heard"));
 });
 
 test(

@@ -273,6 +273,7 @@ export function main_start(env: t_main_env): t_main
 		on_ghost: (ghost) => lane.set_ghost(ghost),
 		lane_json: () => lane.to_json(),
 		on_library: () => schedule.mark_all(),
+		tap: () => nowplaying.tap(),
 	});
 
 	/* 4. the faces, then the canvases and the tiles that read the views */
