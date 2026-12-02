@@ -7,7 +7,7 @@ Decide when each canvas redraws: only when something it shows changed, at its sp
 - `schedule.ts`; the dirty set, the frame request, the last-draw times, the on-screen flag
 
 ## Publishes (others may use this, and only this)
-- `schedule_create(deps) -> t_schedule`: `deps = { drawers, shown, clocks, glide, spec_pending, request_frame, cancel_frame, set_timer, clear_timer, now_ms, visible, on_frame }`
+- `schedule_create(deps) -> t_schedule`: `deps = { drawers, shown, clocks, glide, request_frame, cancel_frame, set_timer, clear_timer, now_ms, visible, on_frame }`
 - `t_schedule.mark(ids)`, `mark_all()`: say a canvas changed; requests a frame if none is pending and drawing is allowed
 - `t_schedule.set_on_screen(on)`: KWin's `vis`; false stops everything, true marks all and starts
 - `t_schedule.note_visible()`: the window became visible or got the pointer/focus (marks all, starts)
@@ -28,8 +28,8 @@ Decide when each canvas redraws: only when something it shows changed, at its sp
 - **B8** A full redraw of everything happens when `mark_all` is called (input, layout, theme, data events) and NOT on a timer.
 
 ## Fields (what "changes" means per canvas)
-The page marks a canvas through `mark(ids)` when the data it shows arrives; schedule itself only adds what `clocks()`, `glide()` and `spec_pending()` say.
-- spec: new columns (`spec_pending()`) or a palette, gain, tilt, resize or theme change
+The page marks a canvas through `mark(ids)` when the data it shows arrives; schedule itself only adds what `clocks()` and `glide()` say.
+- spec: new columns (ui/main marks `spec` when they arrive) or a palette, gain, tilt, resize or theme change
 - radar: new radar arrays, then about 1 s more (through `glide`) while the trail fades
 - loud: a new lane point or stats
 - rhythm: new onset values or tempo; while playing with a locked tempo (beat clock, in `clocks()`)

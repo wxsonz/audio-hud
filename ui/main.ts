@@ -333,8 +333,6 @@ export function main_start(env: t_main_env): t_main
 		shown: () => ["lane", ...layout.shown_ids().filter(on_canvas)],
 		clocks: () => main_clock_ids(feed, nowplaying),
 		glide: (dt_s) => main_glide_ids(feed.glide_step(dt_s)),
-		/* new columns mark "spec" themselves (on_cols) */
-		spec_pending: () => false,
 		request_frame: env.request_frame,
 		cancel_frame: env.cancel_frame,
 		set_timer: env.set_timer,

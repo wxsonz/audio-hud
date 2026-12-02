@@ -16,7 +16,6 @@ function make_rig()
 		shown: ["radar", "loud", "tone"],
 		clocks: [] as string[],
 		glides: [] as string[][],
-		spec_pending: false,
 		visible: true,
 		now: 0,
 		queue: [] as ((ts: number) => void)[],
@@ -53,7 +52,6 @@ function make_rig()
 		shown: () => env.shown,
 		clocks: () => env.clocks,
 		glide: () => env.glides.shift() ?? [],
-		spec_pending: () => env.spec_pending,
 		request_frame: (fn) =>
 		{
 			env.queue.push(fn);

@@ -11,8 +11,6 @@ export type t_schedule_deps =
 	clocks: () => string[];
 	/* ease the display copies; returns the ids that are still moving */
 	glide: (dt_s: number) => string[];
-	/* true when the spectrogram has new columns waiting */
-	spec_pending: () => boolean;
 	request_frame: (fn: (ts_ms: number) => void) => number;
 	cancel_frame: (handle: number) => void;
 	/* one-shot timer: fn runs once after ms (waits for the next due time) */
@@ -190,15 +188,13 @@ function schedule_frame(st: t_state, ts_ms: number): void
 	moving = schedule_add(st, deps.glide(dt_s), shown);
 	for (const id of schedule_add(st, deps.clocks(), shown))
 		moving.add(id);
-	/* 3. new spectrogram columns */
-	schedule_add(st, deps.spec_pending() ? ["spec"] : [], shown);
-	/* 4. drawers that are not shown leave the dirty set */
+	/* 3. drawers that are not shown leave the dirty set */
 	for (const id of [...st.dirty])
 	{
 		if (!shown.has(id))
 			st.dirty.delete(id);
 	}
-	/* 5. draw each dirty drawer that is due, once */
+	/* 4. draw each dirty drawer that is due, once */
 	hidden = !deps.visible();
 	for (const drawer of deps.drawers)
 	{
@@ -216,7 +212,7 @@ function schedule_frame(st: t_state, ts_ms: number): void
 			drawer.draw(ts_ms, Math.min(DT_MAX_S, (ts_ms - last) / 1000));
 		drew = true;
 	}
-	/* 6. the next frame only for what is left or still moves, and only when
+	/* 5. the next frame only for what is left or still moves, and only when
 	 * the first of them is due: a timer waits for that, not the vsync */
 	st.last_frame = ts_ms;
 	for (const id of st.dirty)
