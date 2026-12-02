@@ -163,20 +163,21 @@ export function http_json(status: number, body: unknown): t_reply
 export function http_read_body(
 	req: IncomingMessage, limit_bytes: number): Promise<string>
 {
-	/* 1. collect the body, cut at the limit */
+	/* 1. collect the bytes, cut at the limit; decode once at the end, so a
+	 * character split across two chunks stays whole */
 	return new Promise((resolve) =>
 	{
-		let text = "";
+		const chunks: Buffer[] = [];
 		let seen = 0;
 
 		req.on("data", (chunk: Buffer) =>
 		{
 			seen += chunk.length;
 			if (seen < limit_bytes)
-				text += chunk.toString();
+				chunks.push(chunk);
 		});
 		/* 2. a broken request is an empty body */
-		req.on("end", () => resolve(text));
+		req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
 		req.on("error", () => resolve(""));
 	});
 }

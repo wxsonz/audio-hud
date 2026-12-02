@@ -299,3 +299,16 @@ test("http_read_body reads the body, and cuts it at the limit", async () =>
 	assert.equal(await limited, "12345");
 	assert.equal(HTTP_BODY_LIMIT_BYTES, 8 * 1024 * 1024);
 });
+
+test("http_read_body keeps a character whole when a chunk ends inside it",
+	async () =>
+{
+	const req = new PassThrough();
+	const body = http_read_body(req as unknown as IncomingMessage, 100);
+	const bytes = Buffer.from("{\"title\":\"夜に駆ける\"}");
+
+	/* 1. the cut falls inside the 3 bytes of 夜 */
+	req.write(bytes.subarray(0, 11));
+	req.end(bytes.subarray(11));
+	assert.equal(await body, "{\"title\":\"夜に駆ける\"}");
+});
