@@ -174,7 +174,7 @@ test("B2 without a curve the note says what to do, only in nerd mode",
 test("B3 view shows the preset with the heard LU difference and the " +
 	"numbers", () =>
 {
-	/* 1. active stack, heard stream 3 LU above the track: +3.0 LU */
+	/* 1. active stack, heard stream 3 LU above the track: heard +3.0 LU */
 	const heard = { M: -20, S: -20, I: -20, TP: 0, TPmax: 0 };
 	const { tile } = tile_with({
 		stats: golden_stats(),
@@ -184,7 +184,7 @@ test("B3 view shows the preset with the heard LU difference and the " +
 	const shown = tile.view(golden_stats());
 
 	assert.deepEqual(shown, {
-		em: "Warm +3.0 LU",
+		em: "Warm heard +3.0 LU",
 		nums: "<i>dsp</i> 1.50<i>ms/hop</i> 25.0<i>%</i> <i>fps</i> 30",
 		level: 0,
 	});

@@ -25,8 +25,8 @@ Same song, same position, same size. Differences of a pixel in text are fine; a 
 | Harmony `harm` | circle of fifths with chroma and key, the live chord | key shown in the circle; the chord highlights follow the song |
 | Chord functions `func` | roman numerals coloured by job, the named loops | numerals appear as chords commit; the colour of tonic / subdominant / dominant matches old |
 | Scale and mode `scale` | 12 degrees above the tonic, mode outlined | same mode word as old for the same song |
-| Track radar `track` (nerd only) | six-axis hexagon of percentiles against your play log | same shape as old; with an empty play log it shows the empty state, not an error |
-| Chain `chain` (nerd only, Easy Effects) | the transfer curve, coherence, the stream/graph/sink/HUD lines | only appears when Easy Effects has an active stack; the curve moves like old; with no Easy Effects the lane shows the state, quantum and xruns instead |
+| Track radar `track` (nerd only) | six-axis hexagon of percentiles against your play log | same shape as old; with an empty play log it shows the empty state, not an error; the header says `library N tracks on track`, and after `a` (the heard tap) the shape is redrawn against the plays logged on heard (`no plays on heard yet` the first time) |
+| Chain `chain` (nerd only, Easy Effects) | the transfer curve, coherence, the stream/graph/sink/HUD lines | only appears when Easy Effects has an active stack; the curve moves like old; with no Easy Effects the lane shows the state, quantum and xruns instead; the header reads `<preset> heard +x LU` |
 
 ## 2. Hover readouts (cards 36 and 38)
 Move the pointer slowly over every tile, the lane, the spectrogram, the radar and the chain curve. Each shows a tooltip near the pointer with a value and what it means (verdict words show their rule). Right: the same text as old for the same spot, the tooltip stays inside the window at the edges, and it disappears when the pointer leaves.

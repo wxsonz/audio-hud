@@ -157,7 +157,8 @@ function chain_draw(deps: t_tile_deps): void
 	chain_draw_curve(deps, curve);
 }
 
-/* the header: preset and heard-minus-track LU, or the EE state; numbers */
+/* the header: preset and heard-minus-track LU ("heard +3.0 LU": the heard
+ * stream is 3 LU louder than the track), or the EE state; numbers */
 function chain_view(deps: t_tile_deps, s: t_stats): t_tile_view
 {
 	/* 1. the loudness difference between the heard and the track stream */
@@ -166,7 +167,7 @@ function chain_view(deps: t_tile_deps, s: t_stats): t_tile_view
 	const loud_diff = heard && lib_is_finite(heard.I) && lib_is_finite(s.I) ?
 		heard.I - (s.I - deps.player.gain_db()) : NaN;
 	const lu = lib_is_finite(loud_diff) ?
-		` ${format_signed(loud_diff)} LU` : "";
+		` heard ${format_signed(loud_diff)} LU` : "";
 
 	/* 2. the header word from the stack */
 	const stack = chain_stack(deps.player.chain());
