@@ -1,6 +1,7 @@
 // ui/faces: choose each tile's arrangement and write its face into the DOM.
 import type { t_cell } from "../../shared/index.ts";
 import type { t_view_view } from "../../shared/ui_context.ts";
+import { page_set_html } from "../page/index.ts";
 import type { t_tile_dom } from "../page/index.ts";
 import { face_plan, face_visible_length, FACE_ROUND } from "./faces_pack.ts";
 import type { t_plan } from "./faces_pack.ts";
@@ -133,8 +134,7 @@ function faces_layout(
 	const html = (p as t_plan).shown
 		.map((j) => `<span>${pool[j].h}</span>`).join("");
 
-	if (t.face.innerHTML !== html)
-		t.face.innerHTML = html;
+	page_set_html(t.face, html);
 }
 
 export function faces_create(deps: t_faces_deps): t_faces

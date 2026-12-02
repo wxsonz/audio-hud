@@ -14,7 +14,7 @@ Arrange each tile's numbers (its face) to fit the tile: choose the mode, the col
 ## Uses
 - `shared/ui_context.ts`: `t_view_view`
 - `shared/`: `t_cell`
-- `ui/page`: `t_tile_dom`
+- `ui/page`: `t_tile_dom`, `page_set_html` (writes the cells only when they changed)
 - `lib/`: `lib_clamp`
 
 ## Behaviours (one test each, tests/ui/faces/)
