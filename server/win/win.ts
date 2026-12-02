@@ -332,6 +332,12 @@ function win_pcm(
 {
 	/* 1. the tap and the apps it names; "apps" is the only one with lists */
 	const tap = url.searchParams.get("tap") || "track";
+
+	if (!/^[\x21-\x7e]{1,200}$/.test(tap))
+	{
+		res.writeHead(400).end();
+		return;
+	}
 	const only = tap === "apps" ? win_app_list(url, "only") : [];
 	const except = tap === "apps" ? win_app_list(url, "except") : [];
 	const want = only.length > 0 ? only : except;
@@ -364,7 +370,19 @@ function win_pcm(
 	/* 4. the reply: raw PCM, its tap and sink in headers */
 	const desc = win_tap_desc(only, except, st.device);
 
+	/* the recorder dies with the client and ends the reply; these come
+	 * before the headers, so it never outlives a reply that fails */
+	const end = (): void => { rec.kill(); };
+
+	res.on("close", end);
+	req.on("close", end);
+	rec.on("exit", () => res.end());
 	rec.on("error", () => { try { res.end(); } catch { /* gone */ } });
+	if (res.destroyed || req.destroyed)
+	{
+		end();
+		return;
+	}
 	req.socket.setNoDelay(true);
 	res.writeHead(200, {
 		"content-type": "application/octet-stream",
@@ -374,11 +392,4 @@ function win_pcm(
 		"x-sink-desc": encodeURIComponent(desc).replace(/%20/g, " "),
 	});
 	rec.stdout?.pipe(res);
-
-	/* 5. the recorder dies with the client, and ends the reply */
-	const end = (): void => { rec.kill(); };
-
-	res.on("close", end);
-	req.on("close", end);
-	rec.on("exit", () => res.end());
 }

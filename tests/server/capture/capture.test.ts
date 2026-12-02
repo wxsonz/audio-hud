@@ -3,7 +3,9 @@
 import assert from "node:assert/strict";
 import type { ChildProcess } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { EventEmitter } from "node:events";
 import { createServer } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Server } from "node:http";
 import { tmpdir } from "node:os";
 import { test } from "node:test";
@@ -413,6 +415,67 @@ test("B8 When pw-record cannot start, then the answer is 500", async () =>
 	finally
 	{
 		unserve(srv);
+		rig_stop(rig);
+	}
+});
+
+test("B9 When tap is not 1-200 printable ASCII characters, then 400 and "
+	+ "nothing is started", async () =>
+{
+	const rig = rig_make(base_scenario());
+	const srv = await serve_rig(rig, 256);
+
+	try
+	{
+		for (const tap of ["%E6%97%A5", "a%0Ab", "a%20b", "x".repeat(201)])
+		{
+			const r = await get(srv.base, `/pcm?tap=${tap}`);
+
+			assert.equal(r.status, 400, tap);
+		}
+		assert.equal(rig_calls(rig, "pw-record").length, 0);
+	}
+	finally
+	{
+		unserve(srv);
+		rig_stop(rig);
+	}
+});
+
+test("B10 When the client is gone before pw-record has started, then "
+	+ "pw-record is stopped at once and no answer is written", async () =>
+{
+	/* 1. an answer whose client left while the sinks were read */
+	const rig = rig_make({ ...base_scenario(), record_keep_ms: 10000 });
+	const route = capture_route({ exec: rig_exec(rig), quantum: 256 });
+	const req = Object.assign(new EventEmitter(), { destroyed: true });
+	const heads: number[] = [];
+	const res = Object.assign(new EventEmitter(), {
+		destroyed: true,
+		writeHead: (status: number) =>
+		{
+			heads.push(status);
+			return res;
+		},
+		end: () => res,
+	});
+
+	/* 2. the route runs; the recorder it started is killed, nothing sent */
+	try
+	{
+		await route.stream?.(req as unknown as IncomingMessage,
+			res as unknown as ServerResponse,
+			new URL("http://127.0.0.1/pcm?tap=track"));
+		const child = rig.children[0];
+
+		assert.ok(child, "pw-record was started");
+		await wait_until(() => child.signalCode !== null
+			|| child.exitCode !== null, "pw-record to stop");
+		assert.equal(child.signalCode, "SIGTERM");
+		assert.deepEqual(heads, []);
+	}
+	finally
+	{
 		rig_stop(rig);
 	}
 });

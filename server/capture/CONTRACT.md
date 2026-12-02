@@ -25,6 +25,8 @@ Serve the raw PCM of a tap: start `pw-record` at the graph's quantum on the righ
 - **B6** When the client goes away or `pw-record` exits, then the other one is stopped.
 - **B7** When `tap=apps`, then the capture node is `audio-hud-apps-<n>` with `node.autoconnect=false` and every 2 s the chosen apps' output ports (FL/FR, MONO to both) are linked in and stale links removed (`server_pcm_apps.json`); the links stop with the capture.
 - **B8** When `pw-record` cannot start, then 500.
+- **B9** When `tap` is not 1-200 printable ASCII characters, then 400 and nothing is started (it is echoed in `x-tap`).
+- **B10** When the client is gone before `pw-record` has started (it left while the sinks were read), then `pw-record` is stopped at once and no answer is written.
 
 ## Rules here
 - Never changes PipeWire's quantum or the apps' own routing. No timer runs unless a capture is open.

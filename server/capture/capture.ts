@@ -40,13 +40,22 @@ export function capture_route(deps: t_capture_deps): t_route_entry
 	};
 }
 
+/* what a tap name may hold: it is echoed in the x-tap header */
+const TAP_TEXT = /^[\x21-\x7e]{1,200}$/;
+
 async function capture_serve(
 	cap: t_capture, req: IncomingMessage, res: ServerResponse,
 	url: URL): Promise<void>
 {
-	/* 1. the tap asked for; "track" when none */
+	/* 1. the tap asked for; "track" when none. It goes back in a header,
+	 * so only printable ASCII (sink names are) */
 	const tap = url.searchParams.get("tap") || "track";
 
+	if (!TAP_TEXT.test(tap))
+	{
+		res.writeHead(400).end();
+		return;
+	}
 	/* 2. an app capture, or a sink tap */
 	if (tap === "apps")
 	{
@@ -85,18 +94,9 @@ function capture_stream(
 	req: IncomingMessage, res: ServerResponse, rec: t_child,
 	opts: t_stream_opts): void
 {
-	/* 1. a recorder that fails ends the answer */
-	rec.on("error", () => res.end());
-	/* 2. the headers, then the bytes, without Nagle's delay */
-	req.socket.setNoDelay(true);
-	res.writeHead(200, {
-		"content-type": "application/octet-stream",
-		"cache-control": "no-store",
-		...opts.headers,
-	});
-	rec.stdout?.pipe(res);
-	/* 3. the client going away stops the recorder; the recorder exiting
-	 * ends the answer */
+	/* 1. the client going away stops the recorder; the recorder exiting or
+	 * failing ends the answer. These come first, so a recorder never
+	 * outlives an answer that fails below */
 	const stop = (): void =>
 	{
 		opts.on_end?.();
@@ -105,11 +105,26 @@ function capture_stream(
 
 	res.on("close", stop);
 	req.on("close", stop);
+	rec.on("error", () => res.end());
 	rec.on("exit", () =>
 	{
 		opts.on_end?.();
 		res.end();
 	});
+	/* 2. a client that left while the sinks were read gets nothing */
+	if (res.destroyed || req.destroyed)
+	{
+		stop();
+		return;
+	}
+	/* 3. the headers, then the bytes, without Nagle's delay */
+	req.socket.setNoDelay(true);
+	res.writeHead(200, {
+		"content-type": "application/octet-stream",
+		"cache-control": "no-store",
+		...opts.headers,
+	});
+	rec.stdout?.pipe(res);
 }
 
 async function capture_serve_sink(
