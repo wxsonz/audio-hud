@@ -44,6 +44,9 @@ export type t_layout_deps =
 	queue_layout: () => void;
 	/* an edit was made: the page re-applies the view (layout.apply) */
 	on_change: () => void;
+	/* one-shot timer for the debounced save (main passes setTimeout) */
+	set_timer: (fn: () => void, ms: number) => number;
+	clear_timer: (id: number) => void;
 };
 
 export type t_layout_ui =
@@ -99,7 +102,7 @@ export function layout_create(deps: t_layout_deps): t_layout_ui
 	/* 1. the state, the modules and the save timer */
 	const state: t_layout_state = layout_state_create();
 	const defs = mod_defs(deps.dom);
-	let timer: ReturnType<typeof setTimeout> | undefined;
+	let timer: number | null = null;
 
 	const slots = (): t_slot[] => state.layouts[state.cur].slots;
 	const def = (id: string): t_mod_def | undefined =>
@@ -120,9 +123,11 @@ export function layout_create(deps: t_layout_deps): t_layout_ui
 	/* 3. save: PUT the layouts and the sources after a quiet moment */
 	function save(): void
 	{
-		clearTimeout(timer);
-		timer = setTimeout(() =>
+		if (timer !== null)
+			deps.clear_timer(timer);
+		timer = deps.set_timer(() =>
 		{
+			timer = null;
 			const body = {
 				cur: state.cur, layouts: state.layouts,
 				sources: deps.get_sources(),

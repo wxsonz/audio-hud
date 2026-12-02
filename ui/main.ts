@@ -314,6 +314,8 @@ export function main_start(env: t_main_env): t_main
 		get_sources: () => nowplaying.sources(),
 		queue_layout,
 		on_change: apply_view,
+		set_timer: env.set_timer,
+		clear_timer: env.clear_timer,
 	});
 	const canvases: Record<string, HTMLCanvasElement> = {
 		lane: dom.lane_canvas, spec: dom.spec, radar: dom.radar,

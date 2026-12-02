@@ -7,7 +7,7 @@ Own the modules and the four layouts: which visualizers show, in what order and 
 - `layout.ts` (slots, shown ids, apply to the DOM), `layout_edit.ts` (move, swap, add, remove, width), `layout_file.ts` (defaults, sanitize, load, save), `layout_defs.ts` (the module table); the slots and the current layout index
 
 ## Publishes (others may use this, and only this)
-- `layout_create(deps) -> t_layout_ui`: `deps = { dom, view, player, fetch_json, put_json, get_sources, queue_layout, on_change }`
+- `layout_create(deps) -> t_layout_ui`: `deps = { dom, view, player, fetch_json, put_json, get_sources, queue_layout, on_change, set_timer, clear_timer }` (the timer of the debounced save)
 - `t_layout_ui.shown_ids() -> string[]`, `slots()`, `cur()`, `names()`, `defs() -> t_mod_def[]`, `def(id)`
 - `t_layout_ui.apply()`: reorder the module elements, show or hide, set flex-grow from the width tables; `t_layout_ui.load() -> Promise<t_layout_file | null>`; `save()` (debounced 300 ms)
 - edits: `switch_to(i)`, `move_focused(dir)`, `move_slot(id, target, after)`, `choose(mode, at, id)`, `remove_at(i)`, `scale_width(i, factor)`, `toggle_nerd_only(i)`, `reset_current()`

@@ -44,6 +44,9 @@ function make_rig(
 		get_sources: () => ({ mode: "all", apps: [] }),
 		queue_layout: () => queued.push(1),
 		on_change: () => changes.push(1),
+		/* the real timer, which the B6 test mocks */
+		set_timer: (fn, ms) => setTimeout(fn, ms) as unknown as number,
+		clear_timer: (id) => clearTimeout(id),
 		...over,
 	});
 
