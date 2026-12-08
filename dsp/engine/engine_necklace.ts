@@ -5,7 +5,7 @@ import { NECK_SUB, ORATE, RATE } from "../../shared/index.ts";
 import type { t_neck } from "../../shared/index.ts";
 import type { t_fft } from "../fft/index.ts";
 import { theory_name_groove } from "../theory/index.ts";
-import type { t_engine } from "./engine_state.ts";
+import type { t_engine, t_neck_vote } from "./engine_state.ts";
 
 /* Tunables (FLOW-4, decision 006). Frequencies in Hz, times in frames of the
  * onset function (93.75 per second) unless named otherwise. */
@@ -25,7 +25,7 @@ export const NECK_TUNE =
 	/* ...plus this much flux */
 	peak_delta: 0.05,
 	/* memory of the ring, s */
-	decay_s: 4,
+	decay_s: 8,
 	/* the fractional tempo: the median of the raw tempos within this many
 	 * BPM of the locked one, once there are bpm_min_raw of them */
 	bpm_window: 1.5,
@@ -34,6 +34,13 @@ export const NECK_TUNE =
 	 * layer's mean by act_over */
 	act_level: 0.55,
 	act_over: 0.15,
+	/* the namer's answers (once per 100 ms) vote for what is shown; a vote
+	 * fades over vote_n updates. A different groove or downbeat is shown
+	 * once its votes are switch_ratio times the shown one's and at least
+	 * switch_min */
+	vote_n: 15,
+	switch_ratio: 1.5,
+	switch_min: 3,
 } as const;
 
 /* power bins kept from the 2048-point spectrum: 0..683, up to 16 kHz */
@@ -54,7 +61,10 @@ export function engine_neck_clear(e: t_engine): void
 	e.neckSeenBeat = NaN;
 	e.neckRotRem = 0;
 	e.neckOff = 0;
-	e.neckName = undefined;
+	e.neckDown = NaN;
+	e.neckGroove = "";
+	e.neckNames = ["", "", ""];
+	e.neckVotes = [];
 	e.neckShown = null;
 	e.neckPrevOk = false;
 	e.neckHist = [[], [], []];
@@ -128,7 +138,13 @@ function engine_neck_peaks(e: t_engine, o: number[]): number[]
 	return v;
 }
 
-/* the ring moves by `k` bins: what was at i + k is now at i */
+function engine_mod(x: number, n: number): number
+{
+	return ((x % n) + n) % n;
+}
+
+/* the ring moves by `k` bins: what was at i + k is now at i, and so do the
+ * downbeat and the candidate one, which are positions on it */
 function engine_neck_rotate(e: t_engine, k: number): void
 {
 	for (const a of e.neck)
@@ -137,8 +153,13 @@ function engine_neck_rotate(e: t_engine, k: number): void
 		const n = a.length;
 
 		for (let i = 0; i < n; i++)
-			a[i] = old[(((i + k) % n) + n) % n];
+			a[i] = old[engine_mod(i + k, n)];
 	}
+	const R = e.neckSteps * NECK_SUB;
+
+	e.neckDown = engine_mod(e.neckDown - k, R);
+	for (const c of e.neckVotes)
+		c.down = engine_mod(c.down - k, R);
 }
 
 /* The ring keeps NECK_SUB bins per step: the beat tracker's phase is rarely
@@ -167,6 +188,8 @@ function engine_neck_grid(e: t_engine, steps: number, at: number): number
 		e.neckRotRem = 0;
 		e.neckOff = 0;
 		e.neck = [0, 1, 2].map(() => new Float64Array(R));
+		e.neckDown = NaN;
+		e.neckVotes = [];
 	}
 	if (P !== e.neckP)
 	{
@@ -298,6 +321,70 @@ function engine_neck_lit(a: number[]): number[]
 		.filter((k) => k >= 0);
 }
 
+/* the step of the fold at sub-step offset `off` that starts nearest to ring
+ * bin `bin` */
+function engine_neck_step(bin: number, off: number, steps: number): number
+{
+	return engine_mod(Math.round((bin + off) / NECK_SUB), steps);
+}
+
+/* two ring positions are the same downbeat when under half a step apart */
+function engine_neck_near(a: number, b: number, R: number): boolean
+{
+	const d = engine_mod(a - b, R);
+
+	return Math.min(d, R - d) <= NECK_SUB / 2;
+}
+
+/* The namer's answer votes, and what is shown changes only when another
+ * answer clearly out-votes it: a symmetric bar whose answer alternates
+ * between two downbeats, or a noisy mix whose answer wanders, holds still.
+ * The first answer after a new ring goes on at once. */
+function engine_neck_vote(
+	e: t_engine, groove: string, down: number, names: string[]): void
+{
+	/* 1. fade every vote, add this answer's */
+	const R = e.neckSteps * NECK_SUB;
+	const same = (g: string, d: number, c: t_neck_vote): boolean =>
+		g === c.groove && engine_neck_near(d, c.down, R);
+	const fade = Math.exp(-1 / NECK_TUNE.vote_n);
+
+	for (const c of e.neckVotes)
+		c.v *= fade;
+	e.neckVotes = e.neckVotes.filter((c) => c.v > 0.05);
+	const mine = e.neckVotes.find((c) => same(groove, down, c));
+
+	if (mine)
+	{
+		mine.v += 1;
+		mine.down = down;
+	}
+	else
+		e.neckVotes.push({ groove, down, v: 1 });
+	/* 2. the shown answer again: follow its exact position and names */
+	const first = !Number.isFinite(e.neckDown);
+
+	if (!first && groove === e.neckGroove
+		&& engine_neck_near(down, e.neckDown, R))
+	{
+		e.neckDown = down;
+		e.neckNames = names;
+		return;
+	}
+	/* 3. a different answer replaces it once it out-votes it */
+	const held = e.neckVotes.find((c) =>
+		same(e.neckGroove, e.neckDown, c))?.v ?? 0;
+	const v = (mine?.v ?? 1);
+
+	if (first || (v >= NECK_TUNE.switch_min
+		&& v > NECK_TUNE.switch_ratio * held))
+	{
+		e.neckDown = down;
+		e.neckGroove = groove;
+		e.neckNames = names;
+	}
+}
+
 /* once per 100 ms block: the sharpest grid and the groove name, kept for
  * the view. The name's memory (hysteresis) moves with the audio, never with
  * how often a view is asked for, so a snapshot changes nothing */
@@ -309,16 +396,25 @@ export function engine_neck_update(e: t_engine): void
 		e.neckShown = null;
 		return;
 	}
-	/* 2. the sharpest grid, folded; the namer sees the raw energies */
-	const steps = e.neckSteps;
+	/* 2. the sharpest grid, folded; the namer sees the raw energies and the
+	 * shown answer, read on this fold */
+	const steps = e.neckSteps, R = steps * NECK_SUB;
 
 	e.neckOff = engine_neck_offset(e);
-	const energy = engine_neck_fold(e, e.neckOff);
-	/* 3. the groove, the layer names, and which step is the downbeat */
-	const named = theory_name_groove(energy, steps, e.neckName);
+	const off = e.neckOff;
+	const energy = engine_neck_fold(e, off);
+	const prev = Number.isFinite(e.neckDown)
+		? {
+			groove: e.neckGroove,
+			rot: engine_neck_step(e.neckDown, off, steps),
+		}
+		: undefined;
+	/* 3. the groove and the downbeat, shown once they hold */
+	const named = theory_name_groove(energy, steps, prev);
 
-	e.neckName = named.state;
-	const r = named.rot;
+	engine_neck_vote(e, named.groove,
+		engine_mod(named.rot * NECK_SUB - off, R), named.names);
+	const r = engine_neck_step(e.neckDown, off, steps);
 	/* 4. each layer 0..1 from the downbeat, with its lit steps */
 	const bands = energy.map((a) =>
 	{
@@ -331,8 +427,8 @@ export function engine_neck_update(e: t_engine): void
 		steps,
 		bands,
 		active: bands.map(engine_neck_lit),
-		names: named.names,
-		groove: named.groove,
+		names: e.neckNames,
+		groove: e.neckGroove,
 		rot: r,
 	};
 }

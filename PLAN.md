@@ -202,12 +202,16 @@ Rules:
     current frame's floor (low at the mean bin power, mid and high 20 dB under it). Only picked onsets are folded
     (local max over ±2 frames above a ≈260 ms median plus 0.05), at their own frame.
   - Folded into 16 steps per bar (12 in 3/4) on a phase grid: the fractional tempo, the stored pattern moves with the
-    beat anchor, a new period keeps the bar phase, 4 s memory.
+    beat anchor, a new period keeps the bar phase, 8 s memory.
   - Names come from template correlation at every rotation (`theory_name_groove`): groove (four on the floor +
     backbeat, dembow, breakbeat, rock / pop, half-time, waltz, 6/8), then a layer's kit name, a shape (clave,
     tresillo, habanera, bossa) or Euclidean E(k,n). The same call picks step 0, the downbeat.
-  - On the quick set of labelled loops the groove is right in 54 % of the views (the old necklace 8 %); not yet
-    measured on real tracks. Open: the tempo tracker locks dembow at 152 and the meter flips 4/4 to 3 on some loops.
+  - What is shown is voted: each 100 ms answer (groove, downbeat) adds a vote that fades over 1.5 s, and the shown
+    answer changes only when another has 1.5 times its votes. The downbeat lives in bins of the ring and moves with it.
+    The meter changes only after its guess held 3 s (a change restarts the ring).
+  - On the quick set of labelled loops the groove is right in 55 % of the views (the old necklace 8 %). On two real
+    tracks the shown groove changes 3-10 times a minute (before the votes about 32) and 80 % of the lit steps stay lit
+    from one second to the next (before about 50 %). Open: the tempo tracker locks dembow at 152.
 
 ## Status (2026-11-14; the code moved to the Code Book layout in 2026-12)
 - [x] server: taps, Host check, SSE now/chain, sqlite log/track/library

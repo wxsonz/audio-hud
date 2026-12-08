@@ -14,6 +14,8 @@ const VOTE_DECAY = 0.93;
 /* a challenger must win 2 s straight, by 15% */
 const SWITCH_UPDATES = 4;
 const SWITCH_MARGIN = 1.15;
+/* the meter guess (every 0.5 s) must hold 3 s before the meter changes */
+const METER_HOLD = 6;
 
 /* Spectral flux of the 2048 log spectrum (bins up to 11 kHz): the onset
  * function for tempo and beats, then the necklace's own drum-band flux. The
@@ -399,9 +401,18 @@ function engine_meter(e: t_engine, P: number): void
 		return s / (e0 || 1);
 	};
 
-	/* 3. most music is 4/4: 3 has to win clearly */
-	if (4 * P < len - 50)
-		e.meter = ac_at(3 * P) > ac_at(4 * P) * 1.3 ? 3 : 4;
+	/* 3. most music is 4/4: 3 has to win clearly, and the other meter has
+	 * to win METER_HOLD updates in a row (a change restarts the necklace) */
+	if (4 * P >= len - 50)
+		return;
+	const guess = ac_at(3 * P) > ac_at(4 * P) * 1.3 ? 3 : 4;
+
+	e.meterCandN = guess === e.meter ? 0 : e.meterCandN + 1;
+	if (e.meterCandN >= METER_HOLD)
+	{
+		e.meter = guess;
+		e.meterCandN = 0;
+	}
 }
 
 /* onset rate, swing and meter */

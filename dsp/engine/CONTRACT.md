@@ -28,7 +28,7 @@ Analyse stereo PCM on the audio clock and publish per-hop columns, per-block lan
 - `lib/`
 
 ## Behaviours (one test each, tests/dsp/engine/)
-- **B1** When the 11 scenarios of `tests/golden/engine.test.ts` are run, then every per-chunk output equals the golden byte for byte, except `stats.neck`, which changed on purpose with the necklace redesign (the golden is re-recorded by the human).
+- **B1** When the 11 scenarios of `tests/golden/engine.test.ts` are run, then every per-chunk output equals the golden byte for byte, except `stats.neck`, which changed on purpose with the necklace redesign and again with its steadying (2026-12-03: votes for the shown groove and downbeat, 8 s memory; the golden is re-recorded by the human).
 - **B2** When EBU Tech 3341 cases 1-5 and Tech 3342 cases 1-4 are fed, then M, S, I and LRA are within the tolerances of the old unit tests (move them to `tests/dsp/engine/`).
 - **B3** When a spectral engine is silent for more than 1 s, then `engine_is_silent` is true, columns read -300 dB, and no FFT runs.
 - **B4** When `engine_take_cols` is called, then `first_hop` is the engine hop index of the first column returned, and a jump means columns were dropped or skipped.
@@ -36,12 +36,13 @@ Analyse stereo PCM on the audio clock and publish per-hop columns, per-block lan
 - **B6** When `engine_set_gain_db` moves by more than 0.5 dB, then peaks and overs restart (the old rule).
 - **B7** When nobody drains columns for 512 hops, then the oldest half is dropped, not the newest.
 - **B8** When drums play under chords, bass and a melody, then the necklace's three layers are the kick (40-150 Hz), the snare crack (150 Hz-5 kHz) and the hats (5-16 kHz): the lit steps match the truth steps (F1 at least 0.7 for a breakbeat on a dense mix) and step 0 is the downbeat.
-- **B9** When the same loop plays on, then its groove name holds in every once-a-second view of the last 12 s (the phase grid: fractional tempo, the stored pattern moves with the beat anchor, a new period keeps the bar phase, 4 s memory).
-- **B10** When the quick set of 15 labelled loops (`tests/support/necklace_loops.ts`) is played, then the groove is named right in at least 50 % of the once-a-second views of the last 12 s (measured 54 %; the old necklace 8 %) and the mean step F1 is at least 54 % (measured 57 %; old 51 %). Run by `npm run necklace:quick`, not by `npm test` (about 30 s of compute).
+- **B9** When the same loop plays on, then its groove name holds in every once-a-second view of the last 12 s (the phase grid: fractional tempo, the stored pattern moves with the beat anchor, a new period keeps the bar phase, 8 s memory).
+- **B10** When the quick set of 15 labelled loops (`tests/support/necklace_loops.ts`) is played, then the groove is named right in at least 52 % of the once-a-second views of the last 12 s (measured 55 %; before the votes 54 %; the old necklace 8 %) and the mean step F1 is at least 57 % (measured 60 %; before 57 %; old 51 %). The downbeat is right in 80 %: every scene but the 3 dembow ones, which the tempo tracker locks at 152 BPM, where any downbeat is chance. Run by `npm run necklace:quick`, not by `npm test` (about 45 s of compute).
 - **B11** When the tempo is unlocked, or the track is reset, then `neck` is null until a tempo locks again, and the ring and the name start over.
 - **B12** When 3 s of quiet end a song, then the tempo votes, the onset function and its onset times start over, so the next song's `onsetRate` is a fresh engine's for the same audio, give or take one onset in its 4 s window.
 - **B13** I, LRA and DR are measured over at most the last hour: the momentary and short-term values and the DR blocks hold at most `LOUD_VALUES_MAX` and `DR_BLOCKS_MAX`, dropping the oldest (FLOW-3). A track under an hour is measured whole, as before.
 - **B14** `engine_snapshot` writes nothing: the necklace is named once per 100 ms block of audio, so an engine asked for a snapshot after every block and one asked once give the same snapshot.
+- **B15** When a loop with an accented beat 3, ghost snares and a kick click plays on under a mix, then the shown downbeat holds: the bar start of every once-a-second view of the last 12 s is within 1.5 steps of the first one's. The namer's answer (groove, downbeat) only votes; votes fade over 1.5 s and the shown answer changes when another has 1.5 times its votes. The downbeat is kept in bins of the ring and moves with it. The meter changes only after its guess held 3 s, since a change restarts the ring.
 
 ## Rules here
 - Pure (SHAPE-5): no clock, no console, no `performance`. State lives in `t_engine` only; no module-level `let`.

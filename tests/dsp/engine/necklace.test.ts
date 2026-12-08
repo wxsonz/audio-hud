@@ -69,3 +69,62 @@ test(
 	engine_push(e, audio);
 	assert.equal(engine_snapshot(e).neck?.groove, BREAKBEAT.name);
 });
+
+/* the bar start of every once-a-second view after 12 s, in seconds folded
+ * onto one bar, and the bar length */
+function bar_starts(sc: t_scene): { starts: number[]; bar: number }
+{
+	/* 1. the audio and a fresh engine */
+	const { audio } = loops_render(sc);
+	const e = engine_create({});
+	const quarter = 48000 * 2 / 4;
+	const starts: number[] = [];
+	let bar = 0;
+
+	/* 2. fed in quarter seconds, a view at each whole second after 12 s */
+	for (let i = 0; i < audio.length; i += quarter)
+	{
+		engine_push(e, audio.subarray(i, Math.min(audio.length, i + quarter)));
+		const t_s = (i + quarter) / (48000 * 2);
+		const neck = engine_snapshot(e).neck;
+
+		if (t_s > 12 && Number.isInteger(t_s) && neck)
+		{
+			bar = neck.barS;
+			starts.push((((t_s - neck.sinceBar) % bar) + bar) % bar);
+		}
+	}
+	return { starts, bar };
+}
+
+test(
+	"B15 When a loop with an accented beat 3, ghost snares and a kick click " +
+	"plays on under a mix, then the shown downbeat holds: the bar start of " +
+	"every once-a-second view of the last 12 s is within 1.5 steps of the " +
+	"first one's (the old necklace moved it by 5 to 8 steps here)",
+	() =>
+{
+	/* 1. a rock beat and a half-time beat the namer reads both ways */
+	const hard = { accent3: 1.6, ghosts: 2, click: 0.6, seed: 2 };
+	const scenes: t_scene[] = [
+		{ ...scene(1), ...hard, groove: GROOVES[1] },
+		{ ...scene(2), ...hard, groove: GROOVES[4] },
+	];
+
+	for (const sc of scenes)
+	{
+		/* 2. every view's bar start near the first, around the bar */
+		const { starts, bar } = bar_starts(sc);
+		const step = bar / 16;
+
+		assert.equal(starts.length, 12);
+		for (const s of starts)
+		{
+			const d = Math.abs(s - starts[0]);
+			const moved = Math.min(d, bar - d) / step;
+
+			assert.ok(moved < 1.5, `${sc.groove.name}: the downbeat moved `
+				+ `${moved.toFixed(1)} steps`);
+		}
+	}
+});

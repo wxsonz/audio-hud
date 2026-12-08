@@ -8,7 +8,6 @@ import type
 	t_chord_hit, t_lane, t_mode, t_neck, t_prog, t_quality,
 } from "../../shared/index.ts";
 import { lib_clamp } from "../../lib/index.ts";
-import type { t_name_state } from "../theory/index.ts";
 import
 {
 	fft_create, fft_row_freq, fft_row_map_create, fft_rows_in,
@@ -42,6 +41,9 @@ export type t_key_now = [string, number, number, boolean];
  * the bar we are now. rot is the step that is the downbeat */
 export type t_neck_shown =
 	Omit<t_neck, "sinceBar" | "barS"> & { rot: number };
+
+/* one answer of the necklace's namer and its fading vote */
+export type t_neck_vote = { groove: string; down: number; v: number };
 
 export type t_engine =
 {
@@ -180,7 +182,14 @@ export type t_engine =
 	neckOff: number;
 	neckSeenBeat: number;
 	neckRotRem: number;
-	neckName: t_name_state | undefined;
+	/* the shown downbeat, in bins of the ring (moves with the ring), NaN
+	 * before the first answer; the shown groove and layer names */
+	neckDown: number;
+	neckGroove: string;
+	neckNames: string[];
+	/* the namer's recent answers (groove, downbeat in ring bins) with their
+	 * fading votes */
+	neckVotes: t_neck_vote[];
 	neckShown: t_neck_shown | null;
 	neckPrev: Float64Array;
 	neckPrevOk: boolean;
@@ -208,6 +217,8 @@ export type t_engine =
 	onsetPeak: number;
 	swing: number;
 	meter: number;
+	/* updates in a row that guessed the other meter */
+	meterCandN: number;
 };
 
 /* the engine before the tables of its rows are filled */
@@ -342,7 +353,10 @@ function engine_blank(spectral: boolean): t_engine
 		neckOff: 0,
 		neckSeenBeat: NaN,
 		neckRotRem: 0,
-		neckName: undefined,
+		neckDown: NaN,
+		neckGroove: "",
+		neckNames: ["", "", ""],
+		neckVotes: [],
 		neckShown: null,
 		neckPrev: new Float64Array(NECK_BINS),
 		neckPrevOk: false,
@@ -368,6 +382,7 @@ function engine_blank(spectral: boolean): t_engine
 		onsetPeak: 0,
 		swing: NaN,
 		meter: 4,
+		meterCandN: 0,
 	};
 }
 
