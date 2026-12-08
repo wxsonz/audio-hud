@@ -404,7 +404,7 @@ export function main_start(env: t_main_env): t_main
 		const spec_changed = surface.fit(dom.spec) || force;
 		const axis_changed = surface.fit(dom.spec_axis) || force;
 
-		dom.radar_wrap.style.width = `${dom.main.clientHeight}px`;
+		layout.fit();
 		surface.fit(dom.lane_canvas);
 		for (const t of tiles)
 			surface.fit(dom.tiles[t.id].cv);

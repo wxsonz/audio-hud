@@ -95,7 +95,7 @@ test("B1 Keys: n next nerd level; h l move focus; H L mo"
 	assert.equal(w.view.focus(), -1);
 });
 
-test("B1 keys s + = x < > o R act on the focused slot", () =>
+test("B1 keys s + = x < > o v g R act on the focused slot", () =>
 {
 	const { w, controls } = make();
 
@@ -135,6 +135,20 @@ test("B1 keys s + = x < > o R act on the focused slot", () =>
 		"layout.toggle_nerd_only 2", "apply_view",
 	]);
 	assert.equal(w.view.focus(), -1);
+	/* v: the direction steps auto, side by side, top to bottom, auto */
+	assert.deepEqual(press(w, controls, "v"), [
+		"layout.cycle_stack", "apply_view",
+	]);
+	assert.equal(w.lay.stack.v, "side");
+	press(w, controls, "v");
+	assert.equal(w.lay.stack.v, "vertical");
+	press(w, controls, "v");
+	assert.equal(w.lay.stack.v, "auto");
+	/* g: the lines step */
+	assert.deepEqual(press(w, controls, "g"), [
+		"layout.cycle_lines", "apply_view",
+	]);
+	assert.equal(w.lay.lines.v, 2);
 	/* R: reset the layout with no focus */
 	w.view.set_focus(1);
 	assert.deepEqual(press(w, controls, "R"), [
@@ -318,7 +332,8 @@ test("B3 When a key is pressed with Ctrl, Alt or Meta, t"
 test("B4 The right-click menu lists view, layout, the mo"
 	+ "dule's own actions (with its key beside each item) and audio; "
 	+ "each item runs the same key action; it closes on any outside "
-	+ "click", () =>
+	+ "click; vertical, the module items say up / down, taller / shorter",
+() =>
 {
 	const { w, controls, win } = make();
 	const module_el = { dataset: { m: "loud" } };
@@ -378,6 +393,27 @@ test("B4 The right-click menu lists view, layout, the mo"
 	open(module_el);
 	click("wide");
 	assert.equal(w.view.depth("loud"), 2);
+	/* the stack item runs v; vertical, the module items say up / taller */
+	open(null);
+	assert.match(w.dom.ctx.html(),
+		/stack: auto \(side by side\)<i>v<\/i>/);
+	assert.match(w.dom.ctx.html(), /rows: 1<i>g<\/i>/);
+	click("rows: 1");
+	assert.ok(w.log.includes("layout.cycle_lines"));
+	controls.key("v");
+	open(null);
+	click("stack: side by side");
+	assert.equal(w.lay.stack.v, "vertical");
+	open(module_el);
+	const vert = w.dom.ctx.html();
+
+	assert.match(vert, /stack: top to bottom<i>v<\/i>/);
+	assert.match(vert, /columns: 2<i>g<\/i>/);
+	assert.match(vert, /move up<i>H<\/i>/);
+	assert.match(vert, /move down<i>L<\/i>/);
+	assert.match(vert, /taller<i>&#62;<\/i>/);
+	assert.match(vert, /shorter<i>&#60;<\/i>/);
+	assert.doesNotMatch(vert, /wider|move right/);
 	/* 5. an outside click closes it; a key closes it too, Escape only that */
 	open(null);
 	win.fire("mousedown", event_on(null, { target: {} }));
@@ -416,16 +452,22 @@ test("B5 controls_track_card gives Title — Artist | I …"
 	}),
 	"Song — Band | I – LUFS (track) | TP – dBTP | LRA – LU | PLR – | PSR –"
 	+ " | DR – | – BPM | – (–) | – Hz centroid | side –%");
-	/* the help text is the old one, with the menu hint on its last line */
+	/* the help text is the old one, with the menu hint on its last line and
+		the v key after the layout keys */
 	assert.equal(folder.controls_help_html(), OLD_HELP.replace(
 		"hover anything for its value and what it means",
 		"hover anything for its value and what it means"
-		+ " · right-click for every control"));
+		+ " · right-click for every control").replace(
+		"R      reset this layout",
+		"v      stack: auto (window shape) → side → top to bottom\n"
+		+ "g      lines 1–4: rows (columns when top to bottom)\n"
+		+ "R      reset this layout"));
 });
 
 test("B6 Dragging a module over another shows a drop mar"
-	+ "k on its left or right half; dropping calls layout.move_slot; "
-	+ "double-click opens the swap picker", () =>
+	+ "k on its left or right half (top or bottom half when vertical); "
+	+ "dropping calls layout.move_slot; double-click opens the swap picker",
+() =>
 {
 	const { w } = make();
 	const src = w.lay.els.loud;
@@ -478,6 +520,22 @@ test("B6 Dragging a module over another shows a drop mar"
 	assert.ok(w.log.includes("layout.choose swap 3 tone"));
 	w.lay.els.rhythm.fire("dblclick");
 	assert.ok(w.dom.picker.classes.has("on"));
+	/* 9. vertical: the top half is before, the bottom half after, whatever
+		the x */
+	const down = (x: number, y: number) => ({
+		clientX: x, clientY: y, preventDefault: () => undefined,
+	});
+
+	w.lay.vertical.v = true;
+	dst.box.top = 100;
+	dst.box.height = 60;
+	src.fire("dragstart", { dataTransfer: { setData: () => undefined } });
+	dst.fire("dragover", down(290, 110));
+	assert.ok(dst.classes.has("drop-before"));
+	dst.fire("dragover", down(110, 150));
+	assert.ok(dst.classes.has("drop-after"));
+	dst.fire("drop", down(110, 150));
+	assert.ok(w.log.includes("layout.move_slot loud tone true"));
 });
 
 test("B7 Every action goes through an owner's request fu"

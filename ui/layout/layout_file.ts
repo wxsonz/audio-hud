@@ -7,7 +7,7 @@ import type
 import { lib_clamp } from "../../lib/index.ts";
 import
 {
-	LAYOUT_SPECS, MODULE_IDS, SLOT_W_MAX, SLOT_W_MIN,
+	LAYOUT_SPECS, LINES_MAX, MODULE_IDS, SLOT_W_MAX, SLOT_W_MIN,
 } from "./layout_defs.ts";
 
 /* what the layout owner keeps: the four layouts and the active index */
@@ -65,7 +65,9 @@ function slot_of(item: unknown, seen: Set<string>): t_slot | null
 	return { id: x.id, w };
 }
 
-/* junk in, a safe layout out: the first of each known id, widths 0.3..4 */
+/* junk in, a safe layout out: the first of each known id, widths 0.3..4;
+	`vertical` only when a boolean (absent = auto), `lines` only when a
+	whole 2..4 */
 export function layout_sanitize(raw: unknown, i: number): t_layout
 {
 	/* 1. the saved fields, and the default this index falls back to */
@@ -86,10 +88,19 @@ export function layout_sanitize(raw: unknown, i: number): t_layout
 
 	/* 3. an empty layout takes the default's slots, or just the spectrogram */
 	const name = String(rec.name ?? def?.name ?? `layout ${i + 1}`);
+	const out: t_layout = { name, slots };
 
-	if (slots.length)
-		return { name, slots };
-	return { name, slots: def?.slots ?? layout_make_slots("spec") };
+	if (!slots.length)
+		out.slots = def?.slots ?? layout_make_slots("spec");
+
+	/* 4. the direction and the lines, only when not the default */
+	if (typeof rec.vertical === "boolean")
+		out.vertical = rec.vertical;
+	const lines = Number(rec.lines);
+
+	if (Number.isInteger(lines) && lines >= 2 && lines <= LINES_MAX)
+		out.lines = lines;
+	return out;
 }
 
 /* the sources of a file, or undefined when they are not usable */

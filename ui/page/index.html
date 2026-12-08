@@ -10,7 +10,7 @@
 <body>
 <div id="app">
   <div id="lane"><div class="txt" id="laneL"><span id="lTitle">audio-hud</span><span id="lArtist"></span><span id="lNums"> · connecting…</span></div><div id="laneWave"><canvas id="laneCv"></canvas></div><div class="txt" id="laneR"></div><div id="winctl"><button data-w="min" title="minimize">–</button><button data-w="max" title="maximize / restore">□</button><button data-w="close" title="close">✕</button></div></div>
-  <div id="main">
+  <div id="main"><div class="line" id="line0">
     <div class="mod wrap" id="specWrap" data-m="spec"><canvas id="spec"></canvas><canvas id="specAxis"></canvas></div>
     <div class="mod wrap" id="radarWrap" data-m="radar"><canvas id="radarBg"></canvas><canvas id="radar"></canvas></div>
       <section class="mod tile" id="t-loud" data-m="loud"><h3>loudness · dynamics <em></em></h3><div class="cv"><canvas></canvas><pre class="face"></pre></div><div class="nums"></div></section>
@@ -24,7 +24,7 @@
       <section class="mod tile" id="t-func" data-m="func"><h3>chords · function <em></em></h3><div class="cv"><canvas></canvas><pre class="face"></pre></div><div class="nums"></div></section>
       <section class="mod tile" id="t-scale" data-m="scale"><h3>scale · mode <em></em></h3><div class="cv"><canvas></canvas><pre class="face"></pre></div><div class="nums"></div></section>
       <section class="mod tile" id="t-neck" data-m="neck"><h3>rhythm necklace <em></em></h3><div class="cv"><canvas></canvas><pre class="face"></pre></div><div class="nums"></div></section>
-  </div>
+  </div><div class="line" id="line1"></div><div class="line" id="line2"></div><div class="line" id="line3"></div></div>
   <div id="parking" hidden></div>
   <div id="picker"></div>
   <div id="ctx"></div>

@@ -350,14 +350,18 @@ function drag_module(
 		drop_clear(deps);
 		st.drag_id = "";
 	});
-	/* 2. over it: a mark on the left or the right half */
+	/* 2. over it: a mark on the left or the right half (top or bottom half
+		when the layout is vertical) */
 	d.el.addEventListener("dragover", (e: DragEvent) =>
 	{
 		if (!st.drag_id || st.drag_id === d.id)
 			return;
 		e.preventDefault();
 		const r = d.el.getBoundingClientRect();
-		const after = e.clientX > r.left + r.width / 2;
+		let after = e.clientX > r.left + r.width / 2;
+
+		if (deps.layout.vertical())
+			after = e.clientY > r.top + r.height / 2;
 		const cls = after ? "drop-after" : "drop-before";
 
 		if (d.el.classList.contains(cls))

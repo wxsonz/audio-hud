@@ -100,5 +100,11 @@ export const FULL_W: Record<string, number> =
 	harm: 1.35, track: 1.35, chain: 1, func: 1.5, scale: 1.2, neck: 1.25,
 };
 
+/* lines a layout can have: index.html holds this many line elements */
+export const LINES_MAX = 4;
+
+/* the square module (the radar) takes at most this share of its line */
+export const SQUARE_MAX_SHARE = 0.5;
+
 export const SLOT_W_MIN = 0.3;
 export const SLOT_W_MAX = 4;

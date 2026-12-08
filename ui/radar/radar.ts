@@ -238,7 +238,8 @@ function radar_draw_bg(s: t_radar_state): void
 	radar_draw_labels(s, g);
 }
 
-/* size both canvases square to the main height, then redraw the background;
+/* size both canvases square to their css height (ui/layout fits the box),
+	then redraw the background;
 	a new size clears them, as the old layout did */
 function radar_resize(s: t_radar_state): void
 {

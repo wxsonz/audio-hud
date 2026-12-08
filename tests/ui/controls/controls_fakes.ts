@@ -3,7 +3,7 @@
 import { view_create } from "../../../ui/view/index.ts";
 import type { t_view } from "../../../ui/view/index.ts";
 import type { t_controls_deps } from "../../../ui/controls/index.ts";
-import type { t_mod_def } from "../../../ui/layout/index.ts";
+import type { t_mod_def, t_stack } from "../../../ui/layout/index.ts";
 import type { t_slot } from "../../../shared/index.ts";
 
 type t_fn = (e: unknown) => void;
@@ -108,6 +108,12 @@ export type t_fake_layout =
 	shown: string[];
 	els: Record<string, t_fake_el>;
 	cur: { v: number };
+	/* the direction setting of the current layout (cycle_stack steps it)
+		and whether it stacks top to bottom now */
+	stack: { v: t_stack };
+	vertical: { v: boolean };
+	/* the lines of the current layout; cycle_lines steps them */
+	lines: { v: number };
 };
 
 export function fake_layout(log: string[]): t_fake_layout
@@ -126,6 +132,9 @@ export function fake_layout(log: string[]): t_fake_layout
 		.map((id) => ({ id, w: 1 }));
 	const shown = slots.map((s) => s.id);
 	const cur = { v: 0 };
+	const stack: { v: t_stack } = { v: "auto" };
+	const vertical = { v: false };
+	const lines = { v: 1 };
 
 	/* 2. every edit is logged; the shown list is moved by the test */
 	const layout: t_controls_deps["layout"] = {
@@ -135,7 +144,11 @@ export function fake_layout(log: string[]): t_fake_layout
 		names: () => ["mix", "theory", "groove", "everything"],
 		defs: () => defs,
 		def: (id) => defs.find((d) => d.id === id),
+		vertical: () => vertical.v,
+		stack: () => stack.v,
+		lines: () => lines.v,
 		apply: () => log.push("layout.apply"),
+		fit: () => log.push("layout.fit"),
 		load: () => Promise.resolve(null),
 		save: () => log.push("layout.save"),
 		switch_to: (i) => log.push(`layout.switch_to ${i}`),
@@ -156,10 +169,24 @@ export function fake_layout(log: string[]): t_fake_layout
 		scale_width: (i, f) =>
 			log.push(`layout.scale_width ${i} ${f.toFixed(4)}`),
 		toggle_nerd_only: (i) => log.push(`layout.toggle_nerd_only ${i}`),
+		cycle_stack: () =>
+		{
+			log.push("layout.cycle_stack");
+			const next: Record<t_stack, t_stack> =
+				{ auto: "side", side: "vertical", vertical: "auto" };
+
+			stack.v = next[stack.v];
+			vertical.v = stack.v === "vertical";
+		},
+		cycle_lines: () =>
+		{
+			log.push("layout.cycle_lines");
+			lines.v = (lines.v % 4) + 1;
+		},
 		reset_current: () => log.push("layout.reset_current"),
 	};
 
-	return { layout, slots, shown, els, cur };
+	return { layout, slots, shown, els, cur, stack, vertical, lines };
 }
 
 export type t_fake_world =

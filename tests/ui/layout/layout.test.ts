@@ -6,7 +6,8 @@ import { fake_player, fake_view } from "../../support/ui_fakes.ts";
 import type { t_layout_deps, t_layout_ui } from "../../../ui/layout/index.ts";
 import
 {
-	layout_create, layout_defaults, layout_sanitize,
+	layout_create, layout_defaults, layout_is_vertical, layout_line_sizes,
+	layout_sanitize, layout_square_px,
 } from "../../../ui/layout/index.ts";
 import type { t_fake_page } from "./fake_dom.ts";
 import { fake_page } from "./fake_dom.ts";
@@ -82,8 +83,9 @@ test("B1 layout_defaults has the 4 layouts mix, theory, groove, everything,"
 });
 
 test("B2 When a layout lists an id twice or an unknown id, then only the"
-	+ " first known one stays; widths are limited to 0.3..4; nerd is kept"
-	+ " only when truthy", () =>
+	+ " first known one stays; widths are limited to 0.3..4; nerd and the"
+	+ " layout's vertical only when a boolean, lines only when a whole"
+	+ " 2..4", () =>
 {
 	const out = layout_sanitize({
 		name: "t", slots: [
@@ -97,6 +99,28 @@ test("B2 When a layout lists an id twice or an unknown id, then only the"
 		{ id: "tone", w: 0.3 },
 	]);
 	assert.ok(!("nerd" in out.slots[2]));
+	assert.ok(!("vertical" in out));
+
+	/* the direction: kept when a boolean, absent (auto) otherwise */
+	const up = layout_sanitize(
+		{ name: "u", slots: [], vertical: true, lines: 3 }, 0);
+	const side = layout_sanitize({ name: "s", vertical: false }, 0);
+	const flat = layout_sanitize({ name: "f", vertical: 1, lines: 1 }, 0);
+
+	assert.equal(up.vertical, true);
+	assert.equal(side.vertical, false);
+	assert.equal(up.lines, 3);
+	assert.deepEqual(up.slots, layout_defaults()[0].slots);
+	assert.ok(!("vertical" in flat));
+	assert.ok(!("lines" in flat));
+	/* lines: a whole 2..4 only */
+	for (const junk of [0, 5, 2.5, "x", -2, null])
+	{
+		const out = layout_sanitize({ lines: junk }, 0);
+
+		assert.ok(!("lines" in out), String(junk));
+	}
+	assert.equal(layout_sanitize({ lines: "4" }, 0).lines, 4);
 });
 
 test("B3 shown_ids is the slots that are known, not nerd-only outside nerd"
@@ -127,7 +151,8 @@ test("B3 shown_ids is the slots that are known, not nerd-only outside nerd"
 
 test("B4 apply moves each shown module into #main in slot order, parks the"
 	+ " rest in #parking, toggles .off, and sets flex-grow from the mode table"
-	+ " times the slot width times 3 at depth 2; the radar is always square",
+	+ " times the slot width times 3 at depth 2; the radar is always square;"
+	+ " #main is vertical exactly when vertical()",
 () =>
 {
 	let level: 0 | 1 | 2 = 0;
@@ -142,9 +167,11 @@ test("B4 apply moves each shown module into #main in slot order, parks the"
 	mix[3].w = 2;
 	rig.ui.apply();
 
-	/* 1. order and parking */
-	assert.deepEqual(rig.page.main.children.map((c) => c.id),
+	/* 1. order (one line: all in #line0, the others off) and parking */
+	assert.deepEqual(rig.page.lines[0].children.map((c) => c.id),
 		ids_of(mix));
+	assert.deepEqual(rig.page.lines.map((l) => l.classes.has("off")),
+		[false, true, true, true]);
 	assert.deepEqual(rig.page.parking.children.map((c) => c.id).sort(),
 		["func", "neck", "scale"]);
 	assert.equal(rig.queued.length, 1);
@@ -167,6 +194,18 @@ test("B4 apply moves each shown module into #main in slot order, parks the"
 	assert.equal(rig.page.el("spec").style.flexGrow, "1.3");
 	assert.equal(rig.page.el("harm").style.flexGrow, "1.35");
 	assert.ok(!rig.page.el("track").classes.has("off"));
+
+	/* 4. #main is vertical exactly when the layout is: auto (wide), side,
+		vertical, auto */
+	assert.ok(!rig.page.main.classes.has("vertical"));
+	rig.ui.cycle_stack();
+	rig.ui.cycle_stack();
+	rig.ui.apply();
+	assert.ok(rig.page.main.classes.has("vertical"));
+	assert.equal(rig.page.el("harm").style.flexGrow, "1.35");
+	rig.ui.cycle_stack();
+	rig.ui.apply();
+	assert.ok(!rig.page.main.classes.has("vertical"));
 });
 
 test("B5 When a visualizer is picked that is already shown elsewhere, then"
@@ -215,9 +254,11 @@ test("B6 When an edit is made, then on_change runs (the page re-applies and"
 		rig.ui.remove_at(1);
 		rig.ui.choose("add", 0, "func");
 		rig.ui.reset_current();
-		assert.equal(rig.changes.length, 6);
+		rig.ui.cycle_stack();
+		rig.ui.cycle_lines();
+		assert.equal(rig.changes.length, 8);
 		assert.equal(rig.ui.move_focused(0, 1), 1);
-		assert.equal(rig.changes.length, 7);
+		assert.equal(rig.changes.length, 9);
 
 		/* 2. an edit that changes nothing does not */
 		assert.equal(rig.ui.move_focused(0, -1), 0);
@@ -225,7 +266,7 @@ test("B6 When an edit is made, then on_change runs (the page re-applies and"
 		rig.ui.scale_width(99, 1.2);
 		rig.ui.toggle_nerd_only(99);
 		rig.ui.move_slot("spec", "spec", true);
-		assert.equal(rig.changes.length, 7);
+		assert.equal(rig.changes.length, 9);
 
 		/* 3. one PUT, 300 ms after the last edit */
 		mock.timers.tick(299);
@@ -289,4 +330,133 @@ test("B7 When load finds layouts, then each of the 4 is sanitised and"
 
 	assert.equal(await failing.ui.load(), null);
 	assert.equal(failing.ui.cur(), 0);
+});
+
+test("B8 the direction is auto by default (taller than wide = top to"
+	+ " bottom); cycle_stack steps auto, side, vertical, auto on the current"
+	+ " layout only; fit follows a resize and fits the radar square",
+async () =>
+{
+	/* 1. auto by the shape; a setting wins over it */
+	assert.equal(layout_is_vertical(undefined, 1700, 800), false);
+	assert.equal(layout_is_vertical(undefined, 450, 1300), true);
+	assert.equal(layout_is_vertical(undefined, 800, 800), false);
+	assert.equal(layout_is_vertical(false, 450, 1300), false);
+	assert.equal(layout_is_vertical(true, 1700, 800), true);
+
+	/* 2. the cycle, on one layout only; reset brings back auto */
+	const rig = make_rig();
+	const main = rig.page.main;
+	const steps: string[] = [];
+
+	main.clientWidth = 450;
+	main.clientHeight = 1300;
+	rig.ui.switch_to(1);
+	for (let i = 0; i < 3; i++)
+	{
+		steps.push(`${rig.ui.stack()} ${rig.ui.vertical()}`);
+		rig.ui.cycle_stack();
+	}
+	assert.deepEqual(steps, ["auto true", "side false", "vertical true"]);
+	assert.equal(rig.ui.stack(), "auto");
+	rig.ui.cycle_stack();
+	rig.ui.switch_to(0);
+	assert.equal(rig.ui.stack(), "auto");
+	rig.ui.switch_to(1);
+	assert.equal(rig.ui.stack(), "side");
+	rig.ui.reset_current();
+	assert.equal(rig.ui.stack(), "auto");
+
+	/* 3. saved settings load; auto is saved as no field */
+	const saved = make_rig({}, {
+		cur: 2, layouts: [null, { vertical: false }, { vertical: true }],
+	});
+
+	await saved.ui.load();
+	assert.equal(saved.ui.stack(), "vertical");
+	saved.ui.switch_to(1);
+	assert.equal(saved.ui.stack(), "side");
+	saved.ui.switch_to(0);
+	assert.equal(saved.ui.stack(), "auto");
+	assert.ok(!("vertical" in layout_defaults()[0]));
+
+	/* 4. the side: cross size of a line, capped at half its length */
+	assert.equal(layout_square_px(false, 1700, 150), 150);
+	assert.equal(layout_square_px(false, 200, 150), 100);
+	assert.equal(layout_square_px(true, 400, 1000), 400);
+	assert.equal(layout_square_px(true, 1700, 800), 400);
+	assert.equal(layout_square_px(false, 1700, 300, 2), 150);
+	assert.equal(layout_square_px(true, 1200, 1000, 3), 400);
+
+	/* 5. fit: a resize across the square shape turns auto around, and the
+		radar gets the side as its width and height */
+	const radar = rig.page.el("radar");
+
+	main.clientWidth = 1700;
+	main.clientHeight = 150;
+	rig.ui.fit();
+	assert.ok(!main.classes.has("vertical"));
+	assert.deepEqual([radar.style.width, radar.style.height],
+		["150px", "150px"]);
+	main.clientWidth = 420;
+	main.clientHeight = 1200;
+	rig.ui.fit();
+	assert.ok(main.classes.has("vertical"));
+	assert.deepEqual([radar.style.width, radar.style.height],
+		["420px", "420px"]);
+});
+
+test("B9 cycle_lines steps 1 2 3 4 1; the shown modules are dealt into the"
+	+ " lines in slot order, as evenly as they go, never an empty line; hidden"
+	+ " slots ride along; unused lines are off", () =>
+{
+	/* 1. the shares */
+	assert.deepEqual(layout_line_sizes(7, 3), [3, 2, 2]);
+	assert.deepEqual(layout_line_sizes(12, 3), [4, 4, 4]);
+	assert.deepEqual(layout_line_sizes(8, 2), [4, 4]);
+	assert.deepEqual(layout_line_sizes(2, 4), [1, 1]);
+	assert.deepEqual(layout_line_sizes(0, 3), [0]);
+	assert.deepEqual(layout_line_sizes(5, 1), [5]);
+
+	/* 2. the cycle: 1 is saved as no field */
+	const rig = make_rig();
+	const seen: number[] = [];
+
+	for (let i = 0; i < 4; i++)
+	{
+		rig.ui.cycle_lines();
+		seen.push(rig.ui.lines());
+	}
+	assert.deepEqual(seen, [2, 3, 4, 1]);
+	assert.ok(!("lines" in layout_defaults()[0]));
+
+	/* 3. mix outside nerd mode, 3 lines: 8 shown as 3 3 2; track and chain
+		(nerd-only, hidden) ride in the last line */
+	rig.ui.cycle_lines();
+	rig.ui.cycle_lines();
+	rig.ui.apply();
+	const ids = (i: number): string[] =>
+		rig.page.lines[i].children.map((c) => c.id);
+
+	assert.deepEqual(ids(0), ["spec", "radar", "loud"]);
+	assert.deepEqual(ids(1), ["rhythm", "tone", "bal"]);
+	assert.deepEqual(ids(2), ["stereo", "harm", "track", "chain"]);
+	assert.deepEqual(ids(3), []);
+	assert.deepEqual(rig.page.lines.map((l) => l.classes.has("off")),
+		[false, false, false, true]);
+
+	/* 4. back to one line: all in #line0 again */
+	rig.ui.cycle_lines();
+	rig.ui.cycle_lines();
+	rig.ui.apply();
+	assert.equal(ids(0).length, 10);
+	assert.deepEqual(rig.page.lines.map((l) => l.classes.has("off")),
+		[false, true, true, true]);
+
+	/* 5. the radar square counts the lines in use: 2 rows of a 150 px main */
+	rig.ui.cycle_lines();
+	rig.page.main.clientWidth = 1700;
+	rig.page.main.clientHeight = 300;
+	rig.ui.fit();
+	assert.equal(rig.page.el("radar").style.height, "150px");
 });

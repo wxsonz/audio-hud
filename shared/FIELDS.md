@@ -152,8 +152,10 @@ Invariants are at the end.
 |---|---|---|---|---|---|
 | `cur` | number | index | ui layout | ui layout | active layout, 0..3 |
 | `layouts[i].name` | string | - | ui layout, the user | ui layout | layout name |
+| `layouts[i].vertical` | boolean | - | ui layout, the user | ui layout, controls | true: modules stack top to bottom; false: side by side; absent: auto, top to bottom while `#main` is taller than wide |
+| `layouts[i].lines` | integer | count | ui layout, the user | ui layout, controls | rows (side by side) or columns (vertical) the shown modules are dealt into, in slot order, as evenly as they go; 2..4, absent = 1 |
 | `layouts[i].slots[j].id` | string | - | ui layout | ui layout, schedule | visualizer id; each id once per layout |
-| `layouts[i].slots[j].w` | number | factor | ui layout | ui layout | width factor 0.3..4 |
+| `layouts[i].slots[j].w` | number | factor | ui layout | ui layout | size factor 0.3..4: the width side by side, the height when vertical |
 | `layouts[i].slots[j].nerd` | boolean | - | ui layout | ui layout | slot only shown in nerd mode |
 | `sources.mode`, `sources.apps` | string, string[] | - | ui nowplaying | ui nowplaying | which apps are captured |
 

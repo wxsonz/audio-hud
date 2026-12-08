@@ -124,6 +124,13 @@ The folders and what each owns are in [AGENTS.md](AGENTS.md). The ones this page
   - `h`/`l` focus a module; `j`/`k` depth (glance → numbers → expanded); `Esc` returns everything to glance.
   - `c` copies the track card; `,`/`.` visual offset ±5 ms; `a` switches the tap.
   - `p`, `t`, `[`, `]`, `r`, `space` work as before.
+  - Arrangement, per layout (saved in `layout.json` as `vertical` and `lines`). The direction is auto by default: top to
+    bottom while the module area is taller than it is wide, side by side otherwise, checked again on every resize; `v`
+    steps it auto → side by side → top to bottom → auto (`vertical: false | true`, absent = auto). `g` steps the lines
+    1 → 2 → 3 → 4 → 1: rows side by side, columns when vertical. The shown modules are dealt into the lines in slot
+    order, as evenly as they go (8 in 3 lines: 3 3 2); the lines share the space equally, and a module's width factor
+    (`<` `>`) sizes it along its line. The radar stays a square: the cross size of one line, at most half the line's
+    length.
 - **Hover readouts** on every canvas. Verdict words show their rule.
 - **Track scope**:
   - When the trackid changes, POST the previous track to `/log` (if it played ≥30 s), then `reset()`, then fetch `/track`.

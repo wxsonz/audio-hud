@@ -11,7 +11,8 @@ const INDEX_HTML = readFileSync(`${ROOT}/ui/page/index.html`, "utf8");
 
 test(
 	"B1 When page_dom runs on index.html, then every id in TILE_IDS has a " +
-	"section, canvas, header em, numbers line and face element",
+	"section, canvas, header em, numbers line and face element, and lines " +
+	"holds the 4 lines of #main",
 	() =>
 {
 	const f = fake_page(INDEX_HTML);
@@ -32,6 +33,10 @@ test(
 	}
 	assert.equal(dom.spec, f.by_id("spec"));
 	assert.equal(dom.ctx_menu, f.by_id("ctx"));
+	assert.deepEqual(dom.lines, [0, 1, 2, 3].map((i) => f.by_id(`line${i}`)));
+	for (const line of dom.lines)
+		assert.equal((line as unknown as { parent: unknown }).parent,
+			f.by_id("main"));
 });
 
 test(

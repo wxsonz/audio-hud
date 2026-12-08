@@ -132,7 +132,7 @@ function key_switch(
 	});
 }
 
-/* H and L move the focused module left or right */
+/* H and L move the focused module left or right (up or down, vertical) */
 function key_move(
 	deps: t_controls_deps, _st: t_controls_state, k: string): void
 {
@@ -167,7 +167,8 @@ function key_remove(deps: t_controls_deps): void
 	deps.apply_view();
 }
 
-/* < and > scale the focused module's width by 1.2 */
+/* < and > scale the focused module's size by 1.2: its width, or its height
+	when the layout is vertical */
 function key_width(
 	deps: t_controls_deps, _st: t_controls_state, k: string): void
 {
@@ -189,6 +190,20 @@ function key_nerd_only(deps: t_controls_deps): void
 	deps.layout.toggle_nerd_only(i);
 	if (deps.view.nerd_level() === 0)
 		deps.view.set_focus(-1);
+	deps.apply_view();
+}
+
+/* v: the current layout's direction: auto, side by side, top to bottom */
+function key_stack(deps: t_controls_deps): void
+{
+	deps.layout.cycle_stack();
+	deps.apply_view();
+}
+
+/* g: the current layout's lines, 1 2 3 4 1 (rows, or columns vertical) */
+function key_lines(deps: t_controls_deps): void
+{
+	deps.layout.cycle_lines();
 	deps.apply_view();
 }
 
@@ -287,6 +302,7 @@ const KEYS = new Map<string, t_key_fn>([
 	["j", key_depth], ["k", key_depth],
 	["s", key_swap], ["+", key_add], ["=", key_add], ["x", key_remove],
 	["<", key_width], [">", key_width], ["o", key_nerd_only],
+	["v", key_stack], ["g", key_lines],
 	["R", key_reset_layout], ["c", key_copy_card],
 	[",", key_offset], [".", key_offset], ["a", key_tap],
 	["p", key_palette], ["t", key_tilt], ["]", key_gain], ["[", key_gain],

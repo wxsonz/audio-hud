@@ -2,6 +2,7 @@
 // The key half is in controls.ts.
 import { lib_clamp } from "../../lib/index.ts";
 import { format_escape, format_signed } from "../format/index.ts";
+import type { t_stack } from "../layout/index.ts";
 import { view_max_depth } from "../view/index.ts";
 import { picker_close, src_close } from "./controls_picker.ts";
 import type
@@ -10,6 +11,10 @@ import type
 } from "./controls_types.ts";
 
 type t_column = [string, t_menu_item[]];
+
+/* the direction setting of a layout, as the menu says it */
+const STACK_WORDS: Record<t_stack, string> =
+	{ auto: "auto", side: "side by side", vertical: "top to bottom" };
 
 export function menu_close(
 	deps: t_controls_deps, st: t_controls_state): void
@@ -67,7 +72,7 @@ function column_layout(
 		act: () => run(String(i + 1)),
 	}));
 
-	/* 2. add (after the module under the pointer) and reset */
+	/* 2. add, after the module under the pointer */
 	items.push({
 		label: "add visualizer…", key: "+",
 		act: () =>
@@ -77,6 +82,18 @@ function column_layout(
 			else
 				run("+");
 		},
+	});
+	/* 3. the direction (auto says what it chose), the lines, reset */
+	const vertical = deps.layout.vertical();
+	const lines = deps.layout.lines();
+	let stack = `stack: ${STACK_WORDS[deps.layout.stack()]}`;
+
+	if (deps.layout.stack() === "auto")
+		stack += vertical ? " (top to bottom)" : " (side by side)";
+	items.push({ label: stack, key: "v", act: () => run("v") });
+	items.push({
+		label: `${vertical ? "columns" : "rows"}: ${lines}`,
+		key: "g", act: () => run("g"),
 	});
 	items.push({ label: "reset this layout", key: "R", act: () => run("R") });
 	return ["layout", items];
@@ -112,20 +129,24 @@ function column_module(
 
 	if (!def)
 		return null;
-	/* 1. the actions that run a key on the focused module */
+	/* 1. the actions that run a key on the focused module; the words follow
+		the direction of the stack */
 	const sl = deps.layout.slots().find((x) => x.id === id);
 	const act = (k: string) => (): void => with_focus(deps, run, id, k);
+	const [back, ahead, more, less] = deps.layout.vertical()
+		? ["up", "down", "taller", "shorter"]
+		: ["left", "right", "wider", "narrower"];
 	const items: t_menu_item[] = [
 		{ label: "swap for…", key: "s", act: act("s") },
-		{ label: "move left", key: "H", act: act("H") },
-		{ label: "move right", key: "L", act: act("L") },
+		{ label: `move ${back}`, key: "H", act: act("H") },
+		{ label: `move ${ahead}`, key: "L", act: act("L") },
 	];
 
-	/* 2. width (a square module has none), depth, nerd-only, remove */
+	/* 2. size (a square module has none), depth, nerd-only, remove */
 	if (!def.square)
 	{
-		items.push({ label: "wider", key: ">", act: act(">") });
-		items.push({ label: "narrower", key: "<", act: act("<") });
+		items.push({ label: more, key: ">", act: act(">") });
+		items.push({ label: less, key: "<", act: act("<") });
 	}
 	items.push(...depth_items(deps, id));
 	items.push({

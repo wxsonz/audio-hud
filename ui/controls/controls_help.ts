@@ -26,6 +26,8 @@ const HELP_LINES: string[] = [
 	"H / L  move it left / right (or drag it onto another)",
 	"+ / x  add a visualizer after it / remove it",
 	"< / >  narrower / wider      o  only in nerd mode",
+	"v      stack: auto (window shape) → side → top to bottom",
+	"g      lines 1–4: rows (columns when top to bottom)",
 	"R      reset this layout",
 	"",
 	"<b>visualizers</b>",

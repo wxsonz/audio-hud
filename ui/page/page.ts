@@ -22,6 +22,8 @@ export type t_dom =
 {
 	app: HTMLDivElement;
 	main: HTMLDivElement;
+	/* the 4 lines inside #main: rows side by side, columns when vertical */
+	lines: HTMLDivElement[];
 	parking: HTMLDivElement;
 	picker: HTMLDivElement;
 	ctx_menu: HTMLDivElement;
@@ -107,6 +109,7 @@ export function page_dom(doc: Document): t_dom
 	return {
 		app: by_id<HTMLDivElement>(doc, "app"),
 		main: by_id<HTMLDivElement>(doc, "main"),
+		lines: [0, 1, 2, 3].map((i) => by_id<HTMLDivElement>(doc, `line${i}`)),
 		parking: by_id<HTMLDivElement>(doc, "parking"),
 		picker: by_id<HTMLDivElement>(doc, "picker"),
 		ctx_menu: by_id<HTMLDivElement>(doc, "ctx"),

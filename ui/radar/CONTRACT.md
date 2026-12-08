@@ -8,7 +8,7 @@ Draw the 360 degree stereo radar: bands as arcs by direction and level, with a f
 
 ## Publishes (others may use this, and only this)
 - `radar_create(deps) -> t_radar_ui`: `t_radar_ui` = `t_drawer` (id `radar`, speed `fast`) plus `resize()`
-- `t_radar_ui.resize()`: size both canvases square to the main height and redraw the background rings and labels
+- `t_radar_ui.resize()`: size both canvases square to their css height (ui/layout fits the radar box: side by side or vertical) and redraw the background rings and labels
 
 ## Uses
 - `shared/ui_context.ts`: views

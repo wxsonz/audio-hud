@@ -4,14 +4,15 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type { TestContext } from "node:test";
+import { layout_line_sizes } from "../../../ui/layout/index.ts";
 import { TILE_IDS } from "../../../ui/page/index.ts";
 import { base_scenario, mpris } from "../../golden/server_fixtures.ts";
 import { start_rig, stop_rig } from "../../golden/server_harness.ts";
 import type { t_rig } from "../../golden/server_harness.ts";
 import
 {
-	cdp_click, cdp_close, cdp_close_page, cdp_eval, cdp_key, cdp_launch,
-	cdp_open, cdp_wait,
+	cdp_call, cdp_click, cdp_close, cdp_close_page, cdp_eval, cdp_key,
+	cdp_launch, cdp_open, cdp_wait,
 } from "../cdp.ts";
 import type { t_browser, t_page } from "../cdp.ts";
 
@@ -185,4 +186,164 @@ test(
 	}).then((r) => r.status)`);
 
 	assert.equal(status, 200);
+});
+
+/* the geometry of #main, its first line, the radar and the loudness tile */
+const GEOM = `(() => {
+	const main = document.getElementById("main");
+	const line = document.getElementById("line0");
+	const radar = document.getElementById("radarWrap");
+	const loud = document.getElementById("t-loud");
+	return {
+		line_dir: getComputedStyle(line).flexDirection,
+		main_w: main.clientWidth, main_h: main.clientHeight,
+		radar_w: radar.offsetWidth, radar_h: radar.offsetHeight,
+		loud_w: loud.offsetWidth, loud_h: loud.offsetHeight,
+		lines: [...main.children].filter((l) =>
+			getComputedStyle(l).display !== "none")
+			.map((l) => l.querySelectorAll(".mod:not(.off)").length),
+	};
+})()`;
+type t_geom =
+{
+	line_dir: string; main_w: number; main_h: number;
+	radar_w: number; radar_h: number; loud_w: number; loud_h: number;
+	lines: number[];
+};
+
+/*
+ * A layout key pressed before the page has read layout.json is undone by
+ * the load: wait for GET /layout to answer, then for the apply after it.
+ */
+async function layout_loaded(page: t_page): Promise<void>
+{
+	await cdp_wait(page, "performance.getEntriesByType('resource')"
+		+ ".some((e) => e.name.endsWith('/layout'))");
+	await sleep(200);
+}
+
+/* a css size, within the pixel that rounding can move it */
+function near(got: number, want: number, what: string): void
+{
+	assert.ok(Math.abs(got - want) <= 1, `${what}: ${got}, want ${want}`);
+}
+
+/* every shown canvas is sized to a real box */
+async function assert_canvases(page: t_page): Promise<void>
+{
+	for (const [id, w, h] of await cdp_eval<[string, number, number][]>(
+		page, `(${SHOWN_SIZES})`))
+		assert.ok(w > 10 && h > 10, `${id} canvas is ${w}x${h}`);
+}
+
+/* the page's viewport: w x h css px, or the window's own size (null) */
+async function viewport(
+	page: t_page, size: { w: number; h: number } | null): Promise<void>
+{
+	if (!size)
+	{
+		await cdp_call(page.browser, "Emulation.clearDeviceMetricsOverride",
+			{}, page.session);
+		return;
+	}
+	await cdp_call(page.browser, "Emulation.setDeviceMetricsOverride", {
+		width: size.w, height: size.h, deviceScaleFactor: 1, mobile: false,
+	}, page.session);
+}
+
+test(
+	"B7 auto: a tall window stacks top to bottom with no key (one column, " +
+	"each tile as wide as #main, the radar a square of the main width), a " +
+	"wide one side by side; v forces side by side, then top to bottom, " +
+	"then auto again",
+	async (t) =>
+{
+	const page = await open_page(t);
+	const is_vertical = "main.classList.contains('vertical')";
+
+	await layout_loaded(page);
+	/* 1. the wide window (1700 x 800): side by side */
+	assert.equal(await cdp_eval<boolean>(page, is_vertical), false);
+
+	/* 2. tall: top to bottom by itself */
+	await viewport(page, { w: 450, h: 1300 });
+	await cdp_wait(page, is_vertical);
+	await sleep(300);
+	const v = await cdp_eval<t_geom>(page, GEOM);
+	const side = Math.round(Math.min(v.main_w, v.main_h / 2));
+
+	assert.equal(v.line_dir, "column");
+	assert.equal(v.loud_w, v.main_w);
+	near(v.radar_w, side, "radar width");
+	near(v.radar_h, side, "radar height");
+	await assert_canvases(page);
+
+	/* 3. v: side by side even though tall; v: top to bottom; v: auto */
+	await cdp_key(page, "v");
+	await cdp_wait(page, `!${is_vertical}`);
+	await sleep(300);
+	const h = await cdp_eval<t_geom>(page, GEOM);
+
+	assert.equal(h.line_dir, "row");
+	near(h.radar_h, Math.min(h.main_h, h.main_w / 2), "radar height");
+	await cdp_key(page, "v");
+	await cdp_wait(page, is_vertical);
+	await cdp_key(page, "v");
+	await sleep(100);
+	assert.equal(await cdp_eval<boolean>(page, is_vertical), true);
+
+	/* 4. wide again: auto goes side by side; auto is saved (300 ms) for
+		the tests after this one */
+	await viewport(page, null);
+	await cdp_wait(page, `!${is_vertical}`);
+	await sleep(500);
+	const wide = await cdp_eval<t_geom>(page, GEOM);
+
+	near(wide.radar_h, wide.main_h, "radar height");
+	near(wide.radar_w, wide.main_h, "radar width");
+	assert.deepEqual(unexpected(page), []);
+});
+
+test(
+	"B8 g deals the shown modules into 2 rows, the radar a square of one " +
+	"row; vertical, 3 columns; g back to 1 line",
+	async (t) =>
+{
+	const page = await open_page(t);
+
+	await layout_loaded(page);
+	/* 1. two rows (nerd mode may be on from B3: the shown count decides),
+		each about half the height of #main */
+	await cdp_key(page, "g");
+	await cdp_wait(page, "!line1.classList.contains('off')");
+	await sleep(300);
+	const two = await cdp_eval<t_geom>(page, GEOM);
+
+	const n = two.lines.reduce((a, b) => a + b, 0);
+
+	assert.deepEqual(two.lines, layout_line_sizes(n, 2));
+	assert.ok(Math.abs(two.loud_h - two.main_h / 2) < 30, `${two.loud_h}`);
+	near(two.radar_h, two.main_h / 2, "radar height");
+	await assert_canvases(page);
+
+	/* 2. three columns, top to bottom (v: auto -> side -> top to bottom) */
+	await cdp_key(page, "g");
+	await cdp_key(page, "v");
+	await cdp_key(page, "v");
+	await cdp_wait(page, "main.classList.contains('vertical')");
+	await sleep(300);
+	const cols = await cdp_eval<t_geom>(page, GEOM);
+
+	assert.deepEqual(cols.lines, layout_line_sizes(n, 3));
+	assert.ok(Math.abs(cols.loud_w - cols.main_w / 3) < 30, `${cols.loud_w}`);
+	await assert_canvases(page);
+
+	/* 3. back to auto and one row (4 -> 1), saved for the tests after */
+	await cdp_key(page, "v");
+	await cdp_key(page, "g");
+	await cdp_key(page, "g");
+	await cdp_wait(page, "line1.classList.contains('off')");
+	await sleep(500);
+	assert.deepEqual((await cdp_eval<t_geom>(page, GEOM)).lines, [n]);
+	assert.deepEqual(unexpected(page), []);
 });
