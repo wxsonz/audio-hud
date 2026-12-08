@@ -197,7 +197,7 @@ Rules:
   rotation. 王道進行, 丸サ進行, 小室進行, カノン進行, Axis, 50s, Andalusian, ii–V–I, borrowed iv, IV–V–vi.
 - **Mode:** the whole-track pitch-class profile around the key tonic, judged by the degrees that tell modes apart:
   ♯4 Lydian · ♭7 Mixolydian · ♮6 Dorian · ♭2 Phrygian · ♮7 harmonic · ♮6+♮7 melodic.
-- **Necklace:** (redesigned 2026-12; the numbers and the lab are in `design/necklace-handoff.md` of the spicetify-theme repo)
+- **Necklace:** (redesigned 2026-12; the numbers and the lab are in [docs/necklace-handoff.md](docs/necklace-handoff.md))
   - Three drum bands: kick 40-150 Hz, snare crack 150 Hz-5 kHz, hats 5-16 kHz. Flux with both frames floored by the
     current frame's floor (low at the mean bin power, mid and high 20 dB under it). Only picked onsets are folded
     (local max over ±2 frames above a ≈260 ms median plus 0.05), at their own frame.

@@ -1,6 +1,6 @@
 # 010 One one-shot timer waits for the next due time
 
-Status: accepted (the human approved the change, 2026-12-02; request: spicetify-theme/design/perf-handoff.md, Request 1)
+Status: accepted (the human approved the change, 2026-12-02; request: https://github.com/wxsonz/w_spicetify/blob/main/design/perf-handoff.md, Request 1)
 Date: 2026-12-02
 
 ## Context

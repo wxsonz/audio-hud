@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 PORT=${PORT:-7787}
-# audio-hud serve: the server alone, for the pane inside Spotify (~/_dot/spicetify-theme, tui-hud.js)
+# audio-hud serve: the server alone, for the pane inside Spotify (w_spicetify, ~/_dot/spicetify-theme)
 if [[ ${1:-} == serve ]]; then exec node --no-warnings server/main.ts; fi
 node --no-warnings --watch server/main.ts &   # restarts itself when a server file changes; the page reconnects
 SERVER=$!
