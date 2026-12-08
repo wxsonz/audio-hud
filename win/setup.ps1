@@ -6,10 +6,13 @@ $ProgressPreference = 'SilentlyContinue' # PowerShell 5's progress bar slows dow
 $base = Join-Path $env:LOCALAPPDATA 'audio-hud'
 $nodeDir = Join-Path $base 'node'
 New-Item -ItemType Directory -Force $base | Out-Null
-if (-not (Test-Path (Join-Path $nodeDir 'node.exe'))) {
+$want = 26 # package.json engines
+$have = if (Test-Path (Join-Path $nodeDir 'node.exe')) { [int]((& (Join-Path $nodeDir 'node.exe') --version).TrimStart('v').Split('.')[0]) } else { 0 }
+if ($have -lt $want) {
+  if ($have) { Remove-Item -Recurse -Force $nodeDir }
   $all = Invoke-RestMethod https://nodejs.org/dist/index.json # (PowerShell 5 pipes a JSON array as one item: enumerate it from a variable)
   $rel = $all | Where-Object {
-    $_.lts -and ($_.files -contains 'win-x64-zip') -and [int]($_.version.TrimStart('v').Split('.')[0]) -ge 24 } | Select-Object -First 1
+    $_.lts -and ($_.files -contains 'win-x64-zip') -and [int]($_.version.TrimStart('v').Split('.')[0]) -ge $want } | Select-Object -First 1
   $name = "node-$($rel.version)-win-x64"
   "downloading Node $($rel.version) (portable)"
   $zip = Join-Path $env:TEMP "$name.zip"

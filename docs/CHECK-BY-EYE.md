@@ -58,7 +58,7 @@ These are new behaviour the human approved. Measured numbers are in `decisions/0
 
 ## 6. Where it runs
 - `./audio-hud serve`: only the server, no window. Open `http://127.0.0.1:7787/` in any browser. The Spotify pane (`?embed=1`, spicetify theme) still gets its colours from `/theme`.
-- Windows (if you use it): `.\audio-hud.ps1` opens the Edge window and the lane is the title bar: drag, maximise and the three buttons work. Not tested here.
+- Windows (if you use it): double-clicking `install.cmd` in a fresh extracted ZIP ends with the HUD open and the two shortcuts made; the shortcut then opens the Edge window and the lane is the title bar: drag, maximise and the three buttons work. Not tested here.
 
 ## What changed on purpose (so it is not a bug)
 - Idle draws nothing and the spectrogram holds on silence (decision 007).
