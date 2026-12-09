@@ -71,12 +71,13 @@ jobs:
       - run: npm run style
       # Unit tests that do not need Linux. Left out: golden (it fakes the Linux programs), ui/main/browser
       # (needs chromium), and the server tests that drive sh-script shims on PATH or /bin/sh
-      # (capture, chain, exec, kwin, mpris, main). Everything else runs.
+      # (capture, chain, exec, kwin, mpris, main), and tracklog (its SQLite index stays open, so Windows cannot
+      # delete the temp folder after each test). Everything else runs.
       - name: unit tests (not Linux-only)
         shell: pwsh
         run: |
           $root = (Get-Location).Path
-          $skip = '^tests/(golden/|server/(capture|chain|exec|kwin|mpris|main)/|ui/main/browser\.test\.ts$)'
+          $skip = '^tests/(golden/|server/(capture|chain|exec|kwin|mpris|main|tracklog)/|ui/main/browser\.test\.ts$)'
           $files = @(Get-ChildItem -Path tests -Recurse -Filter '*.test.ts' -File |
             ForEach-Object { $_.FullName.Substring($root.Length + 1) -replace '\\', '/' } |
             Where-Object { $_ -notmatch $skip })
