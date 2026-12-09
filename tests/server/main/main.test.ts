@@ -118,6 +118,7 @@ test("main exits 1 when its port is taken, instead of running without a "
 			XDG_CACHE_HOME: `${rig.root}/cache`,
 			FAKE_DIR: rig.fake_dir,
 			PORT: String(rig.port),
+			AUDIO_HUD_NO_UPDATE_CHECK: "1",
 		},
 		stdio: "ignore",
 	});

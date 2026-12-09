@@ -25,6 +25,10 @@ export type t_dom =
 	/* the 4 lines inside #main: rows side by side, columns when vertical */
 	lines: HTMLDivElement[];
 	parking: HTMLDivElement;
+	/* over #main while a layout is arranged: the grid units and the cell a
+		carried module would take */
+	grid_overlay: HTMLDivElement;
+	grid_ghost: HTMLDivElement;
 	picker: HTMLDivElement;
 	ctx_menu: HTMLDivElement;
 	tip: HTMLDivElement;
@@ -36,7 +40,14 @@ export type t_dom =
 	lane_title: HTMLSpanElement;
 	lane_artist: HTMLSpanElement;
 	lane_nums: HTMLSpanElement;
+	/* the lane's status: a problem in words, empty when all is well */
+	lane_status: HTMLDivElement;
 	win_controls: HTMLElement;
+	/* the lane's menu button (right-click works too) */
+	menu_btn: HTMLButtonElement;
+	/* the nothing-plays line over #main, and its second line */
+	empty: HTMLDivElement;
+	empty_sub: HTMLElement;
 	spec_wrap: HTMLDivElement;
 	spec: HTMLCanvasElement;
 	spec_axis: HTMLCanvasElement;
@@ -111,6 +122,8 @@ export function page_dom(doc: Document): t_dom
 		main: by_id<HTMLDivElement>(doc, "main"),
 		lines: [0, 1, 2, 3].map((i) => by_id<HTMLDivElement>(doc, `line${i}`)),
 		parking: by_id<HTMLDivElement>(doc, "parking"),
+		grid_overlay: by_id<HTMLDivElement>(doc, "gridOverlay"),
+		grid_ghost: by_id<HTMLDivElement>(doc, "gridGhost"),
 		picker: by_id<HTMLDivElement>(doc, "picker"),
 		ctx_menu: by_id<HTMLDivElement>(doc, "ctx"),
 		tip: by_id<HTMLDivElement>(doc, "tip"),
@@ -122,7 +135,11 @@ export function page_dom(doc: Document): t_dom
 		lane_title: by_id<HTMLSpanElement>(doc, "lTitle"),
 		lane_artist: by_id<HTMLSpanElement>(doc, "lArtist"),
 		lane_nums: by_id<HTMLSpanElement>(doc, "lNums"),
+		lane_status: by_id<HTMLDivElement>(doc, "laneS"),
 		win_controls: by_id<HTMLElement>(doc, "winctl"),
+		menu_btn: by_id<HTMLButtonElement>(doc, "menuBtn"),
+		empty: by_id<HTMLDivElement>(doc, "empty"),
+		empty_sub: by_id<HTMLElement>(doc, "emptySub"),
 		spec_wrap: by_id<HTMLDivElement>(doc, "specWrap"),
 		spec: by_id<HTMLCanvasElement>(doc, "spec"),
 		spec_axis: by_id<HTMLCanvasElement>(doc, "specAxis"),
@@ -148,6 +165,22 @@ export function page_set_tile(t: t_tile_dom, view: t_tile_view): void
 	/* 2. the warn and alert classes of the section */
 	set_class(t.sec, "warn", view.level === 1);
 	set_class(t.sec, "alert", view.level === 2);
+}
+
+/* the lane's status: its words and its level ("bad", "info" or ""), each
+ * written only when it differs */
+export function page_set_status(
+	el: HTMLElement, text: string, level: string): void
+{
+	page_set_text(el, text);
+	for (const name of ["bad", "info"])
+		set_class(el, name, name === level);
+}
+
+/* a class "on" is set or removed only when it differs (a plain show/hide) */
+export function page_set_on(el: HTMLElement, on: boolean): void
+{
+	set_class(el, "on", on);
 }
 
 export function page_set_text(el: HTMLElement, text: string): void

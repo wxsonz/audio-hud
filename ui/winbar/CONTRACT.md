@@ -16,6 +16,7 @@ On Windows, make the lane the window's title bar: drag, maximise and the three w
 - **B1** When `/win` answers 404 (Linux), then nothing is wired and the result is false.
 - **B2** When it answers 200, then `app` gets `winui`, `POST /win?cmd=clip` is sent once, a left mouse-down on the lane (not on the title, artist or buttons) sends `drag`, a double-click sends `max`, a button with `data-w` sends that command.
 - **B3** A failing request is ignored.
+- **B4** When it answers 200, then a mouse-down or a double-click on `#menuBtn` (the lane's menu button) does not start a drag or a maximise.
 
 ## Rules here
 - Cannot be run on Linux: test with fake `fetch` and plain event objects.

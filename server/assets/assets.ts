@@ -5,15 +5,17 @@ import { stripTypeScriptTypes } from "node:module";
 import { join } from "node:path";
 import type { t_reply, t_request, t_route_entry } from "../http/index.ts";
 
-type t_asset_kind = "page" | "script" | "style";
+type t_asset_kind = "page" | "script" | "style" | "icon";
 
 const ASSET_TYPES: Record<t_asset_kind, string> = {
 	page: "text/html; charset=utf-8",
 	script: "text/javascript; charset=utf-8",
 	style: "text/css; charset=utf-8",
+	icon: "image/svg+xml",
 };
 
 const PAGE_PATH = "ui/page/index.html";
+const ICON_PATH = "data/icon.svg";
 const SCRIPT_FOLDERS: ReadonlySet<string> =
 	new Set(["ui", "dsp", "shared", "lib"]);
 const STYLE_FOLDERS: ReadonlySet<string> = new Set(["ui"]);
@@ -34,8 +36,14 @@ export function assets_routes(repo_dir: string): t_route_entry[]
 		path,
 		handler: (req) => assets_module(repo_dir, req),
 	}));
+	/* 3. the app icon, the page's favicon: data/icon.svg as it is */
+	const icon: t_route_entry = {
+		method: "GET",
+		path: "/icon.svg",
+		handler: () => assets_serve(join(repo_dir, ICON_PATH), "icon"),
+	};
 
-	return [page, ...modules];
+	return [page, ...modules, icon];
 }
 
 function assets_page(repo_dir: string): t_reply
@@ -83,7 +91,7 @@ function assets_serve(file: string, kind: t_asset_kind): t_reply
 		return assets_failed(e);
 	}
 
-	/* 2. the page and styles go out as they are */
+	/* 2. the page, styles and the icon go out as they are */
 	if (kind !== "script")
 		return assets_ok(kind, body);
 

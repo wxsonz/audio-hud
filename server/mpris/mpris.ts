@@ -1,6 +1,7 @@
-// server/mpris: read the player over MPRIS and publish it as `now`. A watch of
-// PropertiesChanged and Seeked lines refreshes it; a 5 s poll runs only while a
-// client listens.
+// server/mpris: read the chosen player over MPRIS and publish it as `now`.
+// The player is Spotify when it is on the bus, else one that is Playing, else
+// the first MPRIS name listed. A watch of PropertiesChanged and Seeked lines
+// refreshes it; a 5 s poll and a 3 s re-pick run only while a client listens.
 import type { t_exec } from "../exec/index.ts";
 import { exec_watch } from "../exec/index.ts";
 import type { t_now } from "../../shared/index.ts";
@@ -9,6 +10,8 @@ export type t_mpris_deps =
 {
 	exec: t_exec;
 	publish: (name: "now", json_text: string) => void;
+	/* the Spotify bus name: preferred when listed, and the fallback when the
+	   bus lists no player at all */
 	player_name: string;
 	has_clients: () => boolean;
 	/* ms since the epoch; the edge defaults to the real clock */
@@ -17,17 +20,31 @@ export type t_mpris_deps =
 
 export type t_mpris = { refresh: () => void };
 
-/* one MPRIS side: its clock, its read flag, its timers, its partial line */
+/* one MPRIS side: its clock, its chosen player, its read flag, its timers,
+ * its partial line */
 type t_mpris_state =
 {
 	deps: t_mpris_deps;
 	now_ms: () => number;
+	/* the bus name read and watched now */
+	chosen: string;
+	stop_watch: (() => void) | null;
 	reading: boolean;
 	/* a refresh came during a read: read once more after it */
 	again: boolean;
 	debounce: ReturnType<typeof setTimeout> | null;
 	poll: ReturnType<typeof setInterval> | null;
+	pick: ReturnType<typeof setInterval> | null;
 	line_buf: string;
+};
+
+/* the pure choice: its inputs are read by the edge of mpris_pick */
+type t_choice =
+{
+	names: string[];
+	playing: string[];
+	current: string;
+	spotify: string;
 };
 
 type t_dict = Record<string, unknown>;
@@ -35,45 +52,40 @@ type t_dict = Record<string, unknown>;
 const PLAYER_PATH = "/org/mpris/MediaPlayer2";
 const PLAYER_IFACE = "org.mpris.MediaPlayer2.Player";
 const PROPS_IFACE = "org.freedesktop.DBus.Properties";
+const BUS_PREFIX = "org.mpris.MediaPlayer2.";
 const DEBOUNCE_MS = 50;
 const POLL_MS = 5000;
+/* a player that starts playing is picked up within a few seconds */
+const PICK_MS = 3000;
 
 export function mpris_start(deps: t_mpris_deps): t_mpris
 {
-	/* 1. the state; the clock defaults to the real one, at this edge */
+	/* 1. the state; Spotify's name is the choice until a client asks */
 	const state: t_mpris_state = {
 		deps,
 		now_ms: deps.now_ms ?? Date.now,
+		chosen: deps.player_name,
+		stop_watch: null,
 		reading: false,
 		again: false,
 		debounce: null,
 		poll: null,
+		pick: null,
 		line_buf: "",
 	};
 
-	/* 2. the watch: a restart drops the partial line and refreshes, as
-	   the old respawn did */
-	exec_watch(deps.exec, {
-		cmd: "gdbus",
-		args: ["monitor", "--session", "--dest", deps.player_name,
-			"--object-path", PLAYER_PATH],
-		on_text: (chunk) => mpris_on_text(state, chunk),
-		on_exit: () =>
-		{
-			state.line_buf = "";
-			mpris_schedule(state);
-		},
-	});
+	/* 2. the watch on Spotify's name, as before any choice existed */
+	mpris_watch(state);
 
-	/* 3. the start-up read; no poll yet, nobody listens */
+	/* 3. the start-up read; no timers yet, nobody listens */
 	void mpris_publish_now(state);
 
-	/* 4. a client's refresh: forced, and it arms the poll */
+	/* 4. a client's refresh: choose again, read, and arm the timers */
 	return {
 		refresh: () =>
 		{
-			mpris_arm_poll(state);
-			void mpris_publish_now(state);
+			mpris_arm_timers(state);
+			void mpris_refresh_now(state);
 		},
 	};
 }
@@ -87,7 +99,7 @@ export async function mpris_read_now(
 		PROPS_IFACE, "GetAll", "s", PLAYER_IFACE]);
 
 	/* 2. the time is read once the answer is in, as the old code did */
-	return mpris_parse(out, now());
+	return mpris_parse(out, now(), player_name);
 }
 
 /* the change key: `at` zeroed, and position ignored while Playing */
@@ -98,6 +110,15 @@ export function mpris_now_key(n: t_now): string
 		at: 0,
 		position: n.status === "Playing" ? 0 : n.position,
 	});
+}
+
+/* a client's refresh: choose again, then read and publish, forced */
+async function mpris_refresh_now(state: t_mpris_state): Promise<void>
+{
+	/* 1. choose again; a change moves the watch */
+	await mpris_repick(state);
+	/* 2. then read the chosen player and publish, as a refresh always did */
+	await mpris_publish_now(state);
 }
 
 /* a read and its publish; refreshes during one make one more read after it,
@@ -115,7 +136,7 @@ async function mpris_publish_now(state: t_mpris_state): Promise<void>
 	{
 		/* 2. every read is published, as the old forced refresh was */
 		const n = await mpris_read_now(
-			state.deps.exec, state.deps.player_name, state.now_ms);
+			state.deps.exec, state.chosen, state.now_ms);
 
 		state.deps.publish("now", JSON.stringify(n));
 	}
@@ -133,6 +154,93 @@ async function mpris_publish_now(state: t_mpris_state): Promise<void>
 		state.again = false;
 		void mpris_publish_now(state);
 	}
+}
+
+/* the watch of the chosen player; a new one replaces the old, whose exit is
+ * not news; a restart drops the partial line, as the old respawn did */
+function mpris_watch(state: t_mpris_state): void
+{
+	/* 1. the old watch goes first: its child is killed */
+	state.stop_watch?.();
+	state.line_buf = "";
+	/* 2. gdbus watches the chosen name's object */
+	state.stop_watch = exec_watch(state.deps.exec, {
+		cmd: "gdbus",
+		args: ["monitor", "--session", "--dest", state.chosen,
+			"--object-path", PLAYER_PATH],
+		on_text: (chunk) => mpris_on_text(state, chunk),
+		on_exit: () =>
+		{
+			state.line_buf = "";
+			mpris_schedule(state);
+		},
+	});
+}
+
+/* the player is chosen again; a change moves the watch and reports it */
+async function mpris_repick(state: t_mpris_state): Promise<boolean>
+{
+	const name = await mpris_pick(state);
+
+	if (name === state.chosen)
+		return false;
+	state.chosen = name;
+	mpris_watch(state);
+	return true;
+}
+
+/* the bus names are listed, then the choice is made from them and from who
+ * is Playing; no names listed means the Spotify name, as before */
+async function mpris_pick(state: t_mpris_state): Promise<string>
+{
+	/* 1. the names on the bus; a failed ListNames lists none */
+	const spotify = state.deps.player_name;
+	const out = await state.deps.exec.run("busctl", [
+		"--user", "--json=short", "call", "org.freedesktop.DBus",
+		"/org/freedesktop/DBus", "org.freedesktop.DBus", "ListNames"]);
+	const names = mpris_parse_names(out);
+
+	/* 2. Spotify on the bus, or nothing listed: nobody else is read */
+	const current = state.chosen;
+
+	if (names.length === 0 || names.includes(spotify))
+		return mpris_choose({ names, playing: [], current, spotify });
+
+	/* 3. who is Playing, one read each */
+	const playing = await mpris_playing(state.deps.exec, names);
+
+	return mpris_choose({ names, playing, current, spotify });
+}
+
+/* the names among `names` whose PlaybackStatus is Playing, in their order */
+async function mpris_playing(exec: t_exec, names: string[]): Promise<string[]>
+{
+	const playing: string[] = [];
+
+	for (const name of names)
+	{
+		const n = await mpris_read_now(exec, name, () => 0);
+
+		if (n.status === "Playing")
+			playing.push(name);
+	}
+	return playing;
+}
+
+/* the pure choice: Spotify when it is listed; else the first Playing player;
+ * else the one already chosen while it is still listed; else the first name.
+ * Keeping the current one avoids flipping between two paused players. */
+function mpris_choose(c: t_choice): string
+{
+	const [first_playing] = c.playing;
+
+	if (c.names.length === 0 || c.names.includes(c.spotify))
+		return c.spotify;
+	if (first_playing !== undefined)
+		return first_playing;
+	if (c.names.includes(c.current))
+		return c.current;
+	return c.names[0] ?? c.spotify;
 }
 
 /* the first change line of a burst starts a 50 ms timer; the rest join it */
@@ -157,15 +265,33 @@ function mpris_on_text(state: t_mpris_state, chunk: string): void
 		mpris_schedule(state);
 }
 
-/* the 5 s poll: armed by a client's refresh, stopped once none is left */
-function mpris_arm_poll(state: t_mpris_state): void
+/* the 5 s poll and the 3 s re-pick: armed together by a client's refresh,
+ * stopped together once no client is left */
+function mpris_arm_timers(state: t_mpris_state): void
 {
 	if (state.poll)
 		return;
-	const poll = setInterval(() => mpris_poll_tick(state), POLL_MS);
+	state.poll = mpris_every(() => mpris_poll_tick(state), POLL_MS);
+	state.pick = mpris_every(() => mpris_pick_tick(state), PICK_MS);
+}
 
-	poll.unref();
-	state.poll = poll;
+function mpris_every(
+	tick: () => void, ms: number): ReturnType<typeof setInterval>
+{
+	const timer = setInterval(tick, ms);
+
+	timer.unref();
+	return timer;
+}
+
+function mpris_stop_timers(state: t_mpris_state): void
+{
+	if (state.poll)
+		clearInterval(state.poll);
+	if (state.pick)
+		clearInterval(state.pick);
+	state.poll = null;
+	state.pick = null;
 }
 
 function mpris_poll_tick(state: t_mpris_state): void
@@ -175,13 +301,50 @@ function mpris_poll_tick(state: t_mpris_state): void
 		void mpris_publish_now(state);
 		return;
 	}
-	if (state.poll)
-		clearInterval(state.poll);
-	state.poll = null;
+	mpris_stop_timers(state);
+}
+
+/* a re-pick that changes the player publishes its state at once */
+function mpris_pick_tick(state: t_mpris_state): void
+{
+	if (!state.deps.has_clients())
+	{
+		mpris_stop_timers(state);
+		return;
+	}
+	void mpris_repick(state).then((changed) =>
+	{
+		if (changed)
+			void mpris_publish_now(state);
+	});
+}
+
+/* a ListNames answer as busctl prints it: one array of names; only the MPRIS
+ * names are players. A GetAll answer or a failure has no such array. */
+function mpris_parse_names(out: string): string[]
+{
+	const list = as_dict(parse_json(out)).data;
+	const names: unknown = Array.isArray(list) ? list[0] : undefined;
+
+	if (!Array.isArray(names))
+		return [];
+	return names.filter((n): n is string =>
+		typeof n === "string" && n.startsWith(BUS_PREFIX));
+}
+
+/* the player's name in `now`: its bus name without the prefix, up to the next
+ * dot, so org.mpris.MediaPlayer2.firefox.instance9 is "firefox" */
+function mpris_short_name(bus_name: string): string
+{
+	const rest = bus_name.startsWith(BUS_PREFIX)
+		? bus_name.slice(BUS_PREFIX.length)
+		: bus_name;
+
+	return rest.split(".")[0] ?? rest;
 }
 
 /* a GetAll answer as busctl prints it, into t_now; the pure part */
-function mpris_parse(out: string, at: number): t_now
+function mpris_parse(out: string, at: number, player_name: string): t_now
 {
 	/* 1. the property dictionary is the first of the answer's data */
 	const list = as_dict(parse_json(out)).data;
@@ -204,7 +367,7 @@ function mpris_parse(out: string, at: number): t_now
 
 	/* 3. the old field order: the golden files pin the published text */
 	return {
-		player: "spotify",
+		player: mpris_short_name(player_name),
 		status: String(unwrap(props.PlaybackStatus) ?? "Stopped"),
 		trackid: str("mpris:trackid"),
 		title: str("xesam:title"),

@@ -15,6 +15,8 @@ const MODULE_TS = "const n: number = 1;\n"
 	+ "export function f(a: string): string { return a + n; }\n";
 const STYLE_CSS = "body { color: #fff; }\n";
 const BAD_TS = "export const = ;\n";
+const ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8">'
+	+ '<rect width="8" height="8"/></svg>\n';
 
 /* the temp repo and its routes, set up once before the tests */
 const fx: { root: string; routes: t_route_entry[] } = { root: "", routes: [] };
@@ -38,9 +40,10 @@ function req(path: string): t_request
 
 async function ask(path: string): Promise<t_reply>
 {
-	/* 1. the route whose prefix covers the path; the page is exact */
+	/* 1. the route whose prefix covers the path; the page and the icon are
+	 * exact paths */
 	const prefix = path === "/" ? "/" : `/${path.split("/")[1]}/*`;
-	const entry = fx.routes.find((r) => r.path === prefix);
+	const entry = fx.routes.find((r) => r.path === prefix || r.path === path);
 	assert.ok(entry?.handler, `no route for ${path}`);
 	return entry.handler(req(path));
 }
@@ -62,6 +65,7 @@ before(() =>
 	write("shared/ui_context.ts", MODULE_TS);
 	write("lib/util.ts", MODULE_TS);
 	write("server/main.ts", MODULE_TS);
+	write("data/icon.svg", ICON_SVG);
 	fx.routes = folder.assets_routes(fx.root);
 });
 
@@ -146,4 +150,17 @@ test("B6 When a file is missing, then 404; when it cannot be stripped "
 	const broken = await ask("/ui/x/bad.ts");
 	assert.equal(broken.status, 500);
 	assert.equal(broken.headers?.["cache-control"], "no-store");
+});
+
+test("B7 When /icon.svg is asked, then 200, image/svg+xml, no-store, the "
+	+ "bytes of data/icon.svg; when the file is missing, then 404", async () =>
+{
+	const r = await ask("/icon.svg");
+	assert.equal(r.status, 200);
+	assert.equal(r.headers?.["content-type"], "image/svg+xml");
+	assert.equal(r.headers?.["cache-control"], "no-store");
+	assert.deepEqual(r.body, Buffer.from(ICON_SVG));
+	const gone = folder.assets_routes(join(fx.root, "nowhere"))
+		.find((e) => e.path === "/icon.svg");
+	assert.equal((await gone?.handler?.(req("/icon.svg")))?.status, 404);
 });

@@ -31,6 +31,8 @@ export type t_nowplaying_deps =
 	on_vis: (on: boolean) => void;
 	on_chain_change: () => void;
 	on_theme: () => void;
+	/* the SSE `update` event, its JSON text (ui/update reads it) */
+	on_update: (json_text: string) => void;
 };
 
 export type t_nowplaying = t_player_view &
@@ -154,7 +156,7 @@ function nowplaying_restart(s: t_state, deps: t_nowplaying_deps): void
 	nowplaying_on_chain(s, deps, true);
 }
 
-/* open /events and listen for now, chain, vis and theme */
+/* open /events and listen for now, chain, vis, theme and update */
 function nowplaying_connect(s: t_state, deps: t_nowplaying_deps): void
 {
 	/* 1. the player and the chain */
@@ -183,8 +185,9 @@ function nowplaying_connect(s: t_state, deps: t_nowplaying_deps): void
 		s.chain = chain as t_chain;
 		nowplaying_on_chain(s, deps, false);
 	});
-	/* 2. the theme, and the window visibility */
+	/* 2. the theme, the update note, and the window visibility */
 	events.addEventListener("theme", () => deps.on_theme());
+	events.addEventListener("update", (e) => deps.on_update(e.data));
 	/* embedded in Spotify: `vis` is about the standalone window, not this
 		one */
 	if (deps.embedded)

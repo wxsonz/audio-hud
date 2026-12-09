@@ -1,9 +1,15 @@
 // ~/.config/audio-hud/layout.json (GET/PUT /layout). Hand-editable.
 // The server only checks that `layouts` is an array; the page sanitises.
 
+/* a module's place on the board of a hand-arranged layout: whole grid units
+	(GRID = 24 each way) from the top left, side-by-side frame (decision 012) */
+export type t_grid_cell = { x: number; y: number; w: number; h: number };
+
 /* w: your size factor (width, or height when vertical); nerd: only shown in
-	nerd mode */
-export type t_slot = { id: string; w: number; nerd?: boolean };
+	nerd mode; cell: its place once the layout is arranged by hand (every
+	slot has one, or none has) */
+export type t_slot =
+	{ id: string; w: number; nerd?: boolean; cell?: t_grid_cell };
 
 /*
  * vertical: true = top to bottom, false = side by side; absent = auto: top

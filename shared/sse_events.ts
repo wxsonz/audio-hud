@@ -93,7 +93,16 @@ export type t_vis = { on: boolean };
 /* the colour scheme files changed: fetch /theme again */
 export type t_theme_changed = Record<string, never>;
 
-export type t_event_name = "now" | "chain" | "vis" | "theme";
+/* a newer release on GitHub than this build: the page shows a link to it */
+export type t_update_info =
+{
+	/* the release's version without the v, e.g. "1.2.0" */
+	version: string;
+	/* the releases page the link opens */
+	url: string;
+};
+
+export type t_event_name = "now" | "chain" | "vis" | "theme" | "update";
 
 export type t_event_payload =
 {
@@ -101,4 +110,5 @@ export type t_event_payload =
 	chain: t_chain;
 	vis: t_vis;
 	theme: t_theme_changed;
+	update: t_update_info;
 };

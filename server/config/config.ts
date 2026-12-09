@@ -13,6 +13,8 @@ export type t_config =
 	ee_presets: string;
 	hudcap_path: string;
 	player_name: string;
+	/* false when AUDIO_HUD_NO_UPDATE_CHECK=1: the server never asks GitHub */
+	update_check: boolean;
 };
 
 type t_env = Record<string, string | undefined>;
@@ -49,5 +51,6 @@ export function config_read(
 		port, is_windows, repo_dir, data_dir, conf_dir, cache_dir,
 		ee_db, ee_presets, hudcap_path,
 		player_name: PLAYER_NAME,
+		update_check: env.AUDIO_HUD_NO_UPDATE_CHECK !== "1",
 	};
 }

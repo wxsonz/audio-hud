@@ -10,13 +10,22 @@ const CONFIGS = ["node", "dom", "worker"];
 /* tsc error lines of one config, as `[name] path(line,col): error ...` */
 function run_config(name: string, folder: string | null): string[]
 {
+	/* 1. tsc's own script, run by this node: no .bin shim (on Windows a
+		.cmd that spawnSync cannot start without a shell) */
 	const config = `tsconfig.${name}.json`;
-	const tsc = join(ROOT, "node_modules", ".bin", "tsc");
+	const tsc = join(ROOT, "node_modules", "typescript", "bin", "tsc");
 
 	if (!existsSync(join(ROOT, config)))
 		return [];
-	const args = ["-p", config, "--pretty", "false"];
-	const run = spawnSync(tsc, args, { cwd: ROOT, encoding: "utf8" });
+	const args = [tsc, "-p", config, "--pretty", "false"];
+	const run = spawnSync(process.execPath, args,
+		{ cwd: ROOT, encoding: "utf8" });
+
+	/* 2. a tsc that did not run is a failure, never zero errors */
+	if (run.error || (run.status !== 0 && !/error TS/.test(
+		`${run.stdout}${run.stderr}`)))
+		return [`[${name}] tsc did not run: ${run.error?.message
+			?? run.stderr.trim().split("\n")[0]}`];
 	const text = `${run.stdout}${run.stderr}`;
 	const errors = text.split("\n").filter((l) => /error TS/.test(l));
 

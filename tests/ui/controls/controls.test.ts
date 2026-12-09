@@ -68,11 +68,12 @@ test("B1 Keys: n next nerd level; h l move focus; H L mo"
 	/* H and L ask the layout to move the focused module */
 	w.view.set_focus(2);
 	assert.deepEqual(press(w, controls, "L"), [
-		"layout.move_focused 2 1", "apply_view",
+		"layout.move_focused 2 1", "apply_view", "tip moved T-loud @500,40",
 	]);
 	assert.equal(w.view.focus(), 3);
 	assert.deepEqual(press(w, controls, "H"), [
 		"layout.move_focused 3 -1", "apply_view",
+		"tip moved T-rhythm @500,40",
 	]);
 	/* j and k: depth of the focused module, within 0..2; flat ones stay 0 */
 	w.view.set_focus(2);
@@ -117,7 +118,7 @@ test("B1 keys s + = x < > o v g R act on the focused slot", () =>
 	/* x: remove, then the focus is kept inside the shown modules */
 	w.view.set_focus(4);
 	assert.deepEqual(press(w, controls, "x"), [
-		"layout.remove_at 4", "apply_view",
+		"layout.remove_at 4", "apply_view", "tip removed T-tone @500,40",
 	]);
 	assert.equal(w.view.focus(), 3);
 	w.view.set_focus(-1);
@@ -126,18 +127,22 @@ test("B1 keys s + = x < > o v g R act on the focused slot", () =>
 	w.view.set_focus(2);
 	assert.deepEqual(press(w, controls, ">"), [
 		"layout.scale_width 2 1.2000", "apply_view",
+		"tip T-loud · size ×1 @500,40",
 	]);
 	assert.deepEqual(press(w, controls, "<"), [
 		"layout.scale_width 2 0.8333", "apply_view",
+		"tip T-loud · size ×1 @500,40",
 	]);
 	/* o: nerd-only; outside nerd mode the focus is dropped */
 	assert.deepEqual(press(w, controls, "o"), [
 		"layout.toggle_nerd_only 2", "apply_view",
+		"tip T-loud: always shown @500,40",
 	]);
 	assert.equal(w.view.focus(), -1);
 	/* v: the direction steps auto, side by side, top to bottom, auto */
 	assert.deepEqual(press(w, controls, "v"), [
 		"layout.cycle_stack", "apply_view",
+		"tip direction: side by side @500,40",
 	]);
 	assert.equal(w.lay.stack.v, "side");
 	press(w, controls, "v");
@@ -146,13 +151,13 @@ test("B1 keys s + = x < > o v g R act on the focused slot", () =>
 	assert.equal(w.lay.stack.v, "auto");
 	/* g: the lines step */
 	assert.deepEqual(press(w, controls, "g"), [
-		"layout.cycle_lines", "apply_view",
+		"layout.cycle_lines", "apply_view", "tip 2 rows @500,40",
 	]);
 	assert.equal(w.lay.lines.v, 2);
 	/* R: reset the layout with no focus */
 	w.view.set_focus(1);
 	assert.deepEqual(press(w, controls, "R"), [
-		"layout.reset_current", "apply_view",
+		"layout.reset_current", "apply_view", "tip layout reset: mix @500,40",
 	]);
 	assert.equal(w.view.focus(), -1);
 });
@@ -460,82 +465,37 @@ test("B5 controls_track_card gives Title — Artist | I …"
 		+ " · right-click for every control").replace(
 		"R      reset this layout",
 		"v      stack: auto (window shape) → side → top to bottom\n"
-		+ "g      lines 1–4: rows (columns when top to bottom)\n"
-		+ "R      reset this layout"));
+		+ "g      lines 1–4: rows (columns when top to bottom);\n"
+		+ "       a dragged layout is dealt into lines again\n"
+		+ "R      reset this layout").replace(
+		"H / L  move it left / right (or drag it onto another)",
+		"H / L  move it left / right (it trades places)\n"
+		+ "drag   a module's middle: centre swaps, edge splits\n"
+		+ "       a module's edge: resize it (24 × 24 grid)")
+		.replace(
+		"p · t · [ ]  palette · tilt · gain     r  reset stats",
+		"p · t · [ ]  palette · tilt · gain     r  reset stats\n"
+		+ "D      copy diagnostics for a bug report (no titles)"));
 });
 
-test("B6 Dragging a module over another shows a drop mar"
-	+ "k on its left or right half (top or bottom half when vertical); "
-	+ "dropping calls layout.move_slot; double-click opens the swap picker",
+test("B6 Double-click on a module opens the swap picker on its slot; a "
+	+ "module is not HTML-draggable (ui/arrange moves it with the pointer)",
 () =>
 {
 	const { w } = make();
-	const src = w.lay.els.loud;
-	const dst = w.lay.els.tone;
-	const over = (x: number) => ({
-		clientX: x, preventDefault: () => undefined,
-	});
-	const data: string[] = [];
 
-	dst.box.left = 100;
-	dst.box.width = 200;
-	/* 1. every module can be dragged */
-	assert.equal((src.el as HTMLElement).draggable, true);
-	/* 2. over a module with nothing dragged: no mark */
-	dst.fire("dragover", over(110));
-	assert.equal(dst.classes.size, 0);
-	/* 3. start, then over its left half, then its right half */
-	src.fire("dragstart", {
-		dataTransfer: { setData: (_t: string, v: string) => data.push(v) },
-	});
-	assert.deepEqual(data, ["loud"]);
-	assert.ok(src.classes.has("dragging"));
-	dst.fire("dragover", over(150));
-	assert.ok(dst.classes.has("drop-before"));
-	dst.fire("dragover", over(250));
-	assert.ok(dst.classes.has("drop-after"));
-	assert.ok(!dst.classes.has("drop-before"));
-	/* 4. over itself: no mark */
-	src.fire("dragover", over(10));
-	assert.equal(src.classes.has("drop-before"), false);
-	/* 5. drop: move after, marks cleared, the focus follows the module */
-	dst.fire("drop", over(250));
-	assert.ok(w.log.includes("layout.move_slot loud tone true"));
-	assert.equal(dst.classes.size, 0);
-	assert.equal(w.view.focus(), 2);
-	/* 6. the end clears the drag; a drop after it moves nothing */
-	src.fire("dragend");
-	assert.ok(!src.classes.has("dragging"));
-	const from = w.log.length;
-
-	dst.fire("drop", over(250));
-	assert.deepEqual(since(w, from), []);
-	/* 7. double-click opens the swap picker on that slot */
+	/* 1. no native drag: the module keeps drawing while carried */
+	assert.notEqual((w.lay.els.loud.el as HTMLElement).draggable, true);
+	/* 2. double-click opens the swap picker on that slot */
 	w.lay.els.rhythm.fire("dblclick");
 	assert.match(w.dom.picker.html(), /swap visualizer/);
 	assert.equal(w.view.focus(), 3);
 	assert.match(w.dom.picker.html(), /data-i="3" class="sel used"/);
-	/* 8. a click in the picker chooses; one outside closes it */
+	/* 3. a click in the picker chooses; one outside closes it */
 	w.dom.picker.fire("mousedown", event_on({ dataset: { i: "5" } }));
 	assert.ok(w.log.includes("layout.choose swap 3 tone"));
 	w.lay.els.rhythm.fire("dblclick");
 	assert.ok(w.dom.picker.classes.has("on"));
-	/* 9. vertical: the top half is before, the bottom half after, whatever
-		the x */
-	const down = (x: number, y: number) => ({
-		clientX: x, clientY: y, preventDefault: () => undefined,
-	});
-
-	w.lay.vertical.v = true;
-	dst.box.top = 100;
-	dst.box.height = 60;
-	src.fire("dragstart", { dataTransfer: { setData: () => undefined } });
-	dst.fire("dragover", down(290, 110));
-	assert.ok(dst.classes.has("drop-before"));
-	dst.fire("dragover", down(110, 150));
-	assert.ok(dst.classes.has("drop-after"));
-	dst.fire("drop", down(110, 150));
-	assert.ok(w.log.includes("layout.move_slot loud tone true"));
 });
 
 test("B7 Every action goes through an owner's request fu"
@@ -580,4 +540,102 @@ test("the help element is filled once at creation", () =>
 	folder.controls_create(w.deps);
 	assert.equal(w.dom.help.html(), folder.controls_help_html());
 	assert.equal(el.html(), "");
+});
+
+test("B8 When the first-run tip was never seen, then install shows it for "
+	+ "six seconds and marks it seen; a later install shows nothing",
+() =>
+{
+	const w = fake_world();
+
+	w.stored.delete("hint");
+	folder.controls_create(w.deps).install(fake_win().win);
+	assert.equal(w.log.filter((l) => l.startsWith("tip ? keys")).length, 1);
+	assert.deepEqual(w.timers.map((t) => t.ms), [6000]);
+	assert.equal(w.stored.get("hint"), "1");
+	w.timers[0].fn();
+	assert.ok(w.log.includes("tip off"));
+	const before = w.log.length;
+
+	folder.controls_create(w.deps).install(fake_win().win);
+	assert.deepEqual(w.log.slice(before), []);
+});
+
+test("B9 When the lane's menu button is clicked, then the right-click menu "
+	+ "opens under it; a second click closes it; its press starts nothing "
+	+ "else",
+() =>
+{
+	const { w } = make();
+	const btn = w.dom.menu;
+	let stopped = 0;
+
+	Object.assign(btn.box, { left: 500, top: 0, width: 26, height: 22 });
+	btn.fire("mousedown", { stopPropagation: () => { stopped++; } });
+	assert.equal(stopped, 1);
+	btn.fire("click", {});
+	assert.ok(w.dom.ctx.classes.has("on"));
+	assert.equal(w.dom.ctx.el.style.left, "500px");
+	assert.equal(w.dom.ctx.el.style.top, "24px");
+	assert.match(w.dom.ctx.html(), /<div class="hd">audio<\/div>/);
+	btn.fire("click", {});
+	assert.ok(!w.dom.ctx.classes.has("on"));
+});
+
+test("B10 When D is pressed, then the diagnostics block goes to the "
+	+ "clipboard: page, agent, window, tap, sink, stream, player and its "
+	+ "status, nerd level, layout and errors, never the title or artist; "
+	+ "the tip says copied or clipboard blocked",
+async () =>
+{
+	const { w, controls } = make();
+	const settle = () => new Promise((r) => setImmediate(r));
+
+	controls.key("D");
+	await settle();
+	const text = w.copied.text;
+
+	assert.match(text, /^audio-hud diagnostics\n/);
+	assert.match(text, /\npage     http:\/\/127\.0\.0\.1:8080\/\n/);
+	assert.match(text, /\nagent    test-agent\n/);
+	assert.match(text, /\nviewport 1000 × 600\n/);
+	assert.match(text, /\ntap      track\n/);
+	assert.match(text, /\nsink     easyeffects_sink \(Easy Effects Sink\)\n/);
+	assert.match(text, /\nstream   live\n/);
+	assert.match(text, /\nplayer   none · none\n/);
+	assert.match(text, /\nnerd     0\n/);
+	assert.match(text, /\nlayout   mix\n/);
+	assert.match(text, /\nerror 1  TypeError: boom$/);
+	assert.doesNotMatch(text, /Song|Band/);
+	assert.ok(w.log.includes("tip copied diagnostics @500,40"));
+	w.copied.ok = false;
+	controls.key("D");
+	await settle();
+	assert.ok(w.log.includes("tip clipboard blocked @500,40"));
+});
+
+test("B11 The audio column's check for updates item says on or off, and a "
+	+ "click asks set_update_check for the other value", () =>
+{
+	const { w, win } = make();
+	const open = () =>
+		win.fire("contextmenu", event_on(null, { clientX: 30, clientY: 20 }));
+	const item = (label: string): string =>
+	{
+		const m = new RegExp(`data-c="(\\d+)">${label}<`)
+			.exec(w.dom.ctx.html());
+
+		assert.ok(m, label);
+		return m[1];
+	};
+	const click = (label: string) =>
+		w.dom.ctx.fire("mousedown", event_on({ dataset: { c: item(label) } }));
+
+	open();
+	click("check for updates: on");
+	assert.ok(w.log.includes("update_check false"));
+	open();
+	assert.match(w.dom.ctx.html(), /check for updates: off</);
+	click("check for updates: off");
+	assert.ok(w.log.includes("update_check true"));
 });

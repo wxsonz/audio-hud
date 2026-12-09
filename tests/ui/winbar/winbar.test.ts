@@ -141,3 +141,15 @@ test("B3 A failing request is ignored.", async () =>
 		"POST /win?cmd=drag",
 	]);
 });
+
+test("B4 When it answers 200, then a press or a double-click on the menu "
+	+ "button (#menuBtn in the lane) starts no drag and no maximise",
+async () =>
+{
+	const t = make("ok");
+
+	assert.equal(await winbar_start(t.deps), true);
+	t.lane.fire("mousedown", ev(at("#menuBtn"), 0));
+	t.lane.fire("dblclick", ev(at("#menuBtn"), 0));
+	assert.deepEqual(t.calls, ["GET /win", "POST /win?cmd=clip"]);
+});

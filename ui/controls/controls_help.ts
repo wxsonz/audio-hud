@@ -4,7 +4,11 @@ import
 	format_num, format_signed,
 } from "../format/index.ts";
 import { lib_is_finite } from "../../lib/index.ts";
-import type { t_card_input } from "./controls_types.ts";
+import type { t_card_input, t_diag_input } from "./controls_types.ts";
+
+/* the first-run tip: shown once, for six seconds */
+export const HINT_TEXT =
+	"? keys · right-click menu · drag a module to move it, its edge to resize";
 
 /* the keys, one line per row; the last row is completed in the function */
 const HELP_LINES: string[] = [
@@ -19,15 +23,19 @@ const HELP_LINES: string[] = [
 	"f      sources: one app, several, or all but some",
 	", / .  beat offset −/+ 5 ms       space  pause",
 	"p · t · [ ]  palette · tilt · gain     r  reset stats",
+	"D      copy diagnostics for a bug report (no titles)",
 	"",
 	"<b>layout</b>  (saved to ~/.config/audio-hud/layout.json)",
 	"1–4    switch layout: mix · theory · groove · everything",
 	"s      swap the focused visualizer (or double-click it)",
-	"H / L  move it left / right (or drag it onto another)",
+	"H / L  move it left / right (it trades places)",
+	"drag   a module's middle: centre swaps, edge splits",
+	"       a module's edge: resize it (24 × 24 grid)",
 	"+ / x  add a visualizer after it / remove it",
 	"< / >  narrower / wider      o  only in nerd mode",
 	"v      stack: auto (window shape) → side → top to bottom",
-	"g      lines 1–4: rows (columns when top to bottom)",
+	"g      lines 1–4: rows (columns when top to bottom);",
+	"       a dragged layout is dealt into lines again",
 	"R      reset this layout",
 	"",
 	"<b>visualizers</b>",
@@ -86,4 +94,32 @@ export function controls_track_card(input: t_card_input): string
 	];
 
 	return parts.join(" | ");
+}
+
+/* the facts for a bug report: plain text, one fact a line, no track title or
+	artist (the privacy rule of copy diagnostics) */
+export function controls_diagnostics(input: t_diag_input): string
+{
+	/* 1. the page, the window, the tap and the sink */
+	const sink = input.sink || "–";
+	const desc = input.sink_desc ? ` (${input.sink_desc})` : "";
+	const hand = input.hand ? " (hand-arranged)" : "";
+	const lines = [
+		"audio-hud diagnostics",
+		`page     ${input.href}`,
+		`agent    ${input.user_agent}`,
+		`viewport ${input.viewport}`,
+		`tap      ${input.tap}`,
+		`sink     ${sink}${desc}`,
+		`stream   ${input.stream}`,
+		`player   ${input.player} · ${input.player_status}`,
+		`nerd     ${input.nerd}`,
+		`layout   ${input.layout}${hand}`,
+	];
+
+	/* 2. the last errors, one line each */
+	if (input.errors.length === 0)
+		lines.push("errors   none");
+	input.errors.forEach((e, i) => lines.push(`error ${i + 1}  ${e}`));
+	return lines.join("\n");
 }

@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-	lane_create, lane_text, type t_lane_ui,
+	lane_create, lane_empty, lane_status, lane_text, type t_lane_ui,
+	type t_status_input,
 } from "../../../ui/lane/index.ts";
 import type {
 	t_chain, t_chain_ee, t_chain_graph, t_chain_sink, t_lane, t_lane_json,
@@ -270,7 +271,9 @@ test("B4 lane_text gives the title and — artist, I TP LRA PLR, BPM (with "
 		nerd_level: () => 1 as const,
 		paused: () => true,
 	};
-	const text = lane_text({ stats, tempo, stream, player, view });
+	const text = lane_text({
+		stats, tempo, stream, player, view, update_html: "",
+	});
 
 	/* 2. the title, the artist and the numbers */
 	assert.equal(text.title, "Song");
@@ -337,4 +340,114 @@ test("B6 to_json equals the old laneJson for the same bins.", () =>
 		mid: [null, -25, null, null],
 		hi: [null, null, null, null],
 	});
+});
+
+test("B7 When nothing plays and nothing is heard (silent or not live), then "
+	+ "lane_empty is on with its listening line; it is off while Playing or "
+	+ "while sound above -70 dB comes in",
+() =>
+{
+	const live = {
+		track: "live", heard: "off", tap: "track", sink: "", desc: "",
+	};
+	const base = {
+		playing: false, level: -120, stream: live,
+		sources: { mode: "all" as const, apps: [] }, tap: "track",
+	};
+
+	assert.deepEqual(lane_empty(base), {
+		on: true, sub: "listening to: what plays before Easy Effects",
+	});
+	assert.equal(lane_empty({ ...base, level: null }).on, true);
+	assert.equal(lane_empty({ ...base, level: -70 }).on, true);
+	const connecting = { ...live, track: "connecting…" };
+
+	assert.equal(lane_empty({ ...base, stream: connecting }).on, true);
+	assert.equal(lane_empty({ ...base, playing: true }).on, false);
+	assert.equal(lane_empty({ ...base, level: -60 }).on, false);
+	assert.equal(lane_empty({ ...base, level: NaN }).on, true);
+	assert.equal(lane_empty({ ...base, tap: "heard" }).sub,
+		"listening to: what you hear");
+	assert.equal(lane_empty({
+		...base, stream: { ...live, desc: "Easy Effects Sink" },
+	}).sub, "listening to: what plays before Easy Effects · Easy Effects Sink");
+	assert.equal(lane_empty({
+		...base, sources: { mode: "only", apps: ["spotify"] },
+	}).sub, "listening to: the apps you picked (f to change)");
+});
+
+/* the status input of a live, heard track that plays Spotify alone */
+function status_input(over: Partial<t_status_input> = {}): t_status_input
+{
+	return {
+		stream: {
+			track: "live", heard: "off", tap: "track", sink: "x", desc: "",
+		},
+		chain: {
+			sink: { name: "alsa_output" }, apps: [],
+		} as unknown as t_chain,
+		now: { player: "spotify", status: "Playing" },
+		sources: { mode: "all", apps: [] },
+		heard: true,
+		...over,
+	};
+}
+
+test("B8 lane_status: a capture that retries says so in red; no output "
+	+ "device says so in red; sound with no player says all audio is shown; "
+	+ "a picked app that is silent while Playing says so; else nothing", () =>
+{
+	const retry = lane_status(status_input({
+		stream: { track: "reconnecting", heard: "off", tap: "", sink: "",
+			desc: "" },
+	}));
+	assert.deepEqual(retry, {
+		text: "no audio: capture stopped, retrying…", level: "bad",
+	});
+	const device = lane_status(status_input({
+		chain: { sink: { name: "" }, apps: [] } as unknown as t_chain,
+	}));
+	assert.deepEqual(device, { text: "no audio device", level: "bad" });
+	const player = lane_status(status_input({ now: {} }));
+	assert.deepEqual(player, {
+		text: "player not found: showing all audio", level: "info",
+	});
+	const picked = lane_status(status_input({
+		sources: { mode: "only", apps: ["firefox"] },
+		chain: { sink: { name: "s" }, apps: [{
+			app: "Spotify", node: "spotify", corked: false, volumeDb: null,
+		}] } as unknown as t_chain,
+	}));
+	assert.deepEqual(picked, {
+		text: "picked app not playing: nothing measured", level: "info",
+	});
+	assert.deepEqual(lane_status(status_input()), { text: "", level: "" });
+	assert.deepEqual(lane_status(status_input({ heard: false, now: {} })),
+		{ text: "", level: "" });
+});
+
+test("B9 lane_text puts the update note first on the right, and returns the "
+	+ "status line", () =>
+{
+	const stream: t_stream_state = {
+		track: "live", heard: "off", tap: "track", sink: "", desc: "",
+	};
+	const player = {
+		...fake_player(),
+		now: () => ({ title: "", player: "spotify", status: "Playing" }),
+		sources: () => ({ mode: "all" as const, apps: [] }),
+		chain: () => null,
+	};
+	const view = { ...fake_view(), nerd_level: () => 0 as const };
+	const note = `<a class="upd" href="x" target="_blank">update v1.2.0</a>`;
+	const text = lane_text({
+		stats: null, tempo: null, stream, player, view, update_html: note,
+	});
+
+	assert.ok(text.right_html.startsWith(`${note} <i>·</i> `), text.right_html);
+	assert.deepEqual(text.status, { text: "", level: "" });
+	const quiet = lane_text({
+		stats: null, tempo: null, stream, player, view, update_html: "",
+	});
+	assert.ok(!quiet.right_html.includes("update"));
 });

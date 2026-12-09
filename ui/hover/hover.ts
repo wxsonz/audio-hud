@@ -20,6 +20,8 @@ export type t_hover =
 	hide: () => void;
 	visible: () => boolean;
 	refresh: () => void;
+	/* while a module is arranged, the pointer asks nothing (a tip stays) */
+	pause: (on: boolean) => void;
 };
 
 /* the last pointer seen: its position and the .mod or #lane under it */
@@ -28,7 +30,10 @@ type t_pointer = { x: number; y: number; el: HTMLElement | null };
 /* whether the tooltip is up, who put it there (the pointer's readout, or a
  * tip of the controls), and the pointer it was last asked for */
 type t_hover_state =
-	{ visible: boolean; from: "pointer" | "tip"; last: t_pointer };
+	{
+		visible: boolean; from: "pointer" | "tip"; last: t_pointer;
+		paused: boolean;
+	};
 
 export function hover_create(deps: t_hover_deps): t_hover
 {
@@ -38,17 +43,25 @@ export function hover_create(deps: t_hover_deps): t_hover
 		visible: false,
 		from: "pointer",
 		last: { x: 0, y: 0, el: null },
+		paused: false,
 	};
 
 	/* 2. the areas: a move asks the module under the pointer, a leave hides */
 	for (const area of deps.areas)
 	{
 		area.addEventListener("mousemove", (e: MouseEvent) =>
-			hover_on_move(deps, state, e));
-		area.addEventListener("mouseleave", () => hover_hide(deps, state));
+		{
+			if (!state.paused)
+				hover_on_move(deps, state, e);
+		});
+		area.addEventListener("mouseleave", () =>
+		{
+			if (!state.paused)
+				hover_hide(deps, state);
+		});
 	}
 
-	/* 3. the view handed out: the same state behind four names */
+	/* 3. the view handed out: the same state behind five names */
 	return {
 		show: (text, x, y) =>
 		{
@@ -57,10 +70,14 @@ export function hover_create(deps: t_hover_deps): t_hover
 		},
 		hide: () => hover_hide(deps, state),
 		visible: () => state.visible,
+		pause: (on) =>
+		{
+			state.paused = on;
+		},
 		/* new data re-asks the pointer's module; a controls tip stays */
 		refresh: () =>
 		{
-			if (state.visible && state.from === "pointer")
+			if (state.visible && state.from === "pointer" && !state.paused)
 				hover_at(deps, state, state.last);
 		},
 	};

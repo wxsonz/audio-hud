@@ -27,7 +27,7 @@ The folders and what each owns are in [AGENTS.md](AGENTS.md). The ones this page
 
 | path | role |
 |---|---|
-| `server/main.ts` | the server's wiring file. http on 127.0.0.1 (Host header must be `127.0.0.1:PORT`/`localhost:PORT`, else 403); serves `ui/page/index.html` at `/`, the `.ts` modules under `/ui/*`, `/dsp/*`, `/shared/*`, `/lib/*` (type-stripped, decision 003), `/theme`, `/pcm`, `/events` (SSE), `/log`, `/track`, `/library` |
+| `server/main.ts` | the server's wiring file. http on 127.0.0.1 (Host header must be `127.0.0.1:PORT`/`localhost:PORT`, else 403); serves `ui/page/index.html` at `/`, the `.ts` modules under `/ui/*`, `/dsp/*`, `/shared/*`, `/lib/*` (type-stripped, decision 003), `/icon.svg`, `/theme`, `/pcm`, `/events` (SSE), `/log`, `/track`, `/library`, `/update` (POST) |
 | `dsp/engine/` | `engine_*`: per-sample meters + per-hop spectra/features + slow (0.5 s) tasks; `engine_snapshot()` gives `t_stats` |
 | `ui/audio_clock/` | the module worker: fetches `/pcm`, feeds the engine, posts columns/radar/odf/stats/lane/tempo to the page; optional 2nd stream (`heard`) for the Easy Effects transfer curve |
 | `ui/main.ts` and `ui/*/` | the page: lane, spectrogram (dB history), radar, tiles, nerd faces, hover, keys, MPRIS track scope, track log |
@@ -39,12 +39,16 @@ The folders and what each owns are in [AGENTS.md](AGENTS.md). The ones this page
   with `-P { stream.capture.sink=true node.name=audio-hud-<tap> node.description=audio-hud-<tap> }`.
   `track` targets `easyeffects_sink` if it exists, else the default sink. `heard` has no `--target`. `<sink>` targets
   that sink. Response headers: `x-tap`, `x-sink` (node name), `x-sink-desc` (description).
-- `GET /events` is SSE with two events (`event: <name>\ndata: <json>\n\n`):
+- `GET /icon.svg` serves `data/icon.svg` (`image/svg+xml`, unchanged): the page's favicon.
+- `POST /update` takes `{check: boolean}`, the page's update setting. `check: false` stops the update check; `true` turns it on again. Any other body is 400.
+- Update check (`server/update/`, decision 013): while a page is connected, at most once a day, the server asks `https://api.github.com/repos/wxsonz/audio-hud/releases/latest` (User-Agent `audio-hud`, 5 s timeout, no other data). If `tag_name` is x.y.z and newer than `package.json`'s `version`, it publishes `update` = `{version, url}` (url = the releases page). The last attempt time is kept in `<data>/update.json`. It is off when `AUDIO_HUD_NO_UPDATE_CHECK=1` or the page's setting is off.
+- `GET /events` is SSE with these events (`event: <name>\ndata: <json>\n\n`); the update event is replayed like the others:
   - `now` = `{player,status,trackid,title,artist,album,length(s),position(s),at(ms epoch),art}`.
     Sent on change and every 5 s.
-    Source: `gdbus monitor --session --dest org.mpris.MediaPlayer2.spotify --object-path /org/mpris/MediaPlayer2`.
+    `player` is the chosen MPRIS player: Spotify when it is on the bus, else the one that is Playing, else the first `org.mpris.MediaPlayer2.*` name (re-picked every 3 s while a client listens).
+    Source: `gdbus monitor --session --dest <chosen bus name> --object-path /org/mpris/MediaPlayer2`.
     Any `PropertiesChanged`/`Seeked` line triggers a refresh (debounced 50 ms) via
-    `busctl --user --json=short call org.mpris.MediaPlayer2.spotify /org/mpris/MediaPlayer2 org.freedesktop.DBus.Properties GetAll s org.mpris.MediaPlayer2.Player`.
+    `busctl --user --json=short call <chosen bus name> /org/mpris/MediaPlayer2 org.freedesktop.DBus.Properties GetAll s org.mpris.MediaPlayer2.Player`; the choice is from `busctl ... org.freedesktop.DBus ListNames`, falling back to the Spotify name when that fails.
     If gdbus exits, respawn it after 3 s. If there is no player, send `{status:"Stopped"}`.
   - `chain` = `{stream:{app,format,rate,channels,volumePct,volumeDb,corked,sink}|null,
     graph:{rate,quantum,defaultQuantum,allowedRates}, sink:{name,desc,format,rate,latencyMs,xruns},
@@ -111,7 +115,7 @@ The folders and what each owns are in [AGENTS.md](AGENTS.md). The ones this page
   - `{t:'status', tap, sink, desc, state}`
 
 ## UI (ui/)
-- **Lane** (22 px, replaces the bar): the whole track by position. Height = M, colour = lo/mid/hi mix of theme roles.
+- **Lane** (22 px, replaces the bar): the whole track by position. Height = M, colour = lo/mid/hi mix of theme roles. A status line (`#laneS`, red for a capture or device problem, yellow for a note) says in words what is wrong: `no audio: capture stopped, retrying…`, `no audio device`, `player not found: showing all audio`, `picked app not playing: nothing measured`; it is written only when it changes (decision 013). A dim `update vX.Y.Z` link opens the releases page when the server says a newer release exists; the menu item `check for updates: on/off` turns the check off.
   Playhead synced to MPRIS. Dim "ghost" of the last play from `/track`. Text overlays: title · artist | I TP LRA PLR BPM
   key | tap + vol comp.
 - **Spectrogram**: a ring of dB columns (survives resize). Palette/gain/tilt re-render the whole history. 1 column = 1 hop.

@@ -1,3 +1,17 @@
 # cmd.exe and Windows PowerShell expect CRLF; a ZIP from GitHub carries these endings too
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
+
+# not in the release ZIP (git archive): development-only material
+tests/ export-ignore
+tools/ export-ignore
+.github/ export-ignore
+decisions/ export-ignore
+HANDOFF.md export-ignore
+AGENTS.md export-ignore
+CLAUDE.md export-ignore
+tsconfig*.json export-ignore
+package-lock.json export-ignore
+docs/CHECK-BY-EYE.md export-ignore
+docs/NECKLACE-TODO.md export-ignore
+docs/necklace-handoff.md export-ignore

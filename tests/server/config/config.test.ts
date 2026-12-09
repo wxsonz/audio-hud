@@ -61,6 +61,16 @@ test("B4 When EE_DB or EE_PRESETS is set, then it replaces the "
 	assert.equal(unset.ee_presets, "/home/u/.local/share/easyeffects/output");
 });
 
+test("B6 When AUDIO_HUD_NO_UPDATE_CHECK is 1, then update_check is false; "
+	+ "otherwise true", () =>
+{
+	assert.equal(config_read({}, "linux", HOME, REPO).update_check, true);
+	const off = { AUDIO_HUD_NO_UPDATE_CHECK: "1" };
+	assert.equal(config_read(off, "linux", HOME, REPO).update_check, false);
+	const other = { AUDIO_HUD_NO_UPDATE_CHECK: "0" };
+	assert.equal(config_read(other, "linux", HOME, REPO).update_check, true);
+});
+
 test("B5 player_name is org.mpris.MediaPlayer2.spotify", () =>
 {
 	const cfg = config_read({}, "linux", HOME, REPO);

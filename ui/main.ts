@@ -11,18 +11,21 @@ import type
 } from "../shared/ui_context.ts";
 import type { t_storage } from "../lib/index.ts";
 import { lib_is_finite, lib_store_create } from "../lib/index.ts";
+import { arrange_create } from "./arrange/index.ts";
 import { controls_create } from "./controls/index.ts";
 import { faces_create } from "./faces/index.ts";
 import { feed_create } from "./feed/index.ts";
 import type { t_glide_flags } from "./feed/index.ts";
 import { hover_create } from "./hover/index.ts";
-import { lane_create, lane_text } from "./lane/index.ts";
+import { lane_create, lane_empty, lane_text } from "./lane/index.ts";
 import type { t_lane_ui } from "./lane/index.ts";
 import { layout_create } from "./layout/index.ts";
 import type { t_layout_ui } from "./layout/index.ts";
 import { nowplaying_create } from "./nowplaying/index.ts";
 import type { t_events_source, t_nowplaying } from "./nowplaying/index.ts";
-import { page_dom, page_set_html, page_set_text } from "./page/index.ts";
+import {
+	page_dom, page_set_html, page_set_on, page_set_status, page_set_text,
+} from "./page/index.ts";
 import { page_set_tile } from "./page/index.ts";
 import type { t_dom } from "./page/index.ts";
 import { playlog_create } from "./playlog/index.ts";
@@ -41,6 +44,7 @@ import { tile_rhythm_create } from "./tile_rhythm/index.ts";
 import { tile_stereo_create } from "./tile_stereo/index.ts";
 import { tile_tone_create } from "./tile_tone/index.ts";
 import { tile_track_create } from "./tile_track/index.ts";
+import { update_create } from "./update/index.ts";
 import { view_create } from "./view/index.ts";
 import { winbar_start } from "./winbar/index.ts";
 
@@ -67,6 +71,9 @@ export type t_main_env =
 	storage: t_storage | null;
 	/* location.search: ?tap= and ?embed */
 	search: string;
+	/* location.href and navigator.userAgent: for copy diagnostics */
+	href: () => string;
+	user_agent: () => string;
 	fetch: (url: string, init?: RequestInit) => Promise<t_reply>;
 	new_worker: () => t_worker;
 	open_events: () => t_events_source;
@@ -188,6 +195,7 @@ export function main_start(env: t_main_env): t_main
 	/* 1. the page, the store, the worker, the page's own flags */
 	const dom = page_dom(env.doc);
 	const store = lib_store_create("audio-hud", env.storage);
+	const update = update_create(store);
 	const worker = env.new_worker();
 	const params = new URLSearchParams(env.search);
 	const state: t_main_state =
@@ -200,6 +208,8 @@ export function main_start(env: t_main_env): t_main
 	let playlog!: t_playlog;
 	let lane!: t_lane_ui;
 	let spectrogram!: t_spectrogram;
+	/* the page errors, the last five: for copy diagnostics */
+	const errors: string[] = [];
 
 	/* 2. the look: theme, surface, the user's view */
 	const theme = theme_create({
@@ -265,6 +275,11 @@ export function main_start(env: t_main_env): t_main
 		on_vis: (on) => set_on_screen(on),
 		on_chain_change: () => layout.apply(),
 		on_theme: fetch_theme,
+		on_update: (text) =>
+		{
+			update.on_event(text);
+			refresh_text();
+		},
 	});
 	playlog = playlog_create({
 		fetch_json: (url) => main_fetch_json(env, url),
@@ -352,12 +367,27 @@ export function main_start(env: t_main_env): t_main
 		next_palette: theme.next_palette,
 		palette_name: theme.palette_name,
 		reset_means: playlog.reset_means,
+		update_on: update.enabled,
+		set_update_check: (on) =>
+		{
+			update.set_enabled(on);
+			void main_send_json(env, "POST", "/update", { check: on });
+			refresh_text();
+		},
 		post_worker: worker.post,
 		apply_view,
 		copy_text: env.copy_text,
 		clear_ee: feed.clear_ee,
 		viewport: env.viewport,
 		later: env.later,
+		page: () => ({
+			href: env.href(), user_agent: env.user_agent(),
+			errors: errors.slice(),
+		}),
+	});
+
+	const arrange = arrange_create({
+		main: dom.main, layout, hover, viewport: env.viewport, later: env.later,
 	});
 
 	/* a tile with numbers only (arrangement "num") has no canvas to draw */
@@ -370,13 +400,22 @@ export function main_start(env: t_main_env): t_main
 	function refresh_text(): void
 	{
 		const s = feed.stats();
+		const empty = lane_empty({
+			playing: nowplaying.is_playing(), level: s ? s.level : null,
+			stream: feed.stream_status(), sources: nowplaying.sources(),
+			tap: nowplaying.tap(),
+		});
+
+		page_set_on(dom.empty, empty.on);
+		page_set_text(dom.empty_sub, empty.sub);
 		const text = lane_text({
 			stats: s, tempo: feed.tempo(), stream: feed.stream_status(),
-			player: nowplaying, view,
+			player: nowplaying, view, update_html: update.note(),
 		});
 
 		page_set_text(dom.lane_title, text.title);
 		page_set_text(dom.lane_artist, text.artist);
+		page_set_status(dom.lane_status, text.status.text, text.status.level);
 		page_set_html(dom.lane_right, text.right_html);
 		if (!s)
 			return;
@@ -478,12 +517,20 @@ export function main_start(env: t_main_env): t_main
 		dom.app.classList.add("embed");
 	theme.apply(APP_DEFAULT);
 	feed.set_offset_ms(view.offset_ms());
+	/* the server checks for updates only while the page says so */
+	if (!update.enabled())
+		void main_send_json(env, "POST", "/update", { check: false });
+	arrange.install(env.win);
 	controls.install(env.win);
 	for (const name of INPUT_EVENTS)
 		env.win.addEventListener(name, () => schedule.mark_all(), LISTEN);
 	for (const name of SEEN_EVENTS)
 		env.win.addEventListener(name, note_seen, LISTEN);
 	env.doc.addEventListener("visibilitychange", () => schedule.note_visible());
+	env.win.addEventListener("error", (e: Event) =>
+		main_note_error(errors, main_event_text(e, "message")));
+	env.win.addEventListener("unhandledrejection", (e: Event) =>
+		main_note_error(errors, main_event_text(e, "reason")));
 	env.observe([
 		dom.main, dom.lane_wave, ...layout.defs().map((d) => d.el),
 		...tiles.map((t) => dom.tiles[t.id].cv),
@@ -518,6 +565,22 @@ async function main_load(
 	nowplaying.connect();
 }
 
+/* keep the last five page errors, one short line each */
+function main_note_error(errors: string[], text: string): void
+{
+	errors.push(text.replace(/\s+/g, " ").slice(0, 300));
+	if (errors.length > 5)
+		errors.shift();
+}
+
+/* a field of an error event (its message, or a rejection's reason) as text */
+function main_event_text(e: Event, field: string): string
+{
+	const v = (e as unknown as Record<string, unknown>)[field];
+
+	return v === undefined ? e.type : String(v);
+}
+
 /* localStorage can throw on access (blocked site data): then no store */
 function main_local_storage(): t_storage | null
 {
@@ -540,6 +603,8 @@ export function main_browser_env(): t_main_env
 		win: window,
 		storage: main_local_storage(),
 		search: location.search,
+		href: () => location.href,
+		user_agent: () => navigator.userAgent,
 		fetch: (url, init) => fetch(url, init),
 		new_worker: () =>
 		{

@@ -40,6 +40,10 @@ export const ROUTES: readonly t_route[] = [
 		does: "browser modules, types stripped",
 	},
 	{
+		method: "GET", path: "/icon.svg", owner: "server/assets",
+		does: "the app icon (data/icon.svg) for the page's favicon",
+	},
+	{
 		method: "GET", path: "/theme", owner: "server/theme",
 		does: "terminal scheme + app theme",
 	},
@@ -49,7 +53,11 @@ export const ROUTES: readonly t_route[] = [
 	},
 	{
 		method: "GET", path: "/events", owner: "server/events",
-		does: "SSE: now, chain, vis, theme",
+		does: "SSE: now, chain, vis, theme, update",
+	},
+	{
+		method: "POST", path: "/update", owner: "server/update",
+		does: "the page's setting: {check: false} stops the update check",
 	},
 	{
 		method: "POST", path: "/vis", owner: "server/kwin",
@@ -100,7 +108,11 @@ export type t_request_bodies =
 {
 	"POST /log": t_play_record;
 	"PUT /layout": t_layout_file;
+	"POST /update": t_update_setting;
 };
+
+/* POST /update: whether the server may ask GitHub for a newer release */
+export type t_update_setting = { check: boolean };
 
 export type t_reply_bodies =
 {
@@ -111,6 +123,7 @@ export type t_reply_bodies =
 	"GET /track": t_track_reply;
 	"GET /library": t_library_reply;
 	"POST /vis": t_ok_reply;
+	"POST /update": t_ok_reply;
 };
 
 /* GET /pcm?tap=track|heard|<sink> | tap=apps&only=a,b | tap=apps&except=a */

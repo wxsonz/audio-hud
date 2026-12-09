@@ -9,7 +9,16 @@ export type t_fake_el =
 {
 	id: string;
 	classes: Set<string>;
-	style: { flexGrow: string; width: string; height: string };
+	style: {
+		flexGrow: string; width: string; height: string; gridArea: string;
+		left: string; top: string;
+	};
+	/* the box getBoundingClientRect reports (css px); tests set it */
+	rect: { left: number; top: number; width: number; height: number };
+	/* the glides played on it (el.animate) */
+	animations: unknown[][];
+	getBoundingClientRect: () => t_fake_rect;
+	animate: (frames: unknown[]) => void;
 	/* the css size the element reports (only #main's is read) */
 	clientWidth: number;
 	clientHeight: number;
@@ -23,13 +32,32 @@ export type t_fake_el =
 	appendChild: (child: t_fake_el) => void;
 };
 
+export type t_fake_rect =
+{
+	left: number; top: number; right: number; bottom: number;
+	width: number; height: number;
+};
+
 export function fake_el(id: string): t_fake_el
 {
 	/* 1. the element, whose methods act on itself */
 	const el: t_fake_el = {
 		id,
 		classes: new Set<string>(),
-		style: { flexGrow: "", width: "", height: "" },
+		style: {
+			flexGrow: "", width: "", height: "", gridArea: "", left: "",
+			top: "",
+		},
+		rect: { left: 0, top: 0, width: 0, height: 0 },
+		animations: [],
+		getBoundingClientRect: () => ({
+			...el.rect, right: el.rect.left + el.rect.width,
+			bottom: el.rect.top + el.rect.height,
+		}),
+		animate: (frames) =>
+		{
+			el.animations.push(frames);
+		},
 		clientWidth: 0,
 		clientHeight: 0,
 		parentElement: null,
@@ -65,6 +93,8 @@ export type t_fake_page =
 	main: t_fake_el;
 	lines: t_fake_el[];
 	parking: t_fake_el;
+	overlay: t_fake_el;
+	ghost: t_fake_el;
 	el: (id: string) => t_fake_el;
 };
 
@@ -74,6 +104,8 @@ export function fake_page(): t_fake_page
 	const main = fake_el("main");
 	const lines = [0, 1, 2, 3].map((i) => fake_el(`line${i}`));
 	const parking = fake_el("parking");
+	const overlay = fake_el("gridOverlay");
+	const ghost = fake_el("gridGhost");
 	const mods = new Map<string, t_fake_el>();
 	const tiles: Record<string, { sec: t_fake_el }> = {};
 
@@ -87,13 +119,15 @@ export function fake_page(): t_fake_page
 
 	/* 2. the dom the owner reads */
 	const dom = {
-		main, lines, parking, spec_wrap: mods.get("spec"),
+		main, lines, parking, grid_overlay: overlay, grid_ghost: ghost,
+		spec_wrap: mods.get("spec"),
 		radar_wrap: mods.get("radar"), tiles,
 	} as unknown as t_dom;
 
 	for (const line of lines)
 		main.appendChild(line);
 	return {
-		dom, main, lines, parking, el: (id) => mods.get(id) as t_fake_el,
+		dom, main, lines, parking, overlay, ghost,
+		el: (id) => mods.get(id) as t_fake_el,
 	};
 }

@@ -1,5 +1,5 @@
 // The shapes ui/controls shares between its files: deps, state, menu items.
-// The state is only what is open (a picker, the menu, a drag): nothing else.
+// The state is only what is open (a picker, the menu): nothing else.
 import type { t_view } from "../view/index.ts";
 import type { t_layout_ui } from "../layout/index.ts";
 import type { t_nowplaying } from "../nowplaying/index.ts";
@@ -33,10 +33,44 @@ export type t_controls_deps =
 	copy_text: (text: string) => Promise<void>;
 	/* ui/feed: forget the Easy Effects curve (nerd mode went off) */
 	clear_ee: () => void;
+	/* the update check: its setting now, and the request to change it (the
+		page stores it and tells the server) */
+	update_on: () => boolean;
+	set_update_check: (on: boolean) => void;
 	/* the window's inner size, read at each placement */
 	viewport: () => { w: number; h: number };
 	/* run `fn` once after `ms` (the page's one timer for short tips) */
 	later: (ms: number, fn: () => void) => void;
+	/* the page's own facts for copy diagnostics (the errors are collected by
+		ui/main, the last five) */
+	page: () => t_diag_page;
+};
+
+/* what the page says about itself, for copy diagnostics */
+export type t_diag_page =
+{
+	href: string;
+	user_agent: string;
+	errors: string[];
+};
+
+/* the facts one diagnostics block states: plain text, never a track title
+	or artist */
+export type t_diag_input =
+{
+	href: string;
+	user_agent: string;
+	viewport: string;
+	tap: string;
+	sink: string;
+	sink_desc: string;
+	stream: string;
+	player: string;
+	player_status: string;
+	nerd: number;
+	layout: string;
+	hand: boolean;
+	errors: string[];
 };
 
 export type t_controls =
@@ -75,8 +109,6 @@ export type t_controls_state =
 	spick: { sel: number } | null;
 	ctx_open: boolean;
 	ctx_items: t_menu_item[];
-	/* id of the module being dragged, "" when none */
-	drag_id: string;
 };
 
 /* runs one key action: the menu items use it (returns the key's answer) */

@@ -119,6 +119,7 @@ Invariants are at the end.
 
 | Field | Type | Unit | Writer | Readers | Meaning |
 |---|---|---|---|---|---|
+| `now.player` | string | - | mpris / win | nowplaying, playlog | the player read: `spotify`, or the short bus name of another MPRIS player (`firefox`, `vlc`, ...); absent when stopped |
 | `now.status` | string | - | mpris / win | nowplaying | Playing, Paused or Stopped |
 | `now.trackid` | string | - | mpris / win | nowplaying, playlog | player's id of the track; a change = a new track scope |
 | `now.length`, `now.position` | number | s | mpris / win | nowplaying, lane | track length and position at `at` |
@@ -131,6 +132,7 @@ Invariants are at the end.
 | `chain.graph` | `t_chain_graph` or null | frames, Hz | chain | tiles | quantum now, default quantum, rates |
 | `chain.sink` | `t_chain_sink` | ms | chain | tiles | default sink, latency, xruns |
 | `chain.ee` | `t_chain_ee` | - | chain | nowplaying, tiles | Easy Effects state; `active` shows the CHAIN tile |
+| `update` | `t_update_info` | - | update | ui/update, lane | a release newer than this build: `version` (no v) and the releases page `url`; sent only when newer, at most once per 24 h, only while a page is connected |
 | `vis.on` | boolean | - | kwin | schedule | the window is on screen; false = draw nothing |
 | `theme` | `{}` | - | theme | theme (ui) | colour files changed: fetch `/theme` |
 
@@ -143,6 +145,8 @@ Invariants are at the end.
 | `/pcm` query `only`, `except` | string | app names, comma list | ui nowplaying | capture | which apps `tap=apps` links |
 | `/pcm` headers | `t_pcm_headers` | - | capture | clock | which tap and sink answered |
 | `/theme` | `t_theme_reply` | - | theme | ui theme | scheme + app colours |
+| `/icon.svg` | image/svg+xml | - | assets | page (favicon) | data/icon.svg, unchanged |
+| `POST /update` body | `t_update_setting` | - | ui update | update | `{check: boolean}`: the page's setting; false stops the GitHub check |
 | `/layout` | `t_layout_file` | - | layout (disk), ui layout (content) | ui layout | the saved layouts |
 | `/log`, `/track`, `/library` | `t_play_record`, `t_track_reply`, `t_library_reply` | - | tracklog | ui playlog | see below |
 
@@ -157,6 +161,7 @@ Invariants are at the end.
 | `layouts[i].slots[j].id` | string | - | ui layout | ui layout, schedule | visualizer id; each id once per layout |
 | `layouts[i].slots[j].w` | number | factor | ui layout | ui layout | size factor 0.3..4: the width side by side, the height when vertical |
 | `layouts[i].slots[j].nerd` | boolean | - | ui layout | ui layout | slot only shown in nerd mode |
+| `layouts[i].slots[j].cell` | `{x, y, w, h}` | grid units | ui layout (arrange) | ui layout | the slot's place on the 24 x 24 board of a hand-arranged layout, side-by-side frame (shown transposed when vertical); kept only when every slot has one and they tile the board, else the layout is dealt into lines (decision 012) |
 | `sources.mode`, `sources.apps` | string, string[] | - | ui nowplaying | ui nowplaying | which apps are captured |
 
 ## Play log (shared/track_log.ts)
@@ -204,4 +209,4 @@ The owner writes, everyone else reads through the view (FLOW-1). Methods return 
 
 ## Types covered above
 
-`t_quality t_chord_hit t_roman t_neck_names t_prog t_mode t_neck t_chord_step`: the theory answers inside `t_stats` (`roman`, `func`, `kind`, `timeline`, `prog`, `mode`, `neck`, `chordQ`). `t_method t_ok_reply t_request_bodies t_reply_bodies`: the shapes of the HTTP table above. `t_slot t_sources`: the layout file rows above. `t_now t_chain_plugin t_vis t_theme_changed t_event_name t_event_payload`: the server events above. `t_bal_band t_width_band`: the rows of `BAL` and `WIDTH_BANDS`. `t_cell t_speed t_tile_view t_tile t_drawer`: what a tile folder hands to the page (`shared/tile.ts`): `p` 0..3 is the priority of a face cell (0 printed on the picture, 1 headline, 2 detail, 3 deep); `speed` is `fast` (60 fps cap) or `slow` (30 fps cap); `level` 0 ok, 1 warn, 2 alert. `t_lane_json t_track_summary`: the play log rows above. `t_to_worker t_stream_status t_dsp_load`: the worker rows above.
+`t_quality t_chord_hit t_roman t_neck_names t_prog t_mode t_neck t_chord_step`: the theory answers inside `t_stats` (`roman`, `func`, `kind`, `timeline`, `prog`, `mode`, `neck`, `chordQ`). `t_method t_ok_reply t_request_bodies t_reply_bodies t_update_setting`: the shapes of the HTTP table above. `t_slot t_sources t_grid_cell`: the layout file rows above. `t_now t_chain_plugin t_vis t_theme_changed t_update_info t_event_name t_event_payload`: the server events above. `t_bal_band t_width_band`: the rows of `BAL` and `WIDTH_BANDS`. `t_cell t_speed t_tile_view t_tile t_drawer`: what a tile folder hands to the page (`shared/tile.ts`): `p` 0..3 is the priority of a face cell (0 printed on the picture, 1 headline, 2 detail, 3 deep); `speed` is `fast` (60 fps cap) or `slow` (30 fps cap); `level` 0 ok, 1 warn, 2 alert. `t_lane_json t_track_summary`: the play log rows above. `t_to_worker t_stream_status t_dsp_load`: the worker rows above.

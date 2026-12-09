@@ -17,37 +17,65 @@ const PLAYER = "org.mpris.MediaPlayer2.spotify";
 
 type t_fake_child = EventEmitter & { stdout: EventEmitter };
 
+type t_answer =
+{
+	/* the GetAll answer for any player not in players */
+	text: string;
+	/* the ListNames answer */
+	names: string;
+	/* a GetAll answer per bus name */
+	players: Record<string, string>;
+};
+
 type t_rig =
 {
 	exec: t_exec;
-	answer: { text: string };
+	answer: t_answer;
 	calls: string[];
 	children: t_fake_child[];
+	/* the bus name each gdbus watch was started on, in order */
+	watches: string[];
 	published: string[];
 	clock: { ms: number };
 	listening: { on: boolean };
 	deps: t_mpris_deps;
 };
 
-/* a rig: busctl answers answer.text, gdbus is a child, publish is recorded */
+/* the bus name a busctl call addresses: the 4th argument of call */
+function busctl_dest(args: string[]): string
+{
+	return args[3] ?? "";
+}
+
+/* busctl's answer: ListNames is answer.names, GetAll is the player's own */
+function busctl_answer(answer: t_answer, args: string[]): string
+{
+	if (args.includes("ListNames"))
+		return answer.names;
+	return answer.players[busctl_dest(args)] ?? answer.text;
+}
+
+/* a rig: busctl answers, gdbus is a child, publish is recorded */
 function make_rig(): t_rig
 {
-	const answer = { text: "" };
+	const answer: t_answer = { text: "", names: "", players: {} };
 	const calls: string[] = [];
 	const children: t_fake_child[] = [];
+	const watches: string[] = [];
 	const published: string[] = [];
 	const clock = { ms: 1000 };
 	const listening = { on: true };
-	/* 1. the fake player: busctl answers, gdbus is a child */
+	/* 1. the fake bus: busctl answers, gdbus is a child */
 	const exec: t_exec = {
-		run: async (cmd: string) =>
+		run: async (cmd: string, args: string[]) =>
 		{
 			calls.push(cmd);
-			return answer.text;
+			return busctl_answer(answer, args);
 		},
-		spawn: (cmd: string) =>
+		spawn: (cmd: string, args: string[]) =>
 		{
 			calls.push(cmd);
+			watches.push(args[args.indexOf("--dest") + 1] ?? "");
 			const child = Object.assign(new EventEmitter(), {
 				stdout: new EventEmitter(),
 				kill: () => undefined,
@@ -70,7 +98,8 @@ function make_rig(): t_rig
 	};
 
 	return {
-		exec, answer, calls, children, published, clock, listening, deps,
+		exec, answer, calls, children, watches, published, clock, listening,
+		deps,
 	};
 }
 
@@ -223,15 +252,16 @@ test(
 	t.mock.timers.tick(20000);
 	assert.equal(busctl_calls(rig), 1);
 
-	/* a client's refresh arms the poll; once it is gone, the poll stops */
+	/* a client's refresh arms the timers; once it is gone, they stop. The
+	   refresh is one ListNames (the choice) and one GetAll (the read) */
 	rig.listening.on = true;
 	handle.refresh();
 	await wait_for(() => rig.published.length === 2);
-	assert.equal(busctl_calls(rig), 2);
+	assert.equal(busctl_calls(rig), 3);
 	rig.listening.on = false;
 	t.mock.timers.tick(5000);
 	t.mock.timers.tick(20000);
-	assert.equal(busctl_calls(rig), 2);
+	assert.equal(busctl_calls(rig), 3);
 });
 
 test(
@@ -266,4 +296,122 @@ test(
 	await new Promise((resolve) => setTimeout(resolve, 100));
 	assert.equal(busctl_calls(rig), 2);
 	assert.match(rig.published[1], /"status":"Paused"/);
+});
+
+const FIREFOX = "org.mpris.MediaPlayer2.firefox";
+const VLC = "org.mpris.MediaPlayer2.vlc";
+
+/* busctl's ListNames answer: one array of bus names */
+function names_json(names: string[]): string
+{
+	const list = ["org.freedesktop.DBus", ...names];
+
+	return JSON.stringify({ type: "as", data: [list] });
+}
+
+/* a GetAll answer for a player with this status */
+function player_json(status: string): string
+{
+	return JSON.stringify(mpris(status, 1000000));
+}
+
+test(
+	"B8 When several players are on the bus, then Spotify is chosen even "
+	+ "when another one is Playing",
+	async () =>
+{
+	const rig = make_rig();
+
+	rig.answer.names = names_json([FIREFOX, PLAYER, VLC]);
+	rig.answer.players[FIREFOX] = player_json("Playing");
+	rig.answer.players[PLAYER] = player_json("Paused");
+	const handle = mpris_start(rig.deps);
+
+	await wait_for(() => rig.published.length === 1);
+	handle.refresh();
+	await wait_for(() => rig.published.length === 2);
+
+	const now = JSON.parse(rig.published[1] ?? "{}");
+
+	assert.equal(now.player, "spotify");
+	assert.equal(now.status, "Paused");
+	assert.equal(rig.watches.at(-1), PLAYER);
+});
+
+test(
+	"B9 When Spotify is absent, then the Playing player is chosen, else the " +
+	"first name listed; now names it and the watch follows it",
+	async () =>
+{
+	const rig = make_rig();
+
+	rig.answer.names = names_json([VLC, FIREFOX]);
+	rig.answer.players[VLC] = player_json("Paused");
+	rig.answer.players[FIREFOX] = player_json("Paused");
+	const handle = mpris_start(rig.deps);
+
+	await wait_for(() => rig.published.length === 1);
+	handle.refresh();
+	await wait_for(() => rig.published.length === 2);
+	assert.equal(JSON.parse(rig.published[1] ?? "{}").player, "vlc");
+	assert.equal(rig.watches.at(-1), VLC);
+
+	/* firefox starts playing: it is chosen and the watch moves to it */
+	rig.answer.players[FIREFOX] = player_json("Playing");
+	handle.refresh();
+	await wait_for(() => rig.published.length === 3);
+
+	const now = JSON.parse(rig.published[2] ?? "{}");
+
+	assert.equal(now.player, "firefox");
+	assert.equal(now.status, "Playing");
+	assert.equal(rig.watches.at(-1), FIREFOX);
+});
+
+test(
+	"B10 When the playing player changes, then the choice follows within a " +
+	"3 s re-pick while a client listens",
+	async (t) =>
+{
+	const rig = make_rig();
+
+	rig.answer.names = names_json([FIREFOX, VLC]);
+	rig.answer.players[FIREFOX] = player_json("Playing");
+	rig.answer.players[VLC] = player_json("Paused");
+	const handle = mpris_start(rig.deps);
+
+	t.mock.timers.enable({ apis: ["setInterval"] });
+	await wait_for(() => rig.published.length === 1);
+	handle.refresh();
+	await wait_for(() => rig.published.length === 2);
+	assert.equal(JSON.parse(rig.published[1] ?? "{}").player, "firefox");
+
+	/* vlc starts playing and firefox pauses; the next re-pick (3 s) follows */
+	rig.answer.players[FIREFOX] = player_json("Paused");
+	rig.answer.players[VLC] = player_json("Playing");
+	t.mock.timers.tick(3000);
+	await wait_for(() => rig.published.length === 3);
+
+	assert.equal(JSON.parse(rig.published[2] ?? "{}").player, "vlc");
+	assert.equal(rig.watches.at(-1), VLC);
+});
+
+test(
+	"B11 When ListNames fails, then the Spotify name is used, as before the " +
+	"choice existed",
+	async () =>
+{
+	const rig = make_rig();
+
+	rig.answer.names = "";
+	rig.answer.text = player_json("Playing");
+	rig.answer.players[FIREFOX] = player_json("Playing");
+	const handle = mpris_start(rig.deps);
+
+	await wait_for(() => rig.published.length === 1);
+	handle.refresh();
+	await wait_for(() => rig.published.length === 2);
+
+	assert.equal(JSON.parse(rig.published[1] ?? "{}").player, "spotify");
+	assert.equal(rig.watches.every((w) => w === PLAYER), true);
 });

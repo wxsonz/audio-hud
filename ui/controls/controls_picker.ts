@@ -1,4 +1,4 @@
-// The module picker, the source picker, and drag and drop of modules.
+// The module picker, the source picker, and the double-click on a module.
 // The edits of the slots are in ui/layout.
 import { lib_clamp } from "../../lib/index.ts";
 import { format_escape } from "../format/index.ts";
@@ -295,7 +295,7 @@ export function src_key(
 	}
 }
 
-/* ---------- the listeners of the pickers and of drag and drop ---------- */
+/* ---------- the listeners of the pickers and of the modules ---------- */
 
 /* a click on a cell of the picker, and any click outside it */
 function picker_listen(
@@ -325,59 +325,11 @@ function picker_listen(
 	});
 }
 
-function drop_clear(deps: t_controls_deps): void
-{
-	for (const d of deps.layout.defs())
-		d.el.classList.remove("drop-before", "drop-after");
-}
-
-/* the listeners of one module: it can be dragged, dropped on, double-clicked */
-function drag_module(
+/* a double-click on a module opens the swap picker for it (moving and
+	resizing with the pointer are ui/arrange) */
+function dblclick_module(
 	deps: t_controls_deps, st: t_controls_state, d: t_mod_def): void
 {
-	/* 1. start and end of a drag */
-	d.el.draggable = true;
-	d.el.addEventListener("dragstart", (e: DragEvent) =>
-	{
-		st.drag_id = d.id;
-		d.el.classList.add("dragging");
-		deps.hover.hide();
-		e.dataTransfer?.setData("text/plain", d.id);
-	});
-	d.el.addEventListener("dragend", () =>
-	{
-		d.el.classList.remove("dragging");
-		drop_clear(deps);
-		st.drag_id = "";
-	});
-	/* 2. over it: a mark on the left or the right half (top or bottom half
-		when the layout is vertical) */
-	d.el.addEventListener("dragover", (e: DragEvent) =>
-	{
-		if (!st.drag_id || st.drag_id === d.id)
-			return;
-		e.preventDefault();
-		const r = d.el.getBoundingClientRect();
-		let after = e.clientX > r.left + r.width / 2;
-
-		if (deps.layout.vertical())
-			after = e.clientY > r.top + r.height / 2;
-		const cls = after ? "drop-after" : "drop-before";
-
-		if (d.el.classList.contains(cls))
-			return;
-		drop_clear(deps);
-		d.el.classList.add(cls);
-	});
-	/* 3. dropped on it, or double-clicked */
-	d.el.addEventListener("drop", (e: DragEvent) =>
-	{
-		e.preventDefault();
-		const after = d.el.classList.contains("drop-after");
-
-		drop_clear(deps);
-		drag_drop(deps, st, d.id, after);
-	});
 	d.el.addEventListener("dblclick", () =>
 	{
 		const i = deps.layout.slots().findIndex((x) => x.id === d.id);
@@ -390,24 +342,10 @@ function drag_module(
 	});
 }
 
-/* the dragged module goes before or after `target`; the focus follows it */
-function drag_drop(
-	deps: t_controls_deps, st: t_controls_state,
-	target: string, after: boolean): void
-{
-	const id = st.drag_id;
-
-	if (!id || id === target)
-		return;
-	deps.layout.move_slot(id, target, after);
-	deps.view.set_focus(deps.layout.shown_ids().indexOf(id));
-	deps.apply_view();
-}
-
 export function picker_install(
 	deps: t_controls_deps, st: t_controls_state, win: Window): void
 {
 	picker_listen(deps, st, win);
 	for (const d of deps.layout.defs())
-		drag_module(deps, st, d);
+		dblclick_module(deps, st, d);
 }

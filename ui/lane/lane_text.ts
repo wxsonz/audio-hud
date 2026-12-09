@@ -9,6 +9,7 @@ import {
 	format_signed,
 } from "../format/index.ts";
 import type { t_lane_text, t_lane_text_input } from "./lane_types.ts";
+import { lane_status } from "./lane_status.ts";
 
 export function lane_text(input: t_lane_text_input): t_lane_text
 {
@@ -17,11 +18,21 @@ export function lane_text(input: t_lane_text_input): t_lane_text
 	const title = now.title || "audio-hud";
 	const artist = now.title ? ` — ${now.artist ?? ""}` : "";
 
+	/* 2. the status line: what is wrong now, if anything */
+	const status = lane_status({
+		stream: input.stream,
+		chain: input.player.chain(),
+		now,
+		sources: input.player.sources(),
+		heard: input.stats?.heard ?? false,
+	});
+
 	return {
 		title,
 		artist,
 		nums_html: lane_nums(input.stats, input.tempo),
 		right_html: lane_right(input),
+		status,
 	};
 }
 
@@ -60,6 +71,7 @@ function lane_bits(s: t_stats, tempo: t_tempo_view | null): string
 /* the right side: time, tap word, gain, PAUSED, other apps, EE facts */
 function lane_right(input: t_lane_text_input): string
 {
+	/* 1. the player's facts; 2. the words for them */
 	const { player, view } = input;
 	const now = player.now();
 	const pos = player.track_pos_s();
@@ -71,7 +83,10 @@ function lane_right(input: t_lane_text_input): string
 	const paused = view.paused() ? " <i>·</i> PAUSED" : "";
 	const tap = lane_tap_word(input.stream, player.sources());
 
-	return `${time}${format_escape(tap)}${gain_txt}${paused}`
+	/* the update note first: it is short, and the right side cuts its end */
+	const upd = input.update_html ? `${input.update_html} <i>·</i> ` : "";
+
+	return `${upd}${time}${format_escape(tap)}${gain_txt}${paused}`
 		+ lane_others(input) + lane_ee(input);
 }
 

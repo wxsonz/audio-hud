@@ -20,6 +20,9 @@ export type t_view = t_view_view &
 	help_on: () => boolean;
 	toggle_help: () => void;
 	close_help: () => void;
+	/* the first-run tip was shown: saved, so it is shown once ever */
+	hint_seen: () => boolean;
+	mark_hint_seen: () => void;
 };
 
 type t_view_state =
@@ -141,6 +144,11 @@ export function view_create(store: t_store): t_view
 		close_help: () =>
 		{
 			s.help = false;
+		},
+		hint_seen: () => store.get("hint") === "1",
+		mark_hint_seen: () =>
+		{
+			store.set("hint", "1");
 		},
 	};
 }

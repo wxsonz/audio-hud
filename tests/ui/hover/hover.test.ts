@@ -254,3 +254,34 @@ test("B6 When the tooltip shows a tip of the controls, then refresh() "
 	hover.refresh();
 	assert.equal(tip.textContent, "reading 3");
 });
+
+test("B7 While paused, a pointer move or leave changes nothing and refresh "
+	+ "asks nothing; a tip shown with show stays", () =>
+{
+	let asks = 0;
+	const { hover, main, tip } = make_hover({
+		readouts: {
+			spec: () =>
+			{
+				asks += 1;
+				return `reading ${asks}`;
+			},
+		},
+	});
+
+	/* 1. paused (a module is carried): the label of the drag shows */
+	main.fire("mousemove", move_event(110, 70, fake_module("", "spec")));
+	assert.equal(asks, 1);
+	hover.pause(true);
+	hover.show("loudness ⇄ tone", 500, 40);
+	main.fire("mousemove", move_event(120, 70, fake_module("", "spec")));
+	main.fire("mouseleave", {});
+	hover.refresh();
+	assert.equal(asks, 1);
+	assert.equal(tip.textContent, "loudness ⇄ tone");
+	assert.ok(hover.visible());
+	/* 2. unpaused: the pointer asks again */
+	hover.pause(false);
+	main.fire("mousemove", move_event(121, 70, fake_module("", "spec")));
+	assert.equal(asks, 2);
+});

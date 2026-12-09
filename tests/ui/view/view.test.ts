@@ -135,3 +135,19 @@ test("B6 paused, focus, help_on, fps start unset and are not saved", () =>
 	v.set_depth("tone", 1);
 	assert.deepEqual(st.writes, []);
 });
+
+test("B7 When mark_hint_seen() is called, then hint_seen() is true and the "
+	+ "store holds hint=1; before, it is false",
+() =>
+{
+	const data = new Map<string, string>();
+	const view = view_create({
+		get: (k) => data.get(k) ?? null,
+		set: (k, v) => void data.set(k, v),
+	});
+
+	assert.equal(view.hint_seen(), false);
+	view.mark_hint_seen();
+	assert.equal(view.hint_seen(), true);
+	assert.equal(data.get("hint"), "1");
+});

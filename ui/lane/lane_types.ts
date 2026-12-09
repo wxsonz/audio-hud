@@ -7,6 +7,7 @@ import type {
 import type {
 	t_player_view, t_stream_state, t_surface_view, t_theme_view, t_view_view,
 } from "../../shared/ui_context.ts";
+import type { t_lane_status } from "./lane_status.ts";
 
 export type t_lane_deps =
 {
@@ -27,6 +28,8 @@ export type t_lane_ui = t_drawer &
 
 export type t_lane_text_input =
 {
+	/* the update note's html (ui/update), "" when there is none */
+	update_html: string;
 	/* null until the first stats message */
 	stats: t_stats | null;
 	/* feed.tempo(): the double-time word */
@@ -43,4 +46,6 @@ export type t_lane_text =
 	artist: string;
 	nums_html: string;
 	right_html: string;
+	/* the status line: words and level (ui/lane lane_status) */
+	status: t_lane_status;
 };

@@ -14,6 +14,9 @@ import { layout_routes } from "./layout/index.ts";
 import { mpris_start } from "./mpris/index.ts";
 import { theme_route, theme_watch } from "./theme/index.ts";
 import { tracklog_open, tracklog_routes } from "./tracklog/index.ts";
+import {
+	update_file_store, update_fetch_tag, update_read_version, update_start,
+} from "./update/index.ts";
 import { win_start } from "./win/index.ts";
 import type { t_route_entry } from "./http/index.ts";
 
@@ -26,6 +29,15 @@ const exec = exec_create();
 const events = events_create();
 const quantum = await chain_default_quantum(exec);
 const has_clients = (): boolean => events.client_count() > 0;
+/* the update check: asked once a day while a page is connected */
+const update = update_start({
+	enabled: config.update_check,
+	current: update_read_version(config.repo_dir),
+	store: update_file_store(config.data_dir),
+	fetch_tag: update_fetch_tag,
+	now_ms: () => Date.now(),
+	publish: (json) => events.publish("update", json),
+});
 const routes: t_route_entry[] = [
 	...assets_routes(config.repo_dir),
 	theme_route({
@@ -35,6 +47,7 @@ const routes: t_route_entry[] = [
 	...layout_routes(config.conf_dir),
 	...tracklog_routes(tracklog_open(config.data_dir)),
 	events.route(),
+	update.route(),
 ];
 
 /* 3. the sources: Windows has its own, the rest read D-Bus and PipeWire */
@@ -79,7 +92,10 @@ else
 	}), kwin.route());
 }
 
-/* 4. the terminal's colours changed: tell the page */
+/* 4. a page connected: the update check (it does nothing when not due) */
+events.on_connect(() => void update.check());
+
+/* 4b. the terminal's colours changed: tell the page */
 theme_watch(config.cache_dir, () => events.publish("theme", "{}"));
 
 /* 5. listen, say so (the golden harness waits for this line) */

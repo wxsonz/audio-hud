@@ -37,6 +37,8 @@ export type t_harness =
 	/* run frames until none is requested (at most `max`); returns the count */
 	drain: (max?: number) => number;
 	timers: () => number;
+	/* runs the short tips and empty-state updates queued by later() */
+	flush_later: () => void;
 	/* the schedule's one-shot timers that are armed */
 	schedule_timers: () => number;
 	/* a frame is requested or a timer waits for one: the page will draw */
@@ -183,6 +185,8 @@ export async function harness_create(
 			}
 			: null,
 		search: opts.search ?? "",
+		href: () => "http://127.0.0.1:1/",
+		user_agent: () => "test-agent",
 		fetch: async (url, init): Promise<t_reply> =>
 		{
 			const method = init?.method ?? "GET";
@@ -285,6 +289,11 @@ export async function harness_create(
 			return n;
 		},
 		timers: () => timers.length,
+		flush_later: () =>
+		{
+			while (timers.length > 0)
+				timers.shift()?.();
+		},
 		schedule_timers: () => sched.size,
 		wakes: () => frames.length + sched.size,
 		resize: () => observers.forEach((fn) => fn()),

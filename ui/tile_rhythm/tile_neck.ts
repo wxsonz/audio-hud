@@ -19,7 +19,7 @@ function neck_geom(d: t_tile_deps): t_neck_geom
 	const w = d.canvas.width;
 	const h = d.canvas.height;
 
-	const r = Math.min(w, h) / 2 - 8 * d.surface.dpr();
+	const r = Math.max(0, Math.min(w, h) / 2 - 8 * d.surface.dpr());
 
 	return { cx: w / 2, cy: h / 2, r };
 }

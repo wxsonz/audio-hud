@@ -184,6 +184,15 @@ export function fake_layout(log: string[]): t_fake_layout
 			lines.v = (lines.v % 4) + 1;
 		},
 		reset_current: () => log.push("layout.reset_current"),
+		grid_on: () => false,
+		cells: () => ({}),
+		freeze: () => true,
+		snapshot: () => ({ name: "mix", slots: [] }),
+		restore: () => log.push("layout.restore"),
+		arrange: () => false,
+		hold: () => undefined,
+		overlay: () => undefined,
+		flash_grid: () => undefined,
 	};
 
 	return { layout, slots, shown, els, cur, stack, vertical, lines };
@@ -196,7 +205,7 @@ export type t_fake_world =
 	view: t_view;
 	lay: t_fake_layout;
 	dom: { help: t_fake_el; picker: t_fake_el; ctx: t_fake_el;
-		main: t_fake_el; lane: t_fake_el };
+		main: t_fake_el; lane: t_fake_el; menu: t_fake_el };
 	timers: { ms: number; fn: () => void }[];
 	stored: Map<string, string>;
 	copied: { text: string; ok: boolean };
@@ -211,7 +220,8 @@ export function fake_world(): t_fake_world
 {
 	/* 1. the real view over a map; the fakes of the other owners */
 	const log: string[] = [];
-	const stored = new Map<string, string>();
+	/* the first-run tip counts as seen: a test that wants it clears it */
+	const stored = new Map<string, string>([["hint", "1"]]);
 	const view = view_create({
 		get: (k) => stored.get(k) ?? null,
 		set: (k, v) => void stored.set(k, v),
@@ -219,7 +229,7 @@ export function fake_world(): t_fake_world
 	const lay = fake_layout(log);
 	const dom = {
 		help: fake_el(), picker: fake_el(), ctx: fake_el(),
-		main: fake_el(), lane: fake_el(),
+		main: fake_el(), lane: fake_el(), menu: fake_el(),
 	};
 	const timers: { ms: number; fn: () => void }[] = [];
 	const copied = { text: "", ok: true };
@@ -234,10 +244,12 @@ export function fake_world(): t_fake_world
 	};
 
 	/* 2. the deps */
+	/* the update check's setting, as the page keeps it */
+	const update = { on: true };
 	const deps = {
 		dom: {
 			help: dom.help.el, picker: dom.picker.el, ctx_menu: dom.ctx.el,
-			main: dom.main.el, lane: dom.lane.el,
+			main: dom.main.el, lane: dom.lane.el, menu_btn: dom.menu.el,
 		},
 		view,
 		layout: lay.layout,
@@ -257,7 +269,13 @@ export function fake_world(): t_fake_world
 			visible: () => false,
 			refresh: () => undefined,
 		},
-		feed: { stats: () => stats.v },
+		feed: {
+			stats: () => stats.v,
+			stream_status: () => ({
+				track: "live", heard: "off", tap: "track",
+				sink: "easyeffects_sink", desc: "Easy Effects Sink",
+			}),
+		},
 		library: { mean: (k: string) => (k === "PSR" ? 8.34 : NaN) },
 		player: {
 			now: () => ({ title: "Song", artist: "Band" }),
@@ -286,8 +304,18 @@ export function fake_world(): t_fake_world
 			return Promise.reject(new Error("no"));
 		},
 		clear_ee: () => log.push("clear_ee"),
+		update_on: () => update.on,
+		set_update_check: (on: boolean) =>
+		{
+			update.on = on;
+			log.push(`update_check ${on}`);
+		},
 		viewport: () => ({ w: 1000, h: 600 }),
 		later: (ms: number, fn: () => void) => void timers.push({ ms, fn }),
+		page: () => ({
+			href: "http://127.0.0.1:8080/", user_agent: "test-agent",
+			errors: ["TypeError: boom"],
+		}),
 	} as unknown as t_controls_deps;
 
 	return { deps, log, view, lay, dom, timers, stored, copied, stats, player };

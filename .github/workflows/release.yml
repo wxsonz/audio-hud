@@ -1,0 +1,40 @@
+# A tag v* builds audio-hud-<tag>.zip (what a user runs on Windows: no tests, no dev notes)
+# and publishes it as a GitHub release. The same gate as check.yml runs first, so a broken tag ships nothing.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+      # tests/ui/cdp.ts starts `chromium`; the runner ships Google Chrome
+      - name: chromium on PATH
+        run: |
+          mkdir -p "$HOME/bin"
+          ln -s "$(command -v google-chrome)" "$HOME/bin/chromium"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - run: npm ci
+      - run: npm run check:final
+      # the ZIP holds HEAD of the tag; .gitattributes export-ignore drops the development-only paths
+      - name: build the ZIP
+        run: |
+          git archive --format=zip --prefix=audio-hud/ -o "audio-hud-${GITHUB_REF_NAME}.zip" HEAD
+          unzip -l "audio-hud-${GITHUB_REF_NAME}.zip" | tail -n 1
+      - name: create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "audio-hud-${GITHUB_REF_NAME}.zip" \
+            --title "$GITHUB_REF_NAME" --generate-notes

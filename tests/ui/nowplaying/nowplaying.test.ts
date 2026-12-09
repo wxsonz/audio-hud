@@ -45,6 +45,7 @@ function make_rig(overrides: { embedded?: boolean; launcher_tap?: string;
 		on_vis: (on) => void calls.push(`vis:${on}`),
 		on_chain_change: () => void calls.push("chain_change"),
 		on_theme: () => void calls.push("theme"),
+		on_update: (text) => void calls.push(`update:${text}`),
 	});
 
 	player.connect();
@@ -295,4 +296,13 @@ test("B8 A repeated now of a paused player marks nothing; a change does",
 	r.send("now", { ...paused, status: "Playing", position: 9, at: 12000 });
 	r.send("now", { ...paused, status: "Playing", position: 9, at: 17000 });
 	assert.equal(marks(), 4);
+});
+
+test("B9 an update event is handed to on_update as its JSON text", () =>
+{
+	const { calls, send } = make_rig();
+
+	send("update", '{"version":"1.2.0","url":"u"}');
+	assert.deepEqual(calls.filter((c) => c.startsWith("update:")),
+		['update:{"version":"1.2.0","url":"u"}']);
 });

@@ -12,7 +12,7 @@ import type { t_rig } from "../../golden/server_harness.ts";
 import
 {
 	cdp_call, cdp_click, cdp_close, cdp_close_page, cdp_eval, cdp_key,
-	cdp_launch, cdp_open, cdp_wait,
+	cdp_drag, cdp_launch, cdp_open, cdp_wait,
 } from "../cdp.ts";
 import type { t_browser, t_page } from "../cdp.ts";
 
@@ -199,7 +199,7 @@ const GEOM = `(() => {
 		main_w: main.clientWidth, main_h: main.clientHeight,
 		radar_w: radar.offsetWidth, radar_h: radar.offsetHeight,
 		loud_w: loud.offsetWidth, loud_h: loud.offsetHeight,
-		lines: [...main.children].filter((l) =>
+		lines: [...main.querySelectorAll(":scope > .line")].filter((l) =>
 			getComputedStyle(l).display !== "none")
 			.map((l) => l.querySelectorAll(".mod:not(.off)").length),
 	};
@@ -345,5 +345,76 @@ test(
 	await cdp_wait(page, "line1.classList.contains('off')");
 	await sleep(500);
 	assert.deepEqual((await cdp_eval<t_geom>(page, GEOM)).lines, [n]);
+	assert.deepEqual(unexpected(page), []);
+});
+
+/* the box of an element on the page, css px */
+const BOX = (id: string): string => `(() => {
+	const r = document.getElementById("${id}").getBoundingClientRect();
+	return { l: r.left, t: r.top, w: r.width, h: r.height };
+})()`;
+type t_box = { l: number; t: number; w: number; h: number };
+
+test(
+	"B9 drag a module's centre onto another: it is carried (held, still " +
+	"drawn), the grid shows, the two trade cells; an edge drag resizes; " +
+	"R deals again (decision 012)",
+	async (t) =>
+{
+	/* 1. one row; the loudness tile's left edge, 3 units to the left
+		(into the radar, the one with room): the layout becomes a board
+		(decision 012) */
+	const page = await open_page(t);
+
+	await layout_loaded(page);
+	const unit = (await cdp_eval<number>(page, "main.clientWidth")) / 24;
+	const loud0 = await cdp_eval<t_box>(page, BOX("t-loud"));
+	const edge: [number, number] = [loud0.l + 3, loud0.t + 40];
+
+	await cdp_drag(page, edge, [edge[0] - 3 * unit, edge[1]]);
+	await sleep(400);
+	const spec1 = await cdp_eval<t_box>(page, BOX("specWrap"));
+	const loud1 = await cdp_eval<t_box>(page, BOX("t-loud"));
+
+	assert.equal(await cdp_eval<boolean>(page,
+		"main.classList.contains('grid')"), true);
+	assert.ok(loud1.w > loud0.w + unit, `${loud0.w} -> ${loud1.w}`);
+
+	/* 2. carried: held and following, the grid and the landing cell show,
+		the spectrogram still has its canvas */
+	const mid = (b: t_box): [number, number] =>
+		[b.l + b.w / 2, b.t + b.h / 2];
+
+	await cdp_drag(page, mid(spec1), mid(loud1), async () =>
+	{
+		const st = await cdp_eval<{
+			held: boolean; overlay: boolean; ghost: boolean; canvas: number;
+		}>(page, `({
+			held: specWrap.classList.contains("held"),
+			overlay: gridOverlay.classList.contains("on"),
+			ghost: gridGhost.classList.contains("on"),
+			canvas: document.getElementById("spec").width,
+		})`);
+
+		assert.deepEqual({ ...st, canvas: st.canvas > 10 },
+			{ held: true, overlay: true, ghost: true, canvas: true });
+	});
+	await sleep(400);
+
+	/* 3. let go: the two traded cells */
+	const spec2 = await cdp_eval<t_box>(page, BOX("specWrap"));
+	const loud2 = await cdp_eval<t_box>(page, BOX("t-loud"));
+
+	assert.equal(await cdp_eval<boolean>(page,
+		"specWrap.classList.contains('held')"), false);
+	assert.ok(Math.abs(spec2.l - loud1.l) < 2, `${spec2.l} vs ${loud1.l}`);
+	assert.ok(Math.abs(loud2.l - spec1.l) < 2, `${loud2.l} vs ${spec1.l}`);
+	assert.ok(Math.abs(spec2.w - loud1.w) < 2, "it took the cell's size");
+	await assert_canvases(page);
+
+	/* 5. R: back to the dealt default, for the tests after */
+	await cdp_key(page, "R");
+	await cdp_wait(page, "!main.classList.contains('grid')");
+	await sleep(400);
 	assert.deepEqual(unexpected(page), []);
 });

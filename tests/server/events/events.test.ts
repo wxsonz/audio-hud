@@ -62,13 +62,15 @@ function frame(name: string, data: string): string
 
 test(
 	"B1 When a client connects, then it gets : hi, then the latest " +
-	"now, chain, vis, theme that exist, in that order, then on_connect runs",
+	"now, chain, vis, theme, update that exist, in that order, then " +
+	"on_connect runs",
 	() =>
 {
 	const events = events_create();
 	const client = make_client();
 	const seen: number[] = [];
 
+	events.publish("update", '{"version":"1.2.0"}');
 	events.publish("vis", '{"on":true}');
 	events.publish("now", '{"title":"a"}');
 	events.on_connect(() => seen.push(client.sent.length));
@@ -77,9 +79,10 @@ test(
 		": hi\n\n",
 		frame("now", '{"title":"a"}'),
 		frame("vis", '{"on":true}'),
+		frame("update", '{"version":"1.2.0"}'),
 	]);
-	/* the hook ran after the three writes of the replay */
-	assert.deepEqual(seen, [3]);
+	/* the hook ran after the four writes of the replay */
+	assert.deepEqual(seen, [4]);
 });
 
 test("B2 When publish is called, then every connected client gets it", () =>

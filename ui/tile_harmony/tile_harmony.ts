@@ -26,7 +26,8 @@ function harm_geom(deps: t_tile_deps): t_geom
 	const w = deps.canvas.width;
 	const h = deps.canvas.height;
 	const size = Math.min(w, h);
-	const R = size / 2 - 2 * deps.surface.dpr();
+	/* never negative: a module sized by hand can be very small */
+	const R = Math.max(0, size / 2 - 2 * deps.surface.dpr());
 
 	return { cx: w / 2, cy: h / 2, R, r0: R * 0.56, size };
 }

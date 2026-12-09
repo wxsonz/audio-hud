@@ -208,7 +208,15 @@ function column_audio(deps: t_controls_deps, run: t_run_key): t_column
 		{ label: pause, key: "space", act: () => run(" ") },
 		{ label: "reset track stats", key: "r", act: () => run("r") },
 		{ label: "copy track card", key: "c", act: () => run("c") },
+		{ label: "copy diagnostics", key: "D", act: () => run("D") },
 	);
+	/* 3. the update check: a request, the page keeps the setting */
+	const check = deps.update_on();
+
+	items.push({
+		label: `check for updates: ${check ? "on" : "off"}`,
+		act: () => deps.set_update_check(!check),
+	});
 	return ["audio", items];
 }
 
@@ -274,12 +282,27 @@ export function menu_open(
 	el.style.top = `${lib_clamp(at.y, 2, y_max)}px`;
 }
 
+/* the menu button in the lane: a click opens the menu under it, or closes it */
+function menu_from_button(
+	deps: t_controls_deps, st: t_controls_state, run: t_run_key): void
+{
+	if (st.ctx_open)
+	{
+		menu_close(deps, st);
+		return;
+	}
+	const r = deps.dom.menu_btn.getBoundingClientRect();
+
+	menu_open(deps, st, run, { x: r.left, y: r.bottom + 2, id: null });
+}
+
 /* the listeners of the menu: open, run an item, close on an outside click */
 export function menu_install(
 	deps: t_controls_deps, st: t_controls_state,
 	run: t_run_key, win: Window): void
 {
 	const el = deps.dom.ctx_menu;
+	const btn = deps.dom.menu_btn;
 
 	/* 1. a right click opens it on the module under the pointer */
 	win.addEventListener("contextmenu", (e: MouseEvent) =>
@@ -306,7 +329,13 @@ export function menu_install(
 		menu_close(deps, st);
 		it?.act();
 	});
-	/* 3. a click anywhere else closes it */
+	/* 3. the menu button: its press stays away from the window (a drag) */
+	btn.addEventListener("mousedown", (e: MouseEvent) =>
+	{
+		e.stopPropagation();
+	});
+	btn.addEventListener("click", () => menu_from_button(deps, st, run));
+	/* 4. a click anywhere else closes it */
 	win.addEventListener("mousedown", (e: MouseEvent) =>
 	{
 		if (st.ctx_open && !el.contains(e.target as Node))

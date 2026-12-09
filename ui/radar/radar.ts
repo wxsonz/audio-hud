@@ -66,7 +66,10 @@ function radar_geom(size: number, dpr: number): t_geom
 	const small = size < 260 * dpr;
 	const margin = (small ? 16 : 30) * dpr;
 
-	return { size, cx: size / 2, cy: size / 2, r: size / 2 - margin, small };
+	return {
+		size, cx: size / 2, cy: size / 2, r: Math.max(0, size / 2 - margin),
+		small,
+	};
 }
 
 function radar_geom_of(s: t_radar_state): t_geom

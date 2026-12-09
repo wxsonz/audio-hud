@@ -2,7 +2,7 @@
 // module elements in order and sizes them.
 import type
 {
-	t_layout_file, t_slot, t_sources,
+	t_grid_cell, t_layout, t_layout_file, t_slot, t_sources,
 } from "../../shared/index.ts";
 import type
 {
@@ -19,6 +19,16 @@ import
 	FULL_W, GLANCE_W, LINES_MAX, MOD_META, MODULE_IDS, NERD_W,
 	SQUARE_MAX_SHARE,
 } from "./layout_defs.ts";
+import type { t_arrange_op } from "./layout_board.ts";
+import
+{
+	board_add, board_area, board_aspect, board_arrange, board_clear,
+	board_freeze, board_on, board_remove, board_scale, board_shown,
+	board_square_px, board_swap_visible,
+} from "./layout_board.ts";
+import { GRID } from "./layout_grid.ts";
+import type { t_cells, t_side } from "./layout_grid.ts";
+import { glide_measure, glide_play } from "./layout_glide.ts";
 import type { t_layout_state } from "./layout_file.ts";
 import
 {
@@ -75,12 +85,24 @@ export type t_layout_ui =
 	cycle_stack: () => void;
 	cycle_lines: () => void;
 	reset_current: () => void;
+	/* the board of a hand-arranged layout (decision 012) */
+	grid_on: () => boolean;
+	cells: () => t_cells;
+	freeze: () => boolean;
+	snapshot: () => t_layout;
+	restore: (saved: t_layout) => void;
+	arrange: (op: t_arrange_op) => boolean;
+	hold: (id: string) => void;
+	overlay: (on: boolean, ghost?: t_grid_cell | null) => void;
+	flash_grid: () => void;
 };
 
 /* the direction setting of a layout: auto follows the shape of #main */
 export type t_stack = "auto" | "side" | "vertical";
 
 const SAVE_QUIET_MS = 300;
+/* the grid shows this long after an edit made with a key */
+const FLASH_MS = 900;
 
 /* the element of a module: the spectrogram and radar wraps, or a tile */
 function mod_element(dom: t_dom, id: string): HTMLElement
@@ -153,6 +175,9 @@ export function layout_create(deps: t_layout_deps): t_layout_ui
 	const state: t_layout_state = layout_state_create();
 	const defs = mod_defs(deps.dom);
 	let timer: number | null = null;
+	let flash: number | null = null;
+	/* the module the pointer carries: it follows the pointer, not the glide */
+	let held = "";
 
 	const slots = (): t_slot[] => state.layouts[state.cur].slots;
 	const vertical = (): boolean => layout_is_vertical(
@@ -169,6 +194,9 @@ export function layout_create(deps: t_layout_deps): t_layout_ui
 	const lines = (): number => state.layouts[state.cur].lines ?? 1;
 	const def = (id: string): t_mod_def | undefined =>
 		defs.find((d) => d.id === id);
+	const el_of = (id: string): HTMLElement => mod_element(deps.dom, id);
+	const grid_on = (): boolean => board_on(slots());
+	const cells = (): t_cells => board_shown(slots(), shown_ids(), vertical());
 
 	/* 2. which slots show: known, nerd only in nerd mode, chain with a stack */
 	const slot_on = (sl: t_slot): boolean =>
@@ -206,16 +234,53 @@ export function layout_create(deps: t_layout_deps): t_layout_ui
 		save();
 	}
 
+	/* every module glides from where it was to where apply put it */
 	function apply(): void
 	{
-		/* 1. the direction, and the lines the shown modules are dealt into */
+		const before = glide_measure(defs.map((d) => d.el));
+
+		deps.dom.main.classList.toggle("vertical", vertical());
+		deps.dom.main.classList.toggle("grid", grid_on());
+		if (grid_on())
+			apply_board();
+		else
+			apply_lines();
+		park();
+		deps.queue_layout();
+		glide_play(before, held ? el_of(held) : null);
+	}
+
+	/* a hand-arranged layout: each shown module on its cell of the grid */
+	function apply_board(): void
+	{
+		const at = cells();
+
+		deps.dom.lines.forEach((el, i) => el.classList.toggle("off", i > 0));
+		for (const sl of slots())
+		{
+			const d = def(sl.id);
+
+			if (!d)
+				continue;
+			deps.dom.lines[0].appendChild(d.el);
+			d.el.classList.toggle("off", !at[sl.id]);
+			const area = at[sl.id] ? board_area(at[sl.id]) : "";
+
+			if (d.el.style.gridArea !== area)
+				d.el.style.gridArea = area;
+		}
+	}
+
+	/* dealt lines: the modules in slot order, sized by the width tables */
+	function apply_lines(): void
+	{
+		/* 1. the lines the shown modules are dealt into */
 		const seen = new Set<string>();
 		const table = width_table(deps.view);
 		const sizes = layout_line_sizes(shown_ids().length, lines());
 		let line = 0;
 		let in_line = 0;
 
-		deps.dom.main.classList.toggle("vertical", vertical());
 		deps.dom.lines.forEach((el, i) =>
 			el.classList.toggle("off", i >= sizes.length));
 
@@ -239,6 +304,8 @@ export function layout_create(deps: t_layout_deps): t_layout_ui
 				in_line++;
 			deps.dom.lines[line].appendChild(d.el);
 			d.el.classList.toggle("off", !on);
+			if (d.el.style.gridArea)
+				d.el.style.gridArea = "";
 			if (d.square)
 				continue;
 			const depth_k = deps.view.depth(sl.id) === 2 ? 3 : 1;
@@ -249,13 +316,18 @@ export function layout_create(deps: t_layout_deps): t_layout_ui
 				d.el.style.flexGrow = grow;
 		}
 
-		/* 3. the rest wait in #parking */
+	}
+
+	/* the modules no slot names wait in #parking */
+	function park(): void
+	{
+		const named = new Set(slots().map((sl) => sl.id));
+
 		for (const d of defs)
 		{
-			if (!seen.has(d.id) && d.el.parentElement !== deps.dom.parking)
+			if (!named.has(d.id) && d.el.parentElement !== deps.dom.parking)
 				deps.dom.parking.appendChild(d.el);
 		}
-		deps.queue_layout();
 	}
 
 	/* #main has a new size: the auto direction again, and the radar, a
@@ -266,16 +338,38 @@ export function layout_create(deps: t_layout_deps): t_layout_ui
 		const vert = vertical();
 
 		if (main.classList.contains("vertical") !== vert)
+		{
 			main.classList.toggle("vertical", vert);
+			if (grid_on())
+				apply_board();
+		}
 		const used = layout_line_sizes(shown_ids().length, lines()).length;
-		const side = `${layout_square_px(
-			vert, main.clientWidth, main.clientHeight, used)}px`;
+		const radar = cells().radar;
+		const px = grid_on() && radar
+			? board_square_px(radar, main.clientWidth, main.clientHeight)
+			: layout_square_px(vert, main.clientWidth, main.clientHeight, used);
+		const side = `${px}px`;
 		const st = deps.dom.radar_wrap.style;
 
 		if (st.width !== side)
 			st.width = side;
 		if (st.height !== side)
 			st.height = side;
+	}
+
+	/* the grid lines over #main, and the cell a carried module would take */
+	function overlay(on: boolean, ghost: t_grid_cell | null): void
+	{
+		const g = deps.dom.grid_ghost;
+
+		deps.dom.grid_overlay.classList.toggle("on", on);
+		g.classList.toggle("on", on && ghost !== null);
+		if (!ghost)
+			return;
+		g.style.left = `${ghost.x / GRID * 100}%`;
+		g.style.top = `${ghost.y / GRID * 100}%`;
+		g.style.width = `${ghost.w / GRID * 100}%`;
+		g.style.height = `${ghost.h / GRID * 100}%`;
 	}
 
 	async function load(): Promise<t_layout_file | null>
@@ -305,29 +399,56 @@ export function layout_create(deps: t_layout_deps): t_layout_ui
 		},
 		move_focused(focus, dir)
 		{
-			if (!edit_swap_visible(slots(), shown_ids(), focus, dir))
+			const swap = grid_on() ? board_swap_visible : edit_swap_visible;
+
+			if (!swap(slots(), shown_ids(), focus, dir))
 				return focus;
 			edited();
 			return focus + dir;
 		},
 		move_slot(id, target, after)
 		{
-			if (edit_move_slot(slots(), id, target, after))
+			const done = grid_on()
+				? board_arrange(slots(), {
+					kind: "insert", id, target,
+					side: (vertical() ? ["t", "b"] : ["l", "r"])[+after] as
+						t_side,
+				}, vertical())
+				: edit_move_slot(slots(), id, target, after);
+
+			if (done)
 				edited();
 		},
 		choose(mode, at, id)
 		{
-			edit_choose(slots(), mode, at, id);
+			/* on the board, add splits a cell; one that cannot goes back to
+				dealt lines */
+			const board = mode === "add" && grid_on();
+
+			const aspect = board_aspect(deps.dom, vertical());
+
+			if (!board || !board_add(slots(), at, id, aspect))
+			{
+				if (board)
+					board_clear(slots());
+				edit_choose(slots(), mode, at, id);
+			}
 			edited();
 		},
 		remove_at(i)
 		{
-			if (edit_remove(slots(), i))
+			const done = grid_on() && board_remove(slots(), i);
+
+			if (!done && grid_on())
+				board_clear(slots());
+			if (done || edit_remove(slots(), i))
 				edited();
 		},
 		scale_width(i, factor)
 		{
-			if (edit_scale(slots(), i, factor))
+			const scale = grid_on() ? board_scale : edit_scale;
+
+			if (scale(slots(), i, factor))
 				edited();
 		},
 		toggle_nerd_only(i)
@@ -351,9 +472,11 @@ export function layout_create(deps: t_layout_deps): t_layout_ui
 		},
 		cycle_lines()
 		{
+			/* dealt again: a hand arrangement gives way to the lines */
 			const cur = state.layouts[state.cur];
-			const next = (lines() % LINES_MAX) + 1;
+			const next = grid_on() ? lines() : (lines() % LINES_MAX) + 1;
 
+			board_clear(cur.slots);
 			if (next === 1)
 				delete cur.lines;
 			else
@@ -364,6 +487,47 @@ export function layout_create(deps: t_layout_deps): t_layout_ui
 		{
 			state.layouts[state.cur] = layout_defaults()[state.cur];
 			edited();
+		},
+		grid_on, cells, hold: (id) =>
+		{
+			held = id;
+		},
+		freeze()
+		{
+			if (grid_on())
+				return true;
+			const screen = { dom: deps.dom, el_of, vertical: vertical() };
+
+			if (!board_freeze(screen, slots(), shown_ids()))
+				return false;
+			edited();
+			return true;
+		},
+		snapshot: () => structuredClone(state.layouts[state.cur]),
+		restore(saved)
+		{
+			state.layouts[state.cur] = structuredClone(saved);
+			edited();
+		},
+		arrange(op)
+		{
+			if (!grid_on() || !board_arrange(slots(), op, vertical()))
+				return false;
+			edited();
+			return true;
+		},
+		overlay: (on, ghost) => overlay(on, ghost ?? null),
+		flash_grid()
+		{
+			overlay(true, null);
+			if (flash !== null)
+				deps.clear_timer(flash);
+			flash = deps.set_timer(() =>
+			{
+				flash = null;
+				if (!held)
+					overlay(false, null);
+			}, FLASH_MS);
 		},
 	};
 }

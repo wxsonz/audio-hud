@@ -12,3 +12,7 @@ export
 {
 	layout_defaults, layout_make_slots, layout_sanitize,
 } from "./layout_file.ts";
+export { GRID, GRID_MIN } from "./layout_grid.ts";
+export type { t_cells, t_side } from "./layout_grid.ts";
+export type { t_arrange_op } from "./layout_board.ts";
+export { glide_box, glide_from, GLIDE_MS } from "./layout_glide.ts";

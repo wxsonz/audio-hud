@@ -95,3 +95,48 @@ test(
 	assert.equal(rules(css), rules(block));
 	assert.equal(/hud\.ts/.test(css), false, "no comment still names hud.ts");
 });
+
+test("B5 When page_dom runs, then menu_btn is #menuBtn in #lane before "
+	+ "#winctl, and empty is #empty in #main with empty_sub inside; "
+	+ "page_set_on writes only when the class differs",
+() =>
+{
+	const f = fake_page(INDEX_HTML);
+	const dom = folder.page_dom(f.doc);
+	const parent = (el: unknown) =>
+		(el as { parent: unknown }).parent;
+	const lane = f.by_id("lane") as unknown as { kids: unknown[] };
+
+	assert.equal(dom.menu_btn, f.by_id("menuBtn"));
+	assert.equal(parent(dom.menu_btn), f.by_id("lane"));
+	assert.ok(lane.kids.indexOf(dom.menu_btn) < lane.kids.indexOf(
+		f.by_id("winctl")), "the menu button sits left of the window buttons");
+	assert.equal(dom.empty, f.by_id("empty"));
+	assert.equal(parent(dom.empty), f.by_id("main"));
+	assert.equal(dom.empty_sub, f.by_id("emptySub"));
+	assert.equal(parent(dom.empty_sub), f.by_id("empty"));
+	folder.page_set_on(dom.empty, true);
+	assert.equal(dom.empty.classList.contains("on"), true);
+	f.log.length = 0;
+	folder.page_set_on(dom.empty, true);
+	assert.deepEqual(f.log, []);
+});
+
+test("B6 index.html links the icon as /icon.svg; page_set_status writes its "
+	+ "text and level only when they differ", () =>
+{
+	assert.match(INDEX_HTML, /<link rel="icon" href="\/icon\.svg">/);
+	const f = fake_page(INDEX_HTML);
+	const dom = folder.page_dom(f.doc);
+
+	assert.equal(dom.lane_status, f.by_id("laneS"));
+	folder.page_set_status(dom.lane_status, "no audio device", "bad");
+	assert.equal(dom.lane_status.textContent, "no audio device");
+	assert.equal(dom.lane_status.classList.contains("bad"), true);
+	f.log.length = 0;
+	folder.page_set_status(dom.lane_status, "no audio device", "bad");
+	assert.deepEqual(f.log, []);
+	folder.page_set_status(dom.lane_status, "", "");
+	assert.equal(dom.lane_status.classList.contains("bad"), false);
+	assert.equal(dom.lane_status.textContent, "");
+});

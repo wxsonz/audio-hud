@@ -2,9 +2,11 @@
 // layout file and the body of its save.
 import type
 {
-	t_layout, t_layout_file, t_slot, t_sources,
+	t_grid_cell, t_layout, t_layout_file, t_slot, t_sources,
 } from "../../shared/index.ts";
 import { lib_clamp } from "../../lib/index.ts";
+import { grid_valid } from "./layout_grid.ts";
+import type { t_cells } from "./layout_grid.ts";
 import
 {
 	LAYOUT_SPECS, LINES_MAX, MODULE_IDS, SLOT_W_MAX, SLOT_W_MIN,
@@ -65,9 +67,20 @@ function slot_of(item: unknown, seen: Set<string>): t_slot | null
 	return { id: x.id, w };
 }
 
+/* a saved cell when it is four numbers; grid_valid checks the rest */
+function cell_of(raw: unknown): t_grid_cell | null
+{
+	const c = record_of(raw);
+	const out = {
+		x: Number(c.x), y: Number(c.y), w: Number(c.w), h: Number(c.h),
+	};
+
+	return Object.values(out).every(Number.isFinite) ? out : null;
+}
+
 /* junk in, a safe layout out: the first of each known id, widths 0.3..4;
 	`vertical` only when a boolean (absent = auto), `lines` only when a
-	whole 2..4 */
+	whole 2..4; cells only when every slot has one and they tile the board */
 export function layout_sanitize(raw: unknown, i: number): t_layout
 {
 	/* 1. the saved fields, and the default this index falls back to */
@@ -77,13 +90,26 @@ export function layout_sanitize(raw: unknown, i: number): t_layout
 	const list: unknown[] = Array.isArray(rec.slots) ? rec.slots : [];
 	const slots: t_slot[] = [];
 
-	/* 2. keep the slots that are valid */
+	/* 2. keep the slots that are valid, and their cells (all or none) */
+	const cells: t_cells = {};
+
 	for (const item of list)
 	{
 		const slot = slot_of(item, seen);
 
-		if (slot)
-			slots.push(slot);
+		if (!slot)
+			continue;
+		slots.push(slot);
+		const cell = cell_of(record_of(item).cell);
+
+		if (cell)
+			cells[slot.id] = cell;
+	}
+	if (slots.length && slots.every((sl) => cells[sl.id])
+		&& grid_valid(cells))
+	{
+		for (const sl of slots)
+			sl.cell = cells[sl.id];
 	}
 
 	/* 3. an empty layout takes the default's slots, or just the spectrogram */

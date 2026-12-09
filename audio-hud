@@ -3,19 +3,198 @@
 #   audio-hud              tap "track": before Easy Effects, Spotify's volume added back (default)
 #   audio-hud heard        tap "heard": what reaches the speakers (follows the default sink)
 #   audio-hud SINK         any other sink by name
+#   audio-hud serve        the server alone, no window (for the Spotify pane)
+#   audio-hud check        list what is missing, then exit (0 = all there)
+#   audio-hud dev [...]    the server restarts itself when a server file changes (for developers)
+# A second start opens the window of the running server instead of starting another one.
+# Browser: chromium, chromium-browser, google-chrome(-stable), brave(-browser), microsoft-edge(-stable),
+# or the one named in AUDIO_HUD_BROWSER. Port: PORT (default 7787; the next ten are tried if it is taken).
 # Close the window (or Ctrl+C) to stop. In the window press ? for keys (n = nerd mode). Checks: npm run check
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 PORT=${PORT:-7787}
-# audio-hud serve: the server alone, for the pane inside Spotify (w_spicetify, ~/_dot/spicetify-theme)
-if [[ ${1:-} == serve ]]; then exec node --no-warnings server/main.ts; fi
-node --no-warnings --watch server/main.ts &   # restarts itself when a server file changes; the page reconnects
-SERVER=$!
-trap 'kill $SERVER 2>/dev/null' EXIT
-sleep 0.3
+NODE_MIN=26
+
+usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; }
+
+# --- what is needed, and how to get it -------------------------------------------------------
+
+# the distro's package manager, or nothing if none of the usual ones is here
+pkg_manager() {
+  local m
+  for m in pacman apt-get dnf zypper; do
+    if command -v "$m" >/dev/null 2>&1; then echo "$m"; return 0; fi
+  done
+  return 1
+}
+
+# package that provides command $1 on package manager $2
+pkg_for() {
+  case "$1:$2" in
+    pw-*:pacman)     echo pipewire ;;
+    pw-*:apt-get)    echo pipewire-bin ;;
+    pw-*:dnf)        echo pipewire-utils ;;
+    pw-*:zypper)     echo pipewire-tools ;;
+    pactl:pacman)    echo libpulse ;;
+    pactl:*)         echo pulseaudio-utils ;;
+    gdbus:pacman|gdbus:dnf) echo glib2 ;;
+    gdbus:apt-get)   echo libglib2.0-bin ;;
+    gdbus:zypper)    echo glib2-tools ;;
+    busctl:*)        echo systemd ;;
+    chromium:*)      echo chromium ;;
+    node:*)          echo nodejs ;;
+    *)               echo "$1" ;;
+  esac
+}
+
+install_cmd() { # $1 = manager, $2 = package(s)
+  case "$1" in
+    pacman)  echo "sudo pacman -S $2" ;;
+    apt-get) echo "sudo apt install $2" ;;
+    dnf)     echo "sudo dnf install $2" ;;
+    zypper)  echo "sudo zypper install $2" ;;
+    *)       echo "install $2 with your package manager" ;;
+  esac
+}
+
+# the first browser found: $AUDIO_HUD_BROWSER, then the usual names
+find_browser() {
+  local b
+  if [[ -n ${AUDIO_HUD_BROWSER:-} ]]; then
+    command -v -- "$AUDIO_HUD_BROWSER" 2>/dev/null
+    return
+  fi
+  for b in chromium chromium-browser google-chrome-stable google-chrome brave-browser brave microsoft-edge-stable microsoft-edge; do
+    if command -v "$b" >/dev/null 2>&1; then command -v "$b"; return 0; fi
+  done
+  return 1
+}
+
+# prints one line per missing item (to stderr) and returns 1 if there is any; $1 = "browser" when a window is opened
+check_deps() {
+  local want_browser=${1:-} mgr node_ver major c p bad=0
+  local -a labels=() pkgs=() groups=()
+  local -A by_pkg=()
+  mgr=$(pkg_manager || true)
+  # miss LABEL PACKAGE: remember one missing item; items with the same package share one install line
+  miss() { labels+=("$1"); pkgs+=("$2"); bad=1; }
+  if ! command -v node >/dev/null 2>&1; then
+    miss "node >= $NODE_MIN" nodejs
+  else
+    node_ver=$(node -p process.versions.node 2>/dev/null || echo 0)
+    major=${node_ver%%.*}
+    if ! [[ $major =~ ^[0-9]+$ ]] || (( major < NODE_MIN )); then
+      miss "node >= $NODE_MIN (found $node_ver)" nodejs
+    fi
+  fi
+  for c in pw-record pw-cli pw-dump pw-link pw-metadata pw-top pactl gdbus busctl; do
+    if ! command -v "$c" >/dev/null 2>&1; then miss "$c" "$(pkg_for "$c" "${mgr:-none}")"; fi
+  done
+  if [[ $want_browser == browser ]] && ! find_browser >/dev/null; then
+    if [[ -n ${AUDIO_HUD_BROWSER:-} ]]; then
+      miss "browser \"$AUDIO_HUD_BROWSER\" (AUDIO_HUD_BROWSER)" ""
+    else
+      miss "a browser (chromium, chrome, brave or edge)" "$(pkg_for chromium "${mgr:-none}")"
+    fi
+  fi
+  (( bad )) || return 0
+  local i
+  for i in "${!labels[@]}"; do
+    p=${pkgs[$i]}
+    if [[ -z $p ]]; then echo "missing: ${labels[$i]}" >&2; continue; fi
+    if [[ -z ${by_pkg[$p]:-} ]]; then groups+=("$p"); by_pkg[$p]=${labels[$i]}; else by_pkg[$p]+=" ${labels[$i]}"; fi
+  done
+  for p in "${groups[@]}"; do
+    echo "missing: ${by_pkg[$p]}  ->  $(install_cmd "$mgr" "$p")" >&2
+  done
+  if [[ -n $mgr ]] && (( ${#groups[@]} > 1 )); then
+    echo "all at once:  $(install_cmd "$mgr" "${groups[*]}")" >&2
+  fi
+  return 1
+}
+
+# --- one instance, one port ------------------------------------------------------------------
+
+# 0 = an audio-hud server answers /theme on port $1 with JSON; 2 = nothing listens there; 1 = something else does
+probe_port() {
+  node -e '
+    fetch(`http://127.0.0.1:${process.argv[1]}/theme`, { signal: AbortSignal.timeout(1000) })
+      .then(async (r) => { const t = await r.text(); if (r.status !== 200) process.exit(1); JSON.parse(t); process.exit(0); })
+      .catch((e) => process.exit(e && e.cause && e.cause.code === "ECONNREFUSED" ? 2 : 1));
+  ' "$1" 2>/dev/null
+}
+
+# sets RUNNING (port of an audio-hud already up) or PICK (first free port); returns 1 if neither
+pick_port() {
+  local p rc
+  RUNNING= PICK=
+  for ((p = PORT; p <= PORT + 10; p++)); do
+    rc=0; probe_port "$p" || rc=$?
+    if [[ $rc -eq 0 ]]; then RUNNING=$p; return 0; fi
+    # a running audio-hud took the first free port, so none sits past one
+    if [[ $rc -eq 2 ]]; then PICK=$p; return 0; fi
+  done
+  [[ -n $PICK ]]
+}
+
+# --- arguments -------------------------------------------------------------------------------
+
+case "${1:-}" in
+  -h|--help) usage; exit 0 ;;
+  check)
+    if check_deps browser; then echo "all that audio-hud needs is installed"; exit 0; fi
+    exit 1 ;;
+esac
+
+dev=0
+if [[ ${1:-} == dev ]]; then dev=1; shift; fi
+serve=0
+if [[ ${1:-} == serve ]]; then serve=1; shift; fi
+tap=${1:-}
+
+# --- start -----------------------------------------------------------------------------------
+
+if (( serve )); then check_deps || exit 1; else check_deps browser || exit 1; fi
+browser=
+if (( ! serve )); then browser=$(find_browser); fi
+
+if ! pick_port; then
+  echo "audio-hud: ports $PORT to $((PORT + 10)) are all taken by other programs (set PORT to another number)" >&2
+  exit 1
+fi
+
+if [[ -n $RUNNING ]]; then
+  port=$RUNNING
+  if (( serve )); then echo "audio-hud is already running at http://127.0.0.1:$port/" >&2; exit 0; fi
+  echo "audio-hud is already running at http://127.0.0.1:$port/ : opening its window, not starting a second server" >&2
+  started=0
+else
+  port=$PICK
+  node_args=(--no-warnings)
+  if (( dev )); then node_args+=(--watch); fi
+  node_args+=(server/main.ts)
+  if (( serve )); then
+    export PORT=$port
+    exec node "${node_args[@]}"
+  fi
+  PORT=$port node "${node_args[@]}" &
+  SERVER=$!
+  started=1
+  trap '[[ $started == 1 ]] && kill "$SERVER" 2>/dev/null; true' EXIT
+  for _ in $(seq 1 50); do
+    rc=0; probe_port "$port" || rc=$?
+    if [[ $rc -eq 0 ]]; then break; fi
+    if ! kill -0 "$SERVER" 2>/dev/null; then echo "audio-hud: the server stopped during start (its message is above)" >&2; exit 1; fi
+    sleep 0.1
+  done
+fi
+
+url="http://127.0.0.1:$port/"
+if [[ -n $tap ]]; then url+="?tap=$tap"; fi
 # own profile so this call blocks until the window closes, and the server dies with it
+# (a second start of the same profile hands the window over and returns at once; the server is left alone)
 # no Wayland colour tagging: KWin would gamma-convert it and the bg stops matching Spotify (XWayland)
 # keep drawing when desktop 1 is out of view (no frozen spectrogram; KWin can resize it off-screen)
-chromium --disable-features=WaylandWpColorManagerV1 --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling --app="http://127.0.0.1:$PORT/${1:+?tap=$1}" \
+"$browser" --disable-features=WaylandWpColorManagerV1 --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling --app="$url" \
   --user-data-dir="${XDG_CACHE_HOME:-$HOME/.cache}/audio-hud" \
-  --window-size=1700,800 >/dev/null 2>&1
+  --window-size=1700,800 >/dev/null 2>&1 || true

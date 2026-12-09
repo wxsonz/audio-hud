@@ -9,8 +9,9 @@ export type t_winbar_deps =
 	controls: HTMLElement;
 };
 
-/* the song title, the artist and the buttons keep their own mouse use */
-const KEEP_OUT = "#lTitle, #lArtist, #winctl";
+/* the song title, the artist, the buttons and the menu button keep their own
+	mouse use */
+const KEEP_OUT = "#lTitle, #lArtist, #winctl, #menuBtn";
 
 /* a POST to /win; a failed one is ignored, as before */
 function winbar_command(deps: t_winbar_deps, cmd: string): void

@@ -108,6 +108,8 @@ export async function start_rig(
 			EE_PRESETS: `${root}/ee_presets`,
 			FAKE_DIR: fake_dir,
 			PORT: String(port),
+			/* the update check never reaches GitHub from a test */
+			AUDIO_HUD_NO_UPDATE_CHECK: "1",
 		},
 		stdio: ["ignore", "pipe", "pipe"],
 		detached: true,

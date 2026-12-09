@@ -130,7 +130,8 @@ test("the spectrogram holds its picture on silence: a first_hop jump adds "
 test("the idle rule: with no message and no input no frame is requested",
 	async () =>
 {
-	const h = await started();
+	/* the first-run tip has been seen: its one-shot timer is not armed */
+	const h = await started({ storage: { hint: "1" } });
 	const first = h.drain();
 
 	assert.ok(first > 0 && first < 20, `the start-up frames stop (${first})`);
@@ -236,4 +237,20 @@ test("a key reaches the owners: n turns the nerd view on and opens the "
 	h.fire("keydown", { key: "n", preventDefault: () => undefined });
 	assert.deepEqual(h.posts, [{ t: "heard", on: true }]);
 	assert.ok(h.app.classes.includes("nerd"));
+});
+
+test("B7 the empty line is on while nothing plays and off once a track "
+	+ "plays (lane_empty, the page's class; no timer, no redraw)",
+async () =>
+{
+	const h = await started({ storage: { hint: "1" } });
+
+	assert.equal(h.by_id("empty")?.classList.contains("on"), true);
+	assert.match(h.by_id("emptySub")?.textContent ?? "", /^listening to: /);
+	h.event("now", {
+		player: "org.mpris.MediaPlayer2.spotify", status: "Playing",
+		trackid: "t1", title: "T", artist: "A", length: 100, position: 0, at: 1,
+	});
+	h.flush_later();
+	assert.equal(h.by_id("empty")?.classList.contains("on"), false);
 });

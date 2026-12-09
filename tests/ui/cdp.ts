@@ -263,6 +263,36 @@ export async function cdp_click(
 			{ type, x, y, button, clickCount: 1 }, page.session);
 }
 
+/*
+ * A left-button drag from one page point to another in `steps` moves;
+ * `during` runs before the release (the module is still carried).
+ */
+export async function cdp_drag(page: t_page, from: [number, number],
+	to: [number, number], during?: () => Promise<void>): Promise<void>
+{
+	/* 1. press where it starts */
+	const mouse = (type: string, x: number, y: number, button: string) =>
+		cdp_call(page.browser, "Input.dispatchMouseEvent",
+			{ type, x, y, button, buttons: button === "left" ? 1 : 0,
+				clickCount: 1 }, page.session);
+	const steps = 8;
+
+	await mouse("mouseMoved", from[0], from[1], "none");
+	await mouse("mousePressed", from[0], from[1], "left");
+
+	/* 2. move there, then let go */
+	for (let i = 1; i <= steps; i++)
+	{
+		const x = from[0] + (to[0] - from[0]) * i / steps;
+		const y = from[1] + (to[1] - from[1]) * i / steps;
+
+		await mouse("mouseMoved", x, y, "left");
+	}
+	if (during)
+		await during();
+	await mouse("mouseReleased", to[0], to[1], "left");
+}
+
 /* close a tab: its streams count against the 6 connections per host */
 export async function cdp_close_page(page: t_page): Promise<void>
 {

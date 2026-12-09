@@ -9,6 +9,7 @@ Hold the user's view choices (nerd level, depth per module, focus, pause, spectr
 ## Publishes (others may use this, and only this)
 - `view_create(store) -> t_view`: `t_view` = `t_view_view` plus the requests below
 - requests: `set_nerd_level(n)`, `next_nerd_level()`, `set_depth(id, d)`, `reset_depths()`, `set_paused(b)`, `toggle_tilt()`, `add_spec_gain_db(d)`, `shift_offset_ms(d)`, `set_fps(n)`, `focus()` / `set_focus(i)`, `help_on()` / `toggle_help()` / `close_help()`
+- `hint_seen() -> boolean`, `mark_hint_seen()`: the first-run tip was shown (the `hint` key, saved as `1`)
 - `view_max_depth(id) -> number`: 0 for `radar track chain`, else 2
 
 ## Uses
@@ -22,6 +23,7 @@ Hold the user's view choices (nerd level, depth per module, focus, pause, spectr
 - **B4** When `toggle_tilt()` is called, then `tilt()` flips and is saved as `1`/`0`; the default is true (`tilt` is true unless the store says `0`).
 - **B5** When `add_spec_gain_db(6)` is called, then `spec_gain_db()` goes up by 6 and is saved; likewise `shift_offset_ms`.
 - **B6** `paused`, `focus`, `help_on`, `fps` start as false, -1, false, 0 and are not saved.
+- **B7** When `mark_hint_seen()` is called, then `hint_seen()` is true and the store holds `hint=1`; before, it is false.
 
 ## Rules here
 - FLOW-1: nobody else writes these. Callers ask (`controls`), this folder applies.
