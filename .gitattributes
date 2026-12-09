@@ -1,3 +1,12 @@
+# source stays LF on every checkout (the style check counts columns; a CRLF checkout makes 80 read as 81)
+*.ts text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+*.sh text eol=lf
+
 # cmd.exe and Windows PowerShell expect CRLF; a ZIP from GitHub carries these endings too
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
