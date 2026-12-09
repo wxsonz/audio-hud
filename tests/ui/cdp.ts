@@ -12,7 +12,9 @@ const FLAGS = [
 	"--no-default-browser-check", "--disable-gpu", "--mute-audio",
 	"--remote-debugging-port=0", "--window-size=1700,800",
 ];
-const LAUNCH_MS = 10_000;
+/* a cold CI runner can take over 10 s to bring Chromium up the first time */
+const LAUNCH_MS = 30_000;
+const LAUNCH_TRIES = 2;
 const CALL_MS = 10_000;
 
 type t_msg =
@@ -107,12 +109,56 @@ function cdp_address(proc: ChildProcess): Promise<string>
 
 export async function cdp_launch(): Promise<t_browser>
 {
-	/* 1. Chromium on a throwaway profile, in its own process group */
+	for (let i = 1; ; i++)
+	{
+		/* 1. a launch that fails has already been killed whole */
+		try
+		{
+			return await cdp_launch_once();
+		}
+		catch (e)
+		{
+			/* 2. so it can be tried again, up to LAUNCH_TRIES */
+			if (i >= LAUNCH_TRIES)
+				throw e;
+			console.error(`cdp: launch ${i} failed, again: ${e}`);
+		}
+	}
+}
+
+/* kill Chromium's whole process group and drop its profile */
+function cdp_kill(proc: ChildProcess, dir: string): void
+{
+	try
+	{
+		process.kill(-(proc.pid ?? 0), "SIGKILL");
+	}
+	catch
+	{
+		proc.kill("SIGKILL");
+	}
+	rmSync(dir, { recursive: true, force: true });
+}
+
+async function cdp_launch_once(): Promise<t_browser>
+{
+	/* 1. Chromium on a throwaway profile, in its own process group; if it
+	   never answers, it is killed here, or it keeps the test run alive */
 	const dir = mkdtempSync(`${tmpdir()}/audio-hud-cdp-`);
 	const args = [...FLAGS, `--user-data-dir=${dir}`, "about:blank"];
 	const proc = spawn("chromium", args,
 		{ stdio: ["ignore", "ignore", "pipe"], detached: true });
-	const ws = new WebSocket(await cdp_address(proc));
+	let ws: WebSocket;
+
+	try
+	{
+		ws = new WebSocket(await cdp_address(proc));
+	}
+	catch (e)
+	{
+		cdp_kill(proc, dir);
+		throw e;
+	}
 	const b: t_browser = {
 		proc, dir, ws, next_id: 0, waiting: new Map(), on_event: new Map(),
 	};
@@ -134,11 +180,21 @@ export async function cdp_launch(): Promise<t_browser>
 		}
 		b.on_event.get(msg.sessionId ?? "")?.(msg);
 	});
-	await new Promise((resolve, reject) =>
+	try
 	{
-		ws.addEventListener("open", resolve);
-		ws.addEventListener("error", () => reject(new Error("cdp: no socket")));
-	});
+		await new Promise((resolve, reject) =>
+		{
+			ws.addEventListener("open", resolve);
+			ws.addEventListener("error",
+				() => reject(new Error("cdp: no socket")));
+		});
+	}
+	catch (e)
+	{
+		ws.close();
+		cdp_kill(proc, dir);
+		throw e;
+	}
 	return b;
 }
 
@@ -305,13 +361,5 @@ export function cdp_close(b: t_browser): void
 {
 	/* 1. the socket, the whole process group, the profile */
 	b.ws.close();
-	try
-	{
-		process.kill(-(b.proc.pid ?? 0), "SIGKILL");
-	}
-	catch
-	{
-		b.proc.kill("SIGKILL");
-	}
-	rmSync(b.dir, { recursive: true, force: true });
+	cdp_kill(b.proc, b.dir);
 }
