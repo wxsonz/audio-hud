@@ -93,22 +93,26 @@ export type t_lut_mode = { even: boolean; full: boolean };
 
 /* the stops of even contrast, in OKLab: each keeps its hue and chroma, and
  * its lightness is set on the straight line from the first stop (the
- * background) to the last, so every step of the table reads as the same
- * step of brightness, on a dark theme or a light one */
+ * background) to the top, so every step of the table reads as the same
+ * step of brightness, on a dark theme or a light one. The top is as bright
+ * as the brightest stop (darkest on a light theme), so the palette never
+ * ends dimmer than the theme's own colours */
 export function theme_even_stops(stops: t_stop[], full: boolean): t_lab[]
 {
-	/* 1. the two ends; full runs to the end of the scale away from the
-	 * background; a top too near the background moves away from it,
-	 * lighter on a dark background, darker on a light one */
+	/* 1. the two ends: the top is the brightest stop on a dark background,
+	 * the darkest on a light one; full runs to the end of the scale; a top
+	 * too near the background moves away from it */
 	const labs = stops.map(([, r, g, b]) => theme_lab_of([r, g, b]));
 	const lo = labs[0][0];
-	let hi = labs[labs.length - 1][0];
+	const dark = lo < 0.5;
+	const ls = labs.map(([L]) => L);
+	let hi = dark ? Math.max(...ls) : Math.min(...ls);
 
 	if (full)
-		hi = lo < 0.5 ? 1 : FULL_DARK_L;
+		hi = dark ? 1 : FULL_DARK_L;
 	else if (Math.abs(hi - lo) < EVEN_MIN_SPAN)
 	{
-		hi = lo < 0.5
+		hi = dark
 			? Math.min(1, lo + EVEN_MIN_SPAN)
 			: Math.max(0, lo - EVEN_MIN_SPAN);
 	}

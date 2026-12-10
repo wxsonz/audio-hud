@@ -229,8 +229,8 @@ const LIGHT = {
 test(
 	"B8 With even contrast (the default), every palette but viridis climbs " +
 	"in lightness in equal steps from the background, at least 0.5 to the " +
-	"top, flame to the end of the scale; as the theme, the stops are the " +
-	"theme's colours; saved",
+	"lightest stop, flame to the end of the scale; as the theme, the " +
+	"stops are the theme's colours; saved",
 	() =>
 {
 	/* 1. even, on the app theme, a muddy dark one and a light one */
@@ -252,6 +252,14 @@ test(
 
 			assert.deepEqual(bg, folder.theme_hex(t.theme.roles().bg), name);
 			assert.ok(Math.abs(span) >= 0.5 - 0.01, `${name}: span ${span}`);
+			/* the top is as light as the lightest stop: on the muddy theme
+			 * its yellow, not its dim fg */
+			if (roles === MUDDY && name === "theme")
+			{
+				const yellow = lightness(folder.theme_hex(MUDDY.yellow));
+
+				assert.ok(Math.abs(L[255] - yellow) < 0.01, `top ${L[255]}`);
+			}
 			/* flame runs the whole scale: white-hot, or near black (0.1)
 			 * on light */
 			if (name === "flame")
