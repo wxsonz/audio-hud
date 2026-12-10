@@ -27,6 +27,7 @@ Show rhythm: the onset function with the beat grid and tempo votes, the beat pul
 - **B6** When `stats()` is null, then `draw` shows the empty frame (grid, axes, ticks) and `view` / `cells` are not called.
 - **B7** `cells(s)` returns the same cells, in the same order and priorities, as the old `face*` function (compare the `h` strings and `p` values on a stats object taken from `tests/golden/data/engine_*.json`).
 - **B8** `readout` returns the same text as the old branch of `readout()` for the same state.
+- **B9** When the hand passes a lit step, its dot swells (×1.9 at the pass, fading over ~90 ms), glows, and a ring runs 9 px out from it and fades over 340 ms; an unlit step swells by 0.4 × its strength. It is a pure function of `now_ms` and the bar clock: no state, nothing without a bar clock.
 
 ## Rules here
 - Read state only through the views in `deps` (FLOW-1); write only this tile's canvas.
