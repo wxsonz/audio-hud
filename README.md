@@ -1,92 +1,27 @@
 # audio-hud
 
 A live visualizer for whatever music is playing: spectrogram, loudness, stereo, rhythm and key.
-
-![audio-hud on test audio: spectrogram, stereo radar, loudness, rhythm, tone, balance, stereo width and harmony](docs/screenshot.png)
-
 It sits under Spotify, and works with any player.
 
-## Install and run
+![audio-hud on test audio](docs/screenshot.png)
 
-### Windows
-Needs Microsoft Edge (audio-hud opens its window in it).
+## Run
 
-1. Download the ZIP from the [GitHub Releases page](https://github.com/wxsonz/audio-hud/releases) and extract it.
-2. Double-click `install.cmd`. It fetches a portable Node, builds `win\hudcap.exe`, adds an **audio-hud** shortcut to the Start menu and the desktop, asks whether to start it when you sign in, and starts it.
-3. Next time, start it from the Start menu or the desktop.
-4. To quit, right-click the tray icon and choose Quit audio-hud.
-5. To remove it, run `win\uninstall.cmd`. No admin rights are needed, and nothing is installed system-wide.
-
-Windows support has not been tested since the rewrite. Reports are welcome.
-
-### Linux
-Needs Node 26 or newer, PipeWire, D-Bus and a Chromium-family browser. `./audio-hud check` lists what is missing and how to install it.
+**Linux.** Needs Node 26 or newer, PipeWire, D-Bus and a Chromium-family browser.
 
 ```sh
-./audio-hud              # the window, tapping the track (before Easy Effects)
-./audio-hud heard        # what reaches the speakers
-./audio-hud SINK         # any other sink, by name
-./audio-hud check        # list what is missing, then exit (0 = all there)
-./audio-hud serve        # the server alone, no window (for the Spotify pane)
-./audio-hud dev          # for developers: restarts the server when a server file changes
+./audio-hud              # the window, tapping the track
+./audio-hud check        # list what is missing, then exit
+./install.sh             # add it to the app menu
 ```
 
-- A second start opens the window of the running server instead of starting another.
-- If port 7787 is taken, the next ports are tried. To choose a port, set `PORT=`.
-- The browser is the first of chromium, chrome, brave or edge on the PATH. To pick one, set `AUDIO_HUD_BROWSER=/path/to/browser ./audio-hud`.
-- Close the window (or press Ctrl+C) to stop.
+**Windows.** Download the ZIP from the [Releases page](https://github.com/wxsonz/audio-hud/releases),
+extract it and double-click `install.cmd`. Not tested since the rewrite.
 
-`./install.sh` adds an **audio-hud** entry to the app menu, with a "what you hear" action.
-`./install.sh --autostart` also starts it when you sign in.
-`./install.sh --uninstall` removes both entries.
+Hover over anything to see what it means, and press `?` for the keys. Everything runs on your machine.
 
-## What am I looking at
-
-The top strip is the track lane: the whole track as a waveform, with the part you have played brighter, the loudness numbers, the title, the artist and the key.
-
-Below it are the modules. Each one can be shown or hidden, moved and resized.
-
-- **spectrogram**: frequencies over time. Hover for Hz, note and dB.
-- **stereo radar**: where each band sits in the stereo field: left or right, phase and level.
-- **loudness**: loudness over time (momentary, short-term and integrated), loudness range, true peak and the dynamics numbers.
-- **rhythm**: the onset function, tempo votes and the beat pulse.
-- **rhythm necklace**: one bar per layer on a circle, with named patterns and Euclidean rhythms.
-- **tone**: the long-term spectrum against pink noise, with tilt, centroid and bandwidth.
-- **balance**: eight bands against pink noise.
-- **stereo width**: how much of each band is side (stereo) signal, and the mono bass.
-- **harmony**: the circle of fifths with the chroma, the chord and the key.
-- **chord functions**: roman numerals, coloured tonic, subdominant or dominant, and named progressions.
-- **scale · mode**: the scale degrees the track uses, and the mode (Dorian, Mixolydian and so on).
-- **track radar** (nerd mode): six axes, each a percentile against your own play log.
-- **chain** (nerd mode, Linux with Easy Effects): the Easy Effects stack and its measured curve.
-
-## Using it
-
-- Hover over anything to see its value and what it means.
-- Press `?` for the list of keys.
-- Right-click the window, or click the ☰ button, to open the menu.
-- Drag a module by its middle to move it: dropping on the centre of another module swaps them, dropping on its edge splits it.
-- Drag a module's edge to resize it.
-- `n` cycles the detail level: visuals, then numbers, then numbers and visuals.
-- `1` to `4` switch between the four layouts: mix, theory, groove and everything.
-- `g` changes how the modules are stacked in lines, `v` changes the stack direction, and `R` resets the layout.
-
-## Troubleshooting
-
-See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md). To report a bug, see the same page.
-
-## Privacy
-
-Everything runs on your machine. The server listens on 127.0.0.1 only, and audio-hud does not send your music or your listening history anywhere. The Windows installer downloads a portable Node from nodejs.org once, during install. The one request audio-hud itself makes is a check for a newer release on GitHub, at most once a day while the window is open, sending nothing but the name `audio-hud`; turn it off in the menu (`check for updates`) or with `AUDIO_HUD_NO_UPDATE_CHECK=1`. Copy diagnostics (menu or `D`) leaves out the track title and artist.
-
-## For developers
-
-Read [AGENTS.md](AGENTS.md) first. The product rules are in [PLAN.md](PLAN.md), and the design decisions are in `decisions/`.
-
-```sh
-npm install      # once: typescript and @types/node (dev only; there are no runtime dependencies)
-npm run check    # typecheck, arch, build, test, size, style
-```
+Every module, the keys and the developer notes: [docs/GUIDE.md](docs/GUIDE.md).
+Problems: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## License
 [MIT](LICENSE)
