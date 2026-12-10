@@ -6,6 +6,7 @@
 #   audio-hud serve        the server alone, no window (for the Spotify pane)
 #   audio-hud check        list what is missing, then exit (0 = all there)
 #   audio-hud dev [...]    the server restarts itself when a server file changes (for developers)
+#   audio-hud --place NAME [TAP]  a window in its own place: its own layouts and look (second monitor)
 # A second start opens the window of the running server instead of starting another one.
 # Browser: chromium, chromium-browser, google-chrome(-stable), brave(-browser), microsoft-edge(-stable),
 # or the one named in AUDIO_HUD_BROWSER. Port: PORT (default 7787; the next ten are tried if it is taken).
@@ -15,7 +16,7 @@ cd "$(dirname "$(readlink -f "$0")")"
 PORT=${PORT:-7787}
 NODE_MIN=26
 
-usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; }
 
 # --- what is needed, and how to get it -------------------------------------------------------
 
@@ -150,6 +151,14 @@ dev=0
 if [[ ${1:-} == dev ]]; then dev=1; shift; fi
 serve=0
 if [[ ${1:-} == serve ]]; then serve=1; shift; fi
+place=
+if [[ ${1:-} == --place ]]; then
+  place=${2:-}
+  if [[ ! $place =~ ^[a-z0-9][a-z0-9-]{0,31}$ ]]; then
+    echo "audio-hud: --place needs a name of lowercase letters, digits and dashes (at most 32)" >&2; exit 1
+  fi
+  shift 2
+fi
 tap=${1:-}
 
 # --- start -----------------------------------------------------------------------------------
@@ -190,7 +199,10 @@ else
 fi
 
 url="http://127.0.0.1:$port/"
-if [[ -n $tap ]]; then url+="?tap=$tap"; fi
+query=()
+if [[ -n $tap ]]; then query+=("tap=$tap"); fi
+if [[ -n $place ]]; then query+=("place=$place"); fi
+if (( ${#query[@]} )); then url+="?$(IFS='&'; echo "${query[*]}")"; fi
 # own profile so this call blocks until the window closes, and the server dies with it
 # (a second start of the same profile hands the window over and returns at once; the server is left alone)
 # no Wayland colour tagging: KWin would gamma-convert it and the bg stops matching Spotify (XWayland)

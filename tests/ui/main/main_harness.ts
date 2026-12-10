@@ -19,6 +19,8 @@ export type t_harness =
 	posts: t_to_worker[];
 	/* one line per notable call, in order: "fetch GET /layout", "post start" */
 	order: string[];
+	/* every fetch as "METHOD url", with its query */
+	urls: string[];
 	/* the bodies of the fetches: "POST /log" to its parsed json */
 	bodies: Record<string, unknown>;
 	/* what the canvas contexts were asked, by element id */
@@ -134,6 +136,7 @@ export async function harness_create(
 	const page = fake_page(html);
 	const draws: Record<string, string[]> = {};
 	const order: string[] = [];
+	const urls: string[] = [];
 	const posts: t_to_worker[] = [];
 	const bodies: Record<string, unknown> = {};
 	const theme_vars: string[] = [];
@@ -181,7 +184,10 @@ export async function harness_create(
 			? {
 				getItem: (k) =>
 					opts.storage?.[k.replace("audio-hud.", "")] ?? null,
-				setItem: () => undefined,
+				setItem: (k, v) =>
+				{
+					opts.storage![k.replace("audio-hud.", "")] = v;
+				},
 			}
 			: null,
 		search: opts.search ?? "",
@@ -193,6 +199,7 @@ export async function harness_create(
 			const path = url.split("?")[0];
 
 			order.push(`fetch ${method} ${path}`);
+			urls.push(`${method} ${url}`);
 			if (init?.body)
 				bodies[`${method} ${path}`] = JSON.parse(String(init.body));
 			return {
@@ -241,6 +248,8 @@ export async function harness_create(
 		{
 			timers.push(fn);
 		},
+		go: (search) => void order.push(`go ${search}`),
+		reload: () => void order.push("reload"),
 		observe: (_els, fn) =>
 		{
 			observers.push(fn);
@@ -251,7 +260,7 @@ export async function harness_create(
 	const main = main_start(env);
 
 	return {
-		env, main, posts, order, bodies, draws, theme_vars,
+		env, main, posts, order, urls, bodies, draws, theme_vars,
 		say: (msg) => worker_on.forEach((fn) => fn(msg)),
 		event: (name, data) =>
 			event_on[name]?.forEach((fn) => fn({ data: JSON.stringify(data) })),

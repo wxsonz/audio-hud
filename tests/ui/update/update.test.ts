@@ -70,3 +70,15 @@ test("B4 When an update event arrives, then note shows the link while the "
 	ui.set_enabled(false);
 	assert.equal(ui.note(), "");
 });
+
+test("B5 The first boot id is the page's server; a different one asks for a "
+	+ "reload; the same again or junk does not", () =>
+{
+	const u = folder.update_create({ get: () => null, set: () => undefined });
+
+	assert.equal(u.on_boot("nope"), false);
+	assert.equal(u.on_boot('{"id":"a"}'), false);
+	assert.equal(u.on_boot('{"id":"a"}'), false);
+	assert.equal(u.on_boot('{"id":7}'), false);
+	assert.equal(u.on_boot('{"id":"b"}'), true);
+});

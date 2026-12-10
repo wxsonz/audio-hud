@@ -136,7 +136,8 @@ Invariants are at the end.
 | `update` | `t_update_info` | - | update | ui/update, lane | a release newer than this build: `version` (no v) and the releases page `url`; sent only when newer, at most once per 24 h, only while a page is connected |
 | `vis.on` | boolean | - | kwin | schedule | the window is on screen; false = draw nothing |
 | `theme` | `{}` | - | theme | theme (ui) | colour files changed: fetch `/theme` |
-| `look` | `t_look_file` | - | look (server) | ui look | the look settings every window shares, a string per key of `LOOK_KEYS` (`palette.ghostty` `palette.app` `palette.even` `tilt` `gain` `smooth`, spelled and valued as the page's store has them); sent when `look.json` exists and after each `PUT /look` |
+| `look` | `t_look_event` | - | look (server) | ui look | every place's look settings, `{ <place>: t_look_file }`; a page reads its own place. `t_look_file` is a string per key of `LOOK_KEYS` (`palette.ghostty` `palette.app` `palette.even` `tilt` `gain` `smooth`, spelled and valued as the page's store has them); sent when a look file exists and after each `PUT /look` |
+| `boot` | `t_boot` | - | main (server) | ui update | `{id}`, new at every start of the server; a page that sees a different id from its first reloads (decision 015) |
 
 ## HTTP (shared/http_routes.ts)
 
@@ -150,7 +151,8 @@ Invariants are at the end.
 | `/icon.svg` | image/svg+xml | - | assets | page (favicon) | data/icon.svg, unchanged |
 | `POST /update` body | `t_update_setting` | - | ui update | update | `{check: boolean}`: the page's setting; false stops the GitHub check |
 | `/layout` | `t_layout_file` | - | layout (disk), ui layout (content) | ui layout | the saved layouts |
-| `PUT /look` body | `t_look_file` | - | ui look | server look | the page's look keys; merged over `look.json`, unknown keys and values over `LOOK_VALUE_MAX` dropped |
+| `PUT /look?place=` body | `t_look_file` | - | ui look, ui main (new place) | server look | the page's look keys; merged over the place's file (`look.json` for main, `look.<place>.json` else), unknown keys and values over `LOOK_VALUE_MAX` dropped |
+| `?place=` | string | - | launcher, ui main | server layout, server look, ui look | a place: `PLACE_PATTERN` (lowercase letters, digits, dashes, at most 32); absent is `main` |
 | `/log`, `/track`, `/library` | `t_play_record`, `t_track_reply`, `t_library_reply` | - | tracklog | ui playlog | see below |
 
 ## Layout file (shared/layout_json.ts)
@@ -212,4 +214,4 @@ The owner writes, everyone else reads through the view (FLOW-1). Methods return 
 
 ## Types covered above
 
-`t_quality t_chord_hit t_roman t_neck_names t_prog t_mode t_neck t_chord_step`: the theory answers inside `t_stats` (`roman`, `func`, `kind`, `timeline`, `prog`, `mode`, `neck`, `chordQ`). `t_method t_ok_reply t_request_bodies t_reply_bodies t_update_setting`: the shapes of the HTTP table above. `t_slot t_sources t_grid_cell`: the layout file rows above. `t_look_file`: the look settings (`look` event, `PUT /look`). `t_now t_chain_plugin t_vis t_theme_changed t_update_info t_event_name t_event_payload`: the server events above. `t_bal_band t_width_band t_tone_smooth`: the rows of `BAL`, `WIDTH_BANDS` and `TONE_SMOOTH` (name, long-term s, balance s, centroid s). `t_cell t_speed t_tile_view t_tile t_drawer`: what a tile folder hands to the page (`shared/tile.ts`): `p` 0..3 is the priority of a face cell (0 printed on the picture, 1 headline, 2 detail, 3 deep); `speed` is `fast` (60 fps cap) or `slow` (30 fps cap); `level` 0 ok, 1 warn, 2 alert. `t_lane_json t_track_summary`: the play log rows above. `t_to_worker t_stream_status t_dsp_load`: the worker rows above.
+`t_quality t_chord_hit t_roman t_neck_names t_prog t_mode t_neck t_chord_step`: the theory answers inside `t_stats` (`roman`, `func`, `kind`, `timeline`, `prog`, `mode`, `neck`, `chordQ`). `t_method t_ok_reply t_request_bodies t_reply_bodies t_update_setting`: the shapes of the HTTP table above. `t_slot t_sources t_grid_cell`: the layout file rows above. `t_look_file t_look_event t_boot`: the look settings and the boot id (`look` and `boot` events, `PUT /look`). `t_now t_chain_plugin t_vis t_theme_changed t_update_info t_event_name t_event_payload`: the server events above. `t_bal_band t_width_band t_tone_smooth`: the rows of `BAL`, `WIDTH_BANDS` and `TONE_SMOOTH` (name, long-term s, balance s, centroid s). `t_cell t_speed t_tile_view t_tile t_drawer`: what a tile folder hands to the page (`shared/tile.ts`): `p` 0..3 is the priority of a face cell (0 printed on the picture, 1 headline, 2 detail, 3 deep); `speed` is `fast` (60 fps cap) or `slow` (30 fps cap); `level` 0 ok, 1 warn, 2 alert. `t_lane_json t_track_summary`: the play log rows above. `t_to_worker t_stream_status t_dsp_load`: the worker rows above.

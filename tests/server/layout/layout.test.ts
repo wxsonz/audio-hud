@@ -40,12 +40,12 @@ function golden_of(name: string): unknown
 	return all[name];
 }
 
-function request(method: string, body: string): t_request
+function request(method: string, body: string, place?: string): t_request
 {
 	return {
 		method,
 		path: "/layout",
-		query: new URLSearchParams(),
+		query: new URLSearchParams(place ? { place } : {}),
 		headers: {},
 		body: async () => body,
 	};
@@ -53,7 +53,8 @@ function request(method: string, body: string): t_request
 
 /* calls the GET or PUT handler of layout_routes the way the server does */
 async function call(
-	conf_dir: string, method: "GET" | "PUT", body = ""): Promise<t_reply>
+	conf_dir: string, method: "GET" | "PUT", body = "",
+	place?: string): Promise<t_reply>
 {
 	const entry = folder.layout_routes(conf_dir)
 		.find((r) => r.method === method);
@@ -61,7 +62,7 @@ async function call(
 
 	if (!handler)
 		throw new Error(`no ${method} /layout handler`);
-	return handler(request(method, body));
+	return handler(request(method, body, place));
 }
 
 test("B1 When no file exists or it is not JSON, then GET answers {}",
@@ -141,3 +142,34 @@ test("B5 When a write is interrupted, then the old file is intact: the new "
 	assert.equal(reply.status, 500);
 	assert.equal(readFileSync(join(cut, "layout.json"), "utf8"), old);
 });
+
+test("B6 Another place has its own file; a bad place name is a 400",
+	async (t) =>
+	{
+		/* 1. desk2 is written and read on its own; main is untouched */
+		const dir = conf_dir_for(t);
+		const main = "{\"cur\":0,\"layouts\":[]}";
+
+		writeFileSync(join(dir, "layout.json"), main);
+		await call(dir, "PUT", JSON.stringify(GOOD), "desk2");
+		assert.deepEqual(
+			JSON.parse(readFileSync(join(dir, "layout.desk2.json"), "utf8")),
+			GOOD);
+		const body = async (place: string): Promise<unknown> =>
+			JSON.parse(String((await call(dir, "GET", "", place)).body));
+
+		assert.deepEqual(await body("desk2"), GOOD);
+		assert.equal(readFileSync(join(dir, "layout.json"), "utf8"), main);
+		assert.deepEqual(await body("new"), {});
+		/* 2. a name that is not a place name: 400, nothing written */
+		for (const place of ["../x", "A", "a b"])
+		{
+			assert.equal((await call(dir, "GET", "", place)).status, 400);
+			assert.equal(
+				(await call(dir, "PUT", JSON.stringify(GOOD), place)).status,
+				400);
+		}
+		assert.deepEqual(readdirSync(dir).sort(),
+			["layout.desk2.json", "layout.json"]);
+	});
+

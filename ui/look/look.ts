@@ -1,7 +1,8 @@
-// ui/look: the look settings every window shares (decision 014). The page's
-// store, with its LOOK_KEYS sent to the server on change and taken back from
-// the server's `look` event.
-import { LOOK_KEYS, LOOK_VALUE_MAX } from "../../shared/index.ts";
+// ui/look: the look settings the windows of one place share (decisions 014,
+// 015). The page's store, with its LOOK_KEYS sent to the server on change
+// and taken back from the server's `look` event (every place's: this page
+// reads its own).
+import { LOOK_KEYS, LOOK_VALUE_MAX, PLACE_MAIN } from "../../shared/index.ts";
 import type { t_look_file } from "../../shared/index.ts";
 import type { t_store } from "../../lib/index.ts";
 
@@ -10,7 +11,9 @@ export type t_look_deps =
 	/* the page's own store (localStorage): the look keys are kept there too,
 		so a page opened without the server starts as it was */
 	store: t_store;
-	/* PUT /look with every look key this page has */
+	/* the place this window belongs to (already checked by the page) */
+	place: string;
+	/* PUT /look?place= with every look key this page has */
 	put: (look: t_look_file) => void;
 	/* settings came from another window: the owners read the store again */
 	on_change: () => void;
@@ -23,6 +26,10 @@ export type t_look =
 	store: t_store;
 	/* the SSE `look` event, its JSON text */
 	receive: (json_text: string) => void;
+	/* every look key this page has (to start a new place as a copy) */
+	snapshot: () => t_look_file;
+	/* the places the server knows, with main and this one, sorted */
+	places: () => string[];
 };
 
 /* every look key this page has a value for */
@@ -40,21 +47,11 @@ function look_snapshot(store: t_store): t_look_file
 	return out;
 }
 
-/* the event's settings: an object's look keys with short string values;
- * anything else reads as no settings (CODE-6: checked where it enters) */
-function look_parse(json_text: string): t_look_file
+/* a place's settings in the event: an object's look keys with short string
+ * values; anything else reads as no settings (CODE-6: checked here) */
+function look_clean(value: unknown): t_look_file
 {
-	/* 1. parse; not JSON or not an object is nothing */
-	let value: unknown = null;
-
-	try
-	{
-		value = JSON.parse(json_text);
-	}
-	catch
-	{
-		return {};
-	}
+	/* 1. only an object holds settings */
 	if (typeof value !== "object" || value === null)
 		return {};
 	/* 2. the known keys with a short string */
@@ -71,9 +68,29 @@ function look_parse(json_text: string): t_look_file
 	return out;
 }
 
+/* the event as an object of places, or null when it is not JSON or not an
+ * object */
+function look_parse(json_text: string): Record<string, unknown> | null
+{
+	try
+	{
+		const value: unknown = JSON.parse(json_text);
+
+		if (typeof value !== "object" || value === null)
+			return null;
+		return value as Record<string, unknown>;
+	}
+	catch
+	{
+		return null;
+	}
+}
+
 export function look_create(deps: t_look_deps): t_look
 {
 	const local = deps.store;
+	/* the place names of the last event */
+	const known: { places: string[] } = { places: [] };
 
 	return {
 		store: {
@@ -90,8 +107,14 @@ export function look_create(deps: t_look_deps): t_look
 		},
 		receive: (json_text) =>
 		{
-			/* 1. what differs is written here only (no send: no echo) */
-			const look = look_parse(json_text);
+			/* 1. every place's settings; this page reads its own */
+			const all = look_parse(json_text);
+
+			if (all === null)
+				return;
+			known.places = Object.keys(all);
+			/* 2. what differs is written here only (no send: no echo) */
+			const look = look_clean(all[deps.place]);
 			let changed = false;
 
 			for (const [key, value] of Object.entries(look))
@@ -101,9 +124,12 @@ export function look_create(deps: t_look_deps): t_look
 				local.set(key, value);
 				changed = true;
 			}
-			/* 2. the owners read their settings again */
+			/* 3. the owners read their settings again */
 			if (changed)
 				deps.on_change();
 		},
+		snapshot: () => look_snapshot(local),
+		places: () => [...new Set([PLACE_MAIN, deps.place, ...known.places])]
+			.sort(),
 	};
 }

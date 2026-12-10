@@ -43,6 +43,12 @@ export type t_controls_deps =
 	/* the smoothing of tone and balance, by its TONE_SMOOTH name: the page
 		saves it and tells the feed and the worker */
 	set_tone_smooth: (name: string) => void;
+	/* the window's place, the places known, and the requests to open this
+		window in another place or a new copy of this one (ui/main) */
+	place: () => string;
+	places: () => string[];
+	go_place: (name: string) => void;
+	new_place: () => void;
 	/* the window's inner size, read at each placement */
 	viewport: () => { w: number; h: number };
 	/* run `fn` once after `ms` (the page's one timer for short tips) */

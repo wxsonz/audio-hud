@@ -29,6 +29,11 @@ const config = config_read(process.env, process.platform, homedir(), repo_dir);
 const exec = exec_create();
 const events = events_create();
 const quantum = await chain_default_quantum(exec);
+/* this start's id: a page that sees it change reloads (decision 015); the
+ * clock and the pid are read here, in the shell */
+events.publish("boot", JSON.stringify({
+	id: `${Date.now().toString(36)}-${process.pid}`,
+}));
 const has_clients = (): boolean => events.client_count() > 0;
 /* the update check: asked once a day while a page is connected */
 const update = update_start({

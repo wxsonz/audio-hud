@@ -1,12 +1,20 @@
-// server/look: the look settings every window shares (decision 014): kept in
-// look.json, merged on PUT /look, and sent to every page as the event `look`.
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+// server/look: the look settings of each place (decisions 014, 015): kept in
+// look.json (look.<place>.json for a place other than main), merged on
+// PUT /look?place=, and sent to every page, every place's, as the event
+// `look`.
+import {
+	mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync,
+} from "node:fs";
 import type { t_reply, t_request, t_route_entry } from "../http/index.ts";
 import { http_json } from "../http/index.ts";
-import { LOOK_KEYS, LOOK_VALUE_MAX } from "../../shared/index.ts";
-import type { t_look_file } from "../../shared/index.ts";
+import
+{
+	LOOK_KEYS, LOOK_VALUE_MAX, PLACE_MAIN, PLACE_PATTERN,
+} from "../../shared/index.ts";
+import type { t_look_event, t_look_file } from "../../shared/index.ts";
 
-const LOOK_NAME = "look.json";
+/* the file of another place: look.<place>.json */
+const PLACE_FILE = /^look\.([a-z0-9][a-z0-9-]{0,31})\.json$/;
 
 export type t_look_deps =
 {
@@ -16,6 +24,12 @@ export type t_look_deps =
 };
 
 export type t_look = { routes: () => t_route_entry[] };
+
+/* the file of a place: look.json for main, look.<place>.json else */
+function look_name(place: string): string
+{
+	return place === PLACE_MAIN ? "look.json" : `look.${place}.json`;
+}
 
 /* JSON text to a value, or null when it is not JSON */
 function look_parse(text: string): unknown
@@ -51,13 +65,13 @@ function look_clean(value: unknown): t_look_file | null
 	return out;
 }
 
-/* the file's settings, or null when there is none or it is not JSON */
-function look_read(conf_dir: string): t_look_file | null
+/* a place's settings, or null when it has no file or it is not JSON */
+function look_read(conf_dir: string, place: string): t_look_file | null
 {
 	try
 	{
-		return look_clean(
-			look_parse(readFileSync(`${conf_dir}/${LOOK_NAME}`, "utf8")));
+		return look_clean(look_parse(
+			readFileSync(`${conf_dir}/${look_name(place)}`, "utf8")));
 	}
 	catch
 	{
@@ -65,11 +79,40 @@ function look_read(conf_dir: string): t_look_file | null
 	}
 }
 
+/* every place that has settings: main, then the look.<place>.json files */
+function look_read_all(conf_dir: string): t_look_event
+{
+	/* 1. the names of the other places' files */
+	const all: t_look_event = {};
+	let names: string[] = [];
+
+	try
+	{
+		names = readdirSync(conf_dir);
+	}
+	catch
+	{
+		/* no folder yet: no places */
+	}
+	/* 2. main and each place that reads as settings */
+	const places = [PLACE_MAIN, ...names.flatMap((n) =>
+		PLACE_FILE.exec(n)?.[1] ?? [])];
+
+	for (const place of places)
+	{
+		const look = look_read(conf_dir, place);
+
+		if (look !== null)
+			all[place] = look;
+	}
+	return all;
+}
+
 /* the temp file sits in the same folder, so the rename is atomic (TS-9) */
-function look_write(conf_dir: string, look: t_look_file): void
+function look_write(conf_dir: string, place: string, look: t_look_file): void
 {
 	/* 1. the folder, then the temp file */
-	const file = `${conf_dir}/${LOOK_NAME}`;
+	const file = `${conf_dir}/${look_name(place)}`;
 	const temp = `${file}.tmp`;
 
 	mkdirSync(conf_dir, { recursive: true });
@@ -78,43 +121,46 @@ function look_write(conf_dir: string, look: t_look_file): void
 	renameSync(temp, file);
 }
 
-async function look_put(deps: t_look_deps, req: t_request): Promise<t_reply>
+async function look_put(
+	deps: t_look_deps, all: t_look_event, req: t_request): Promise<t_reply>
 {
-	/* 1. check the body at the edge: anything but an object is a 400 */
+	/* 1. check the place and the body at the edge: a bad one is a 400 */
+	const place = req.query.get("place") ?? PLACE_MAIN;
 	const body = look_clean(look_parse(await req.body()));
 
-	if (body === null)
+	if (!PLACE_PATTERN.test(place) || body === null)
 		return http_json(400, { ok: false });
-	/* 2. merged over what is saved: a page sends the keys it has */
-	const look = { ...(look_read(deps.conf_dir) ?? {}), ...body };
+	/* 2. merged over what the place has: a page sends the keys it has */
+	const look = { ...(all[place] ?? {}), ...body };
 
 	try
 	{
-		look_write(deps.conf_dir, look);
+		look_write(deps.conf_dir, place, look);
 	}
 	catch
 	{
 		return http_json(500, { ok: false });
 	}
-	/* 3. every page, the sender too, gets the merged settings */
-	deps.publish(JSON.stringify(look));
+	/* 3. every page, the sender too, gets every place's settings */
+	all[place] = look;
+	deps.publish(JSON.stringify(all));
 	return http_json(200, { ok: true });
 }
 
-/* read the saved settings once and send them as the latest `look` (a page
- * that connects later gets them in its replay); then serve PUT /look */
+/* read every place's settings once and send them as the latest `look` (a
+ * page that connects later gets them in its replay); then serve PUT /look */
 export function look_start(deps: t_look_deps): t_look
 {
-	const saved = look_read(deps.conf_dir);
+	const all = look_read_all(deps.conf_dir);
 
-	if (saved !== null)
-		deps.publish(JSON.stringify(saved));
+	if (Object.keys(all).length > 0)
+		deps.publish(JSON.stringify(all));
 	return {
 		routes: () => [
 			{
 				method: "PUT",
 				path: "/look",
-				handler: (req) => look_put(deps, req),
+				handler: (req) => look_put(deps, all, req),
 			},
 		],
 	};

@@ -97,7 +97,27 @@ function column_layout(
 		key: "g", act: () => run("g"),
 	});
 	items.push({ label: "reset this layout", key: "R", act: () => run("R") });
+	items.push(...place_items(deps));
 	return ["layout", items];
+}
+
+/* the places: one item each, this window's marked, then a new one; a
+ * place has its own layouts and look (decision 015) */
+function place_items(deps: t_controls_deps): t_menu_item[]
+{
+	const cur = deps.place();
+	const items: t_menu_item[] = deps.places().map((name) => (
+	{
+		label: `place: ${name}`, on: name === cur,
+		act: () =>
+		{
+			if (name !== cur)
+				deps.go_place(name);
+		},
+	}));
+
+	items.push({ label: "new place (copy of this one)", act: deps.new_place });
+	return items;
 }
 
 /* the modules that read the engine's long-term averages */

@@ -8,7 +8,7 @@ Turn key presses, clicks and menus into requests to the folders that own the sta
 - the picker and menu open/closed state
 
 ## Publishes (others may use this, and only this)
-- `controls_create(deps) -> t_controls`: `deps` hold the owners' request functions (view, layout, nowplaying, feed, playlog, spectrogram, hover, theme, worker post). Added to the stub: `palette_name` (the menu label), `clear_ee` (ui/feed, when nerd mode goes off), `viewport() -> { w, h }` (placement; the folder never reads `window`) and `later(ms, fn)` (the old `setTimeout` of the short tips, passed in so tests control it), `page() -> { href, user_agent, errors }` (the page's own facts for copy diagnostics; ui/main collects the errors), `set_tone_smooth(name)` (the tone and balance smoothing), `even_contrast()` / `set_even_contrast(on)` (ui/theme: the palette's contrast)
+- `controls_create(deps) -> t_controls`: `deps` hold the owners' request functions (view, layout, nowplaying, feed, playlog, spectrogram, hover, theme, worker post). Added to the stub: `palette_name` (the menu label), `clear_ee` (ui/feed, when nerd mode goes off), `viewport() -> { w, h }` (placement; the folder never reads `window`) and `later(ms, fn)` (the old `setTimeout` of the short tips, passed in so tests control it), `page() -> { href, user_agent, errors }` (the page's own facts for copy diagnostics; ui/main collects the errors), `set_tone_smooth(name)` (the tone and balance smoothing), `even_contrast()` / `set_even_contrast(on)` (ui/theme: the palette's contrast), `place()`, `places()`, `go_place(name)`, `new_place()` (ui/main: the window's place, decision 015)
 - `t_controls.key(k: string) -> boolean`: run an action for a key name (`n`, `h`, `Escape`, `1`..`4`, ...); true when the browser default must be prevented (space)
 - `t_controls.install(win)`: add the `keydown`, `contextmenu`, `mousedown` and double-click listeners (moving and resizing with the pointer are `ui/arrange`)
 - `controls_help_html() -> string`, `controls_track_card(input) -> string`: pure; the caller resolves a missing title or artist to `?` (`controls` does, in the `c` key)
@@ -34,6 +34,7 @@ Turn key presses, clicks and menus into requests to the folders that own the sta
 - **B11** The audio column has `check for updates: on` or `off` (the page's setting); clicking it asks `set_update_check` for the other value.
 - **B12** The module column of `tone` and `bal` has `smoothing: fast` and `smoothing: off` (the rows of `TONE_SMOOTH`), the page's setting (`view.tone_smooth()`) marked; a click asks `set_tone_smooth(name)` (ui/main saves it, sets the feed's glide and posts it to the worker). Other modules have no smoothing items.
 - **B13** The audio column has `contrast: even` or `contrast: as the theme` (the palette's setting, `even_contrast()`); a click asks `set_even_contrast` for the other and repaints the spectrogram.
+- **B14** The layout column ends with one item per place (`places()`), the window's own (`place()`) marked, and `new place (copy of this one)`; a click on another place asks `go_place(name)`, on its own place nothing, on the last `new_place()`.
 
 ## Rules here
 - FLOW-2: requests, not reaches. A key never writes another folder's data.

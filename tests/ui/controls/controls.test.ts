@@ -695,3 +695,31 @@ test("B13 The audio column's contrast item says even or as the theme; a "
 	assert.ok(w.log.includes("even_contrast true"));
 });
 
+test("B14 The layout column lists the places, this window's marked, and a "
+	+ "new place; a click asks to go there, or for a new one", () =>
+{
+	const { w, win } = make();
+	const open = () =>
+		win.fire("contextmenu", event_on(null, { clientX: 30, clientY: 20 }));
+	const click = (label: string) =>
+	{
+		const m = new RegExp(`data-c="(\\d+)">(?:[●○] )?${label}<`)
+			.exec(w.dom.ctx.html());
+
+		assert.ok(m, label);
+		w.dom.ctx.fire("mousedown", event_on({ dataset: { c: m[1] } }));
+	};
+
+	open();
+	assert.match(w.dom.ctx.html(), /○ place: desk2</);
+	assert.match(w.dom.ctx.html(), /● place: main</);
+	click("place: main");
+	assert.ok(!w.log.some((l) => l.startsWith("go_place")));
+	open();
+	click("place: desk2");
+	assert.ok(w.log.includes("go_place desk2"));
+	open();
+	click("new place \\(copy of this one\\)");
+	assert.ok(w.log.includes("new_place"));
+});
+

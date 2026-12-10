@@ -20,8 +20,8 @@ function conf_dir_for(t: TestContext): string
 }
 
 /* a look over dir; what it publishes is recorded */
-function start(dir: string): { sent: string[]; put: (b: string) =>
-	Promise<t_reply> }
+function start(dir: string): { sent: string[];
+	put: (b: string, place?: string) => Promise<t_reply> }
 {
 	/* 1. the look, recording what it sends */
 	const sent: string[] = [];
@@ -30,33 +30,38 @@ function start(dir: string): { sent: string[]; put: (b: string) =>
 	});
 	const handler = look.routes().find((r) => r.method === "PUT")!.handler!;
 
-	/* 2. a PUT the way the server makes one */
+	/* 2. a PUT the way the server makes one, to a place or to main */
 	return {
 		sent,
-		put: async (body) => handler({
-			method: "PUT", path: "/look", query: new URLSearchParams(),
+		put: async (body, place?: string) => handler({
+			method: "PUT", path: "/look",
+			query: new URLSearchParams(place ? { place } : {}),
 			headers: {}, body: async () => body,
 		}),
 	};
 }
 
-test("B1 A saved file is published once at start; none, or not JSON, is not",
-	(t) =>
-	{
-		const dir = conf_dir_for(t);
-
-		assert.deepEqual(start(dir).sent, []);
-		writeFileSync(join(dir, "look.json"), "not json");
-		assert.deepEqual(start(dir).sent, []);
-		writeFileSync(join(dir, "look.json"),
-			JSON.stringify({ "palette.app": "flame", junk: "x" }));
-		assert.deepEqual(start(dir).sent, ["{\"palette.app\":\"flame\"}"]);
-	});
-
-test("B2 PUT merges the known short settings over the saved ones, saves, "
-	+ "publishes and answers ok", async (t) =>
+test("B1 Every place's saved settings are published once at start, by "
+	+ "place; none, or not JSON, is not", (t) =>
 {
-	/* 1. a first PUT; unknown keys, numbers and long strings are dropped */
+	const dir = conf_dir_for(t);
+
+	assert.deepEqual(start(dir).sent, []);
+	writeFileSync(join(dir, "look.json"), "not json");
+	assert.deepEqual(start(dir).sent, []);
+	writeFileSync(join(dir, "look.json"),
+		JSON.stringify({ "palette.app": "flame", junk: "x" }));
+	writeFileSync(join(dir, "look.desk2.json"), JSON.stringify({ tilt: "0" }));
+	writeFileSync(join(dir, "look.Bad Name.json"), JSON.stringify({ x: "1" }));
+	assert.deepEqual(start(dir).sent.map((s) => JSON.parse(s)), [{
+		main: { "palette.app": "flame" }, desk2: { tilt: "0" },
+	}]);
+});
+
+test("B2 PUT merges the known short settings over the place's saved ones, "
+	+ "saves, publishes every place and answers ok", async (t) =>
+{
+	/* 1. a first PUT to main; unknown keys, numbers and long strings go */
 	const dir = conf_dir_for(t);
 	const look = start(dir);
 	const first = await look.put(JSON.stringify({
@@ -75,29 +80,40 @@ test("B2 PUT merges the known short settings over the saved ones, saves, "
 
 	assert.deepEqual(JSON.parse(readFileSync(join(dir, "look.json"), "utf8")),
 		merged);
-	assert.deepEqual(look.sent.map((s) => JSON.parse(s)),
-		[{ "palette.ghostty": "flame", tilt: "0" }, merged]);
+	/* 3. another place has its own file; the event carries both */
+	await look.put(JSON.stringify({ gain: "6" }), "desk2");
+	assert.deepEqual(
+		JSON.parse(readFileSync(join(dir, "look.desk2.json"), "utf8")),
+		{ gain: "6" });
+	assert.deepEqual(look.sent.map((s) => JSON.parse(s)), [
+		{ main: { "palette.ghostty": "flame", tilt: "0" } },
+		{ main: merged },
+		{ main: merged, desk2: { gain: "6" } },
+	]);
 });
 
-test("B3 PUT of anything but an object is a 400; nothing saved or sent",
-	async (t) =>
+test("B3 PUT of anything but an object, or to a bad place name, is a 400; "
+	+ "nothing saved or sent", async (t) =>
+{
+	const dir = conf_dir_for(t);
+	const look = start(dir);
+	const before = "{\"tilt\":\"0\"}";
+
+	writeFileSync(join(dir, "look.json"), before);
+	look.sent.length = 0;
+	for (const body of ["nope", "[]", "3", "null"])
 	{
-		const dir = conf_dir_for(t);
-		const look = start(dir);
-		const before = "{\"tilt\":\"0\"}";
+		const reply = await look.put(body);
 
-		writeFileSync(join(dir, "look.json"), before);
-		look.sent.length = 0;
-		for (const body of ["nope", "[]", "3", "null"])
-		{
-			const reply = await look.put(body);
-
-			assert.equal(reply.status, 400, body);
-			assert.equal(reply.body, "{\"ok\":false}");
-		}
-		assert.equal(readFileSync(join(dir, "look.json"), "utf8"), before);
-		assert.deepEqual(look.sent, []);
-	});
+		assert.equal(reply.status, 400, body);
+		assert.equal(reply.body, "{\"ok\":false}");
+	}
+	for (const place of ["../x", "Desk", "a b", "x".repeat(33)])
+		assert.equal((await look.put("{}", place)).status, 400, place);
+	assert.equal(readFileSync(join(dir, "look.json"), "utf8"), before);
+	assert.deepEqual(readdirSync(dir), ["look.json"]);
+	assert.deepEqual(look.sent, []);
+});
 
 test("B4 A failed write is a 500, nothing is sent, and the old file stays "
 	+ "whole (temp file, then rename)", async (t) =>

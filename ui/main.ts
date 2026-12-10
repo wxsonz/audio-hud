@@ -1,7 +1,7 @@
 // ui/main.ts: the one wiring file of the browser page (SHAPE-4): create every
 // ui owner, hand each its deps, start. It holds no rules; the world (document,
 // fetch, worker, clock) comes in as one `t_main_env`, so a test can fake it.
-import { TONE_SMOOTH } from "../shared/index.ts";
+import { PLACE_MAIN, PLACE_PATTERN, TONE_SMOOTH } from "../shared/index.ts";
 import type
 {
 	t_cols, t_from_worker, t_lane, t_now, t_stats, t_tile, t_to_worker,
@@ -71,7 +71,7 @@ export type t_main_env =
 	doc: Document;
 	win: Window;
 	storage: t_storage | null;
-	/* location.search: ?tap= and ?embed */
+	/* location.search: ?tap=, ?embed and ?place= */
 	search: string;
 	/* location.href and navigator.userAgent: for copy diagnostics */
 	href: () => string;
@@ -96,6 +96,10 @@ export type t_main_env =
 	later: (ms: number, fn: () => void) => void;
 	/* call fn (coalesced by the caller) when any of the elements resizes */
 	observe: (els: HTMLElement[], fn: () => void) => void;
+	/* open this page again with another query (location.search = ...), and
+		reload it as it is */
+	go: (search: string) => void;
+	reload: () => void;
 };
 
 export type t_main = { ready: Promise<void> };
@@ -152,6 +156,22 @@ function main_clock_ids(feed: t_feed_view, player: t_player_view): string[]
 	return ids;
 }
 
+/* the window's place: ?place= when it is a place name, else main */
+function main_place_of(params: URLSearchParams): string
+{
+	const place = params.get("place") ?? PLACE_MAIN;
+
+	return PLACE_PATTERN.test(place) ? place : PLACE_MAIN;
+}
+
+/* a server path for a place: main asks the plain path, as before */
+function main_place_url(path: string, place: string): string
+{
+	if (place === PLACE_MAIN)
+		return path;
+	return `${path}?place=${encodeURIComponent(place)}`;
+}
+
 /* JSON in, JSON out over fetch: the helpers the owners take as deps */
 function main_fetch_json(
 	env: t_main_env, url: string): Promise<unknown>
@@ -196,17 +216,21 @@ export function main_start(env: t_main_env): t_main
 {
 	/* 1. the page, the store, the worker, the page's own flags */
 	const dom = page_dom(env.doc);
-	/* the store the owners use: its look keys are shared with every window
-	 * through the server (ui/look, decision 014) */
+	const params = new URLSearchParams(env.search);
+	/* the window's place, and the store the owners use: its look keys are
+	 * shared with every window of the place through the server (ui/look,
+	 * decisions 014, 015) */
+	const place = main_place_of(params);
 	const look = look_create({
 		store: lib_store_create("audio-hud", env.storage),
-		put: (settings) => void main_send_json(env, "PUT", "/look", settings),
+		place,
+		put: (settings) => void main_send_json(env, "PUT",
+			main_place_url("/look", place), settings),
 		on_change: () => reload_look(),
 	});
 	const store = look.store;
 	const update = update_create(store);
 	const worker = env.new_worker();
-	const params = new URLSearchParams(env.search);
 	const state: t_main_state =
 	{
 		ready: false, on_screen: true, resize_queued: false,
@@ -290,6 +314,11 @@ export function main_start(env: t_main_env): t_main
 			refresh_text();
 		},
 		on_look: look.receive,
+		on_boot: (text) =>
+		{
+			if (update.on_boot(text))
+				env.reload();
+		},
 	});
 	playlog = playlog_create({
 		fetch_json: (url) => main_fetch_json(env, url),
@@ -335,8 +364,9 @@ export function main_start(env: t_main_env): t_main
 	/* 5. layout, hover, schedule, controls */
 	layout = layout_create({
 		dom, view, player: nowplaying,
-		fetch_json: (url) => main_fetch_json(env, url),
-		put_json: (url, body) => main_send_json(env, "PUT", url, body),
+		fetch_json: (url) => main_fetch_json(env, main_place_url(url, place)),
+		put_json: (url, body) => main_send_json(env, "PUT",
+			main_place_url(url, place), body),
 		get_sources: () => nowplaying.sources(),
 		queue_layout,
 		on_change: apply_view,
@@ -402,6 +432,10 @@ export function main_start(env: t_main_env): t_main
 			refresh_text();
 		},
 		set_tone_smooth,
+		place: () => place,
+		places: look.places,
+		go_place,
+		new_place: () => void new_place(),
 		post_worker: worker.post,
 		apply_view,
 		copy_text: env.copy_text,
@@ -531,6 +565,42 @@ export function main_start(env: t_main_env): t_main
 	}
 
 	/* the theme file changed (SSE `theme`): resolve its text, no timer */
+	/* open this window in another place (the URL keeps its other flags) */
+	function go_place(name: string): void
+	{
+		const next = new URLSearchParams(params);
+
+		if (name === PLACE_MAIN)
+			next.delete("place");
+		else
+			next.set("place", name);
+		env.go(`?${next}`);
+	}
+
+	/* a new place, place-2, place-3, ...: a copy of this one's layout file
+	 * and look, then this window goes there */
+	async function new_place(): Promise<void>
+	{
+		/* 1. the first free name */
+		const taken = look.places();
+		let n = 2;
+
+		while (taken.includes(`place-${n}`))
+			n++;
+		const name = `place-${n}`;
+		/* 2. the copy; a layout that could not be read is left to defaults */
+		const here = main_place_url("/layout", place);
+		const there = main_place_url("/layout", name);
+		const file = await main_fetch_json(env, here).catch(() => null);
+
+		if (typeof file === "object" && file !== null && "layouts" in file)
+			await main_send_json(env, "PUT", there, file);
+		await main_send_json(env, "PUT", main_place_url("/look", name),
+			look.snapshot());
+		/* 3. there */
+		go_place(name);
+	}
+
 	/* another window changed the look: the owners read it again, then the
 	 * spectrogram and every canvas repaint */
 	function reload_look(): void
@@ -678,6 +748,11 @@ export function main_browser_env(): t_main_env
 		device_pixel_ratio: () => devicePixelRatio,
 		prefers_dark: () => matchMedia("(prefers-color-scheme: dark)").matches,
 		viewport: () => ({ w: innerWidth, h: innerHeight }),
+		go: (search) =>
+		{
+			location.search = search;
+		},
+		reload: () => location.reload(),
 		visible: () => document.visibilityState === "visible",
 		copy_text: (text) => navigator.clipboard.writeText(text),
 		later: (ms, fn) =>

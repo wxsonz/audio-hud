@@ -257,3 +257,33 @@ async () =>
 	h.flush_later();
 	assert.equal(h.by_id("empty")?.classList.contains("on"), false);
 });
+
+test("places: a window in ?place=desk2 reads and saves desk2's layout and "
+	+ "look, and takes desk2's settings from the look event", async () =>
+{
+	/* 1. desk2's layout file is asked for */
+	const h = await started({ search: "?embed=1&place=desk2", storage: {} });
+
+	assert.ok(h.urls.includes("GET /layout?place=desk2"));
+	/* 2. main's look is not this window's; desk2's is */
+	h.event("look", { main: { tilt: "1" }, desk2: { tilt: "0" } });
+	h.fire("keydown", { key: "t", preventDefault: () => undefined });
+	assert.ok(h.urls.includes("PUT /look?place=desk2"));
+	assert.deepEqual(h.bodies["PUT /look"], { tilt: "1" });
+	/* 3. a bad place name is main; plain paths, as before */
+	const bad = await started({ search: "?place=../x" });
+
+	assert.ok(bad.urls.includes("GET /layout"));
+});
+
+test("boot: the first boot id is this page's server; a new one reloads",
+	async () =>
+	{
+		const h = await started();
+
+		h.event("boot", { id: "a" });
+		h.event("boot", { id: "a" });
+		assert.ok(!h.order.includes("reload"));
+		h.event("boot", { id: "b" });
+		assert.ok(h.order.includes("reload"));
+	});

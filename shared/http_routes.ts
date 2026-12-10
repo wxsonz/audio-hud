@@ -78,15 +78,15 @@ export const ROUTES: readonly t_route[] = [
 	},
 	{
 		method: "PUT", path: "/look", owner: "server/look",
-		does: "the look settings every window shares (merged; sent as look)",
+		does: "the look of a place (?place=, merged; sent as look)",
 	},
 	{
 		method: "GET", path: "/layout", owner: "server/layout",
-		does: "the saved layouts",
+		does: "the saved layouts of a place (?place=, main by default)",
 	},
 	{
 		method: "PUT", path: "/layout", owner: "server/layout",
-		does: "save the layouts",
+		does: "save the layouts of a place (?place=)",
 	},
 	{
 		method: "POST", path: "/win", owner: "server/win",
