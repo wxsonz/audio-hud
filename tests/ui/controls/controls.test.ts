@@ -3,7 +3,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as folder from "../../../ui/controls/index.ts";
 import type { t_stats } from "../../../shared/index.ts";
-import { OLD_HELP } from "./controls_help_old.ts";
 import
 {
 	event_on, fake_el, fake_win, fake_world,
@@ -457,25 +456,6 @@ test("B5 controls_track_card gives Title — Artist | I …"
 	}),
 	"Song — Band | I – LUFS (track) | TP – dBTP | LRA – LU | PLR – | PSR –"
 	+ " | DR – | – BPM | – (–) | – Hz centroid | side –%");
-	/* the help text is the old one, with the menu hint on its last line and
-		the v key after the layout keys */
-	assert.equal(folder.controls_help_html(), OLD_HELP.replace(
-		"hover anything for its value and what it means",
-		"hover anything for its value and what it means"
-		+ " · right-click for every control").replace(
-		"R      reset this layout",
-		"v      stack: auto (window shape) → side → top to bottom\n"
-		+ "g      lines 1–4: rows (columns when top to bottom);\n"
-		+ "       a dragged layout is dealt into lines again\n"
-		+ "R      reset this layout").replace(
-		"H / L  move it left / right (or drag it onto another)",
-		"H / L  move it left / right (it trades places)\n"
-		+ "drag   a module's middle: centre swaps, edge splits\n"
-		+ "       a module's edge: resize it (24 × 24 grid)")
-		.replace(
-		"p · t · [ ]  palette · tilt · gain     r  reset stats",
-		"p · t · [ ]  palette · tilt · gain     r  reset stats\n"
-		+ "D      copy diagnostics for a bug report (no titles)"));
 });
 
 test("B6 Double-click on a module opens the swap picker on its slot; a "
@@ -721,5 +701,28 @@ test("B14 The layout column lists the places, this window's marked, and a "
 	open();
 	click("new place \\(copy of this one\\)");
 	assert.ok(w.log.includes("new_place"));
+});
+
+test("B15 The help is a head line and five cards of key caps and what they "
+	+ "do; every key of the keys list is on it, escaped", () =>
+{
+	/* 1. the head and the cards, in order */
+	const html = folder.controls_help_html();
+	const titles = [...html.matchAll(/<h4>([^<]+)/g)].map((m) => m[1].trim());
+
+	assert.match(html, /^<header><b>audio-hud<\/b>/);
+	assert.match(html, /\? or Esc closes · right-click for every control/);
+	assert.deepEqual(titles,
+		["look around", "sound", "layout", "mouse", "visualizers"]);
+	/* 2. every key of B1 as a cap; < and > escaped */
+	const caps = [...html.matchAll(/<kbd>([^<]+)<\/kbd>/g)].map((m) => m[1]);
+
+	for (const key of ["n", "h", "l", "j", "k", "Esc", "?", "a", "f", ",",
+		".", "space", "p", "t", "[", "]", "r", "c", "D", "1–4", "s", "H", "L",
+		"+", "x", "&#60;", "&#62;", "o", "v", "g", "R", "drag", "hover"])
+		assert.ok(caps.includes(key), key);
+	assert.ok(!/<kbd>[<>]/.test(html));
+	/* 3. the visualizers' terms are words, not caps */
+	assert.match(html, /<i>rhythm necklace<\/i>/);
 });
 

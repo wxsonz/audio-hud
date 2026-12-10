@@ -115,8 +115,9 @@ test(
 });
 
 test(
-	"B3 ? opens the help and ? closes it; n turns nerd mode on, which shows " +
-	"the track and chain tiles",
+	"B3 ? opens the help, its cards side by side with nothing spilling out " +
+	"of one, and ? closes it; n turns nerd mode on, which shows the track " +
+	"and chain tiles",
 	async (t) =>
 {
 	const page = await open_page(t);
@@ -127,6 +128,16 @@ test(
 
 	await cdp_key(page, "?");
 	await cdp_wait(page, help_on);
+	/* every card's rows fit its width; the cards do not overlap */
+	assert.equal(await cdp_eval(page, `(() => {
+		const cards = [...document.querySelectorAll('#help section')];
+		const boxes = cards.map((c) => c.getBoundingClientRect());
+		const spill = cards.some((c) => c.scrollWidth > c.clientWidth + 1);
+		const cross = boxes.some((a, i) => boxes.some((b, j) => i < j
+			&& a.left < b.right - 1 && b.left < a.right - 1
+			&& a.top < b.bottom - 1 && b.top < a.bottom - 1));
+		return cards.length + (spill ? ' spill' : '') + (cross ? ' cross' : '');
+	})()`), "5");
 	await cdp_key(page, "?");
 	await cdp_wait(page, `!${help_on}`);
 	assert.equal(await cdp_eval(page, shown("track")), false);
