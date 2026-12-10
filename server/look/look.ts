@@ -147,14 +147,14 @@ async function look_put(
 	return http_json(200, { ok: true });
 }
 
-/* read every place's settings once and send them as the latest `look` (a
- * page that connects later gets them in its replay); then serve PUT /look */
+/* read every place's settings once and send them as the latest `look`, {}
+ * when there are none (a page that connects gets them in its replay, and
+ * sees what its place lacks); then serve PUT /look */
 export function look_start(deps: t_look_deps): t_look
 {
 	const all = look_read_all(deps.conf_dir);
 
-	if (Object.keys(all).length > 0)
-		deps.publish(JSON.stringify(all));
+	deps.publish(JSON.stringify(all));
 	return {
 		routes: () => [
 			{

@@ -63,8 +63,9 @@ test("B2 This place's settings that differ are stored, not sent, and "
 	for (const desk2 of [
 		{ tilt: "0" }, { nerd: "2" }, { gain: 6, smooth: "x".repeat(65) }, 3,
 	])
-		w.look.receive(JSON.stringify({ desk2 }));
-	for (const text of ["nope", "null", "{}"])
+		w.look.receive(JSON.stringify({ desk2: { ...desk2 as object,
+			gain: "0", tilt: "0", "palette.app": "flame" } }));
+	for (const text of ["nope", "null"])
 		w.look.receive(text);
 	assert.equal(w.counter.changes, 1);
 	assert.equal(w.data.has("nerd"), false);
@@ -81,3 +82,25 @@ test("B3 places() is main, this place and the event's places, sorted; "
 	assert.deepEqual(w.look.places(), ["attic", "desk2", "main"]);
 	assert.deepEqual(w.look.snapshot(), { tilt: "0" });
 });
+
+test("B4 What the page has and its place lacks is sent, once; the first "
+	+ "page seeds the place, the next adopts it", () =>
+{
+	/* 1. the server has nothing: this page seeds main with its own */
+	const a = make({ "palette.ghostty": "flame", tilt: "0", nerd: "1" });
+
+	a.look.receive("{}");
+	assert.deepEqual(a.sent, [{ "palette.ghostty": "flame", tilt: "0" }]);
+	/* 2. the next event has them: nothing more */
+	a.look.receive(JSON.stringify({ main: { "palette.ghostty": "flame",
+		tilt: "0" } }));
+	assert.equal(a.sent.length, 1);
+	/* 3. another page adopts main's and sends only what main lacks */
+	const b = make({ "palette.ghostty": "theme", gain: "6" });
+
+	b.look.receive(JSON.stringify({ main: { "palette.ghostty": "flame",
+		tilt: "0" } }));
+	assert.equal(b.data.get("palette.ghostty"), "flame");
+	assert.deepEqual(b.sent, [{ gain: "6" }]);
+});
+

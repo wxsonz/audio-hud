@@ -42,13 +42,13 @@ function start(dir: string): { sent: string[];
 }
 
 test("B1 Every place's saved settings are published once at start, by "
-	+ "place; none, or not JSON, is not", (t) =>
+	+ "place; with none (or not JSON) it is {}", (t) =>
 {
 	const dir = conf_dir_for(t);
 
-	assert.deepEqual(start(dir).sent, []);
+	assert.deepEqual(start(dir).sent, ["{}"]);
 	writeFileSync(join(dir, "look.json"), "not json");
-	assert.deepEqual(start(dir).sent, []);
+	assert.deepEqual(start(dir).sent, ["{}"]);
 	writeFileSync(join(dir, "look.json"),
 		JSON.stringify({ "palette.app": "flame", junk: "x" }));
 	writeFileSync(join(dir, "look.desk2.json"), JSON.stringify({ tilt: "0" }));
@@ -86,6 +86,7 @@ test("B2 PUT merges the known short settings over the place's saved ones, "
 		JSON.parse(readFileSync(join(dir, "look.desk2.json"), "utf8")),
 		{ gain: "6" });
 	assert.deepEqual(look.sent.map((s) => JSON.parse(s)), [
+		{},
 		{ main: { "palette.ghostty": "flame", tilt: "0" } },
 		{ main: merged },
 		{ main: merged, desk2: { gain: "6" } },

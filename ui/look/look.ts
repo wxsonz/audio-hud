@@ -127,6 +127,17 @@ export function look_create(deps: t_look_deps): t_look
 			/* 3. the owners read their settings again */
 			if (changed)
 				deps.on_change();
+			/* 4. what this page has and the place lacks fills the place in
+			 * (the first page to connect seeds it; later ones adopt it) */
+			const lacking: t_look_file = {};
+
+			for (const [key, value] of Object.entries(look_snapshot(local)))
+			{
+				if (!(key in look))
+					lacking[key] = value;
+			}
+			if (Object.keys(lacking).length > 0)
+				deps.put(lacking);
 		},
 		snapshot: () => look_snapshot(local),
 		places: () => [...new Set([PLACE_MAIN, deps.place, ...known.places])]
