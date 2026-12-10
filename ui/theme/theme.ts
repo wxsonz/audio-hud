@@ -32,6 +32,9 @@ export type t_theme = t_theme_view &
 	 * saved as palette.even */
 	even_contrast: () => boolean;
 	set_even_contrast: (on: boolean) => void;
+	/* read the palette and the contrast from the store again (another
+	 * window changed them, ui/look) and rebuild the lookup table */
+	reload_look: () => void;
 };
 
 /* the /theme reply as far as this folder reads it */
@@ -111,6 +114,7 @@ export function theme_create(deps: t_theme_deps): t_theme
 			deps.store.set("palette.even", on ? "1" : "0");
 			theme_build_palette(s, s.palette_name);
 		},
+		reload_look: () => theme_reload_look(s, deps),
 	};
 }
 
@@ -252,6 +256,17 @@ function theme_next(s: t_state, deps: t_theme_deps): string
 
 	theme_set_palette(s, deps, name);
 	return name;
+}
+
+/* the palette of the current source and the contrast, as the store has them
+ * now; an unknown palette name keeps the one in use */
+function theme_reload_look(s: t_state, deps: t_theme_deps): void
+{
+	const saved = deps.store.get(theme_pal_key(s)) ?? "";
+
+	s.even = deps.store.get("palette.even") !== "0";
+	theme_build_palette(s,
+		PALETTE_NAMES.includes(saved) ? saved : s.palette_name);
 }
 
 /* choose a palette, save it for the current source, build it */

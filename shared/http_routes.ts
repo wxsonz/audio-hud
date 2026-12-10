@@ -6,6 +6,7 @@ import type
 	t_library_reply, t_play_record, t_track_reply,
 } from "./track_log.ts";
 import type { t_layout_file } from "./layout_json.ts";
+import type { t_look_file } from "./look_json.ts";
 
 export type t_method = "GET" | "POST" | "PUT";
 
@@ -76,6 +77,10 @@ export const ROUTES: readonly t_route[] = [
 		does: "sorted values of every logged field (?tap= one tap's plays)",
 	},
 	{
+		method: "PUT", path: "/look", owner: "server/look",
+		does: "the look settings every window shares (merged; sent as look)",
+	},
+	{
 		method: "GET", path: "/layout", owner: "server/layout",
 		does: "the saved layouts",
 	},
@@ -108,6 +113,7 @@ export type t_request_bodies =
 {
 	"POST /log": t_play_record;
 	"PUT /layout": t_layout_file;
+	"PUT /look": t_look_file;
 	"POST /update": t_update_setting;
 };
 
@@ -119,6 +125,7 @@ export type t_reply_bodies =
 	"GET /theme": t_theme_reply;
 	"GET /layout": t_layout_file | Record<string, never>;
 	"PUT /layout": t_ok_reply;
+	"PUT /look": t_ok_reply;
 	"POST /log": t_ok_reply;
 	"GET /track": t_track_reply;
 	"GET /library": t_library_reply;

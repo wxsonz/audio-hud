@@ -15,6 +15,9 @@ export type t_view = t_view_view &
 	/* how much tone and balance smooth: a name of TONE_SMOOTH (saved) */
 	tone_smooth: () => string;
 	set_tone_smooth: (name: string) => void;
+	/* read tilt, gain and smoothing from the store again (another window
+	 * changed them, ui/look) */
+	reload_look: () => void;
 	add_spec_gain_db: (d: number) => void;
 	shift_offset_ms: (d: number) => void;
 	set_fps: (n: number) => void;
@@ -133,6 +136,12 @@ export function view_create(store: t_store): t_view
 		{
 			s.tilt = !s.tilt;
 			store.set("tilt", s.tilt ? "1" : "0");
+		},
+		reload_look: () =>
+		{
+			s.tilt = store.get("tilt") !== "0";
+			s.gain = view_read_number(store, "gain");
+			s.smooth = view_smooth_of(store.get("smooth"));
 		},
 		set_tone_smooth: (name) =>
 		{

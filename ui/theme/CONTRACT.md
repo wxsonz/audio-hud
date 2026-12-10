@@ -12,6 +12,7 @@ Hold the colours: the theme roles, the heatmap palettes and the colour mappings 
 - `t_theme.resolve(json_text)`: parse a `/theme` reply, pick `schemes.single`, else dark or light by `prefers_dark`, else the first, else `app`; restore the saved palette for that source; `apply`
 - `t_theme.next_palette() -> string`, `t_theme.set_palette(name)`: cycle `theme flame magma ice viridis spectral mono stereo`; saved per source (`palette.ghostty` / `palette.app`)
 - `t_theme.even_contrast() -> boolean`, `t_theme.set_even_contrast(on)`: even contrast (the default) or the palettes as the theme has them; saved as `palette.even`; rebuilds the lookup table (the page repaints)
+- `t_theme.reload_look()`: read the palette of the current source and `palette.even` from the store again (another window changed them, ui/look) and rebuild the lookup table; writes nothing
 - `theme_hex(h) -> number[]`, `theme_rgba(h, a) -> string`: pure (old `hex`, `rgba`)
 - constants `APP_DEFAULT`, `PALETTE_NAMES`
 
@@ -29,6 +30,7 @@ Hold the colours: the theme roles, the heatmap palettes and the colour mappings 
 - **B6** When `resolve` gets bad JSON, then the defaults stay and nothing throws.
 - **B7** When the scheme source changes between ghostty and app, then the saved palette of the new source is used.
 - **B8** With even contrast (the default), every palette but `viridis` keeps its stops' hues and puts their OKLab lightness on a straight line from the background (step 0, exactly `bg`) to the top, which is as light as the lightest stop on a dark theme (as dark as the darkest on a light one), so the palette never ends dimmer than the theme's own colours; so step i is within 0.02 of `L0 + (L1 - L0) * i / 255`; a top less than 0.5 from the background is moved to 0.5 from it (lighter on a dark theme, darker on a light one); `flame` (`EVEN_FULL_RANGE`) runs to the end of the scale instead, white-hot on a dark theme, near black (L 0.1, the darkest 8-bit sRGB still steps through) on a light one; a colour outside sRGB keeps its lightness and hue and loses chroma. As the theme (`set_even_contrast(false)`), the stops are the theme's colours, mixed in sRGB, as before. The choice is saved.
+- **B9** When the store's palette of the current source and `palette.even` change underneath and `reload_look()` is called, then `palette_name()`, `even_contrast()` and the lookup table follow them; an unknown palette name keeps the one in use; nothing is written.
 
 ## Rules here
 - `dir_rgb` and `freq_rgb` return a shared scratch array (as before, a hot path); callers read it at once. The scratch arrays live in the `t_theme` object, not at module level.

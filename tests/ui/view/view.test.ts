@@ -169,3 +169,22 @@ test("B8 When set_tone_smooth(name) is called, then it is saved; a name "
 	assert.equal(view_create(fake_store({ smooth: "medium" })).tone_smooth(),
 		"fast");
 });
+
+test("B9 reload_look() reads tilt, gain and smoothing from the store again "
+	+ "and writes nothing", () =>
+{
+	const st = fake_store({});
+	const v = view_create(st);
+
+	st.data.set("tilt", "0");
+	st.data.set("gain", "12");
+	st.data.set("smooth", "off");
+	v.reload_look();
+	assert.equal(v.tilt(), false);
+	assert.equal(v.spec_gain_db(), 12);
+	assert.equal(v.tone_smooth(), "off");
+	st.data.set("smooth", "warp");
+	v.reload_look();
+	assert.equal(v.tone_smooth(), "fast");
+	assert.deepEqual(st.writes, []);
+});

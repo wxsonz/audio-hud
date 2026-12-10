@@ -297,3 +297,32 @@ test(
 	assert.equal(again.even_contrast(), false);
 });
 
+
+test(
+	"B9 reload_look() follows the store's palette and contrast, keeps the " +
+	"palette for an unknown name, and writes nothing",
+	() =>
+{
+	/* 1. the app source (no ghostty scheme), palette theme, even */
+	const t = make_theme();
+
+	t.theme.resolve(JSON.stringify({ ghostty: null, app: {} }));
+	t.saved.clear();
+	/* 2. another window chose flame, as the theme; then a bad name */
+	const flame = make_theme();
+
+	flame.theme.set_even_contrast(false);
+	flame.theme.set_palette("flame");
+	flame.theme.apply({});
+	t.saved.set("audio-hud.palette.app", "flame");
+	t.saved.set("audio-hud.palette.even", "0");
+	t.theme.reload_look();
+	assert.equal(t.theme.palette_name(), "flame");
+	assert.equal(t.theme.even_contrast(), false);
+	assert.deepEqual(t.theme.lut(), flame.theme.lut());
+	t.saved.set("audio-hud.palette.app", "nonsense");
+	t.theme.reload_look();
+	assert.equal(t.theme.palette_name(), "flame");
+	assert.deepEqual([...t.saved.keys()].sort(),
+		["audio-hud.palette.app", "audio-hud.palette.even"]);
+});

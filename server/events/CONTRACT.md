@@ -19,7 +19,7 @@ Keep the open event streams: send each client the latest of every event on conne
 - `shared/`: `t_event_name`
 
 ## Behaviours (one test each, tests/server/events/)
-- **B1** When a client connects, then it gets `: hi`, then the latest `now`, `chain`, `vis`, `theme`, `update` that exist, in that order, then `on_connect` callbacks run.
+- **B1** When a client connects, then it gets `: hi`, then the latest `now`, `chain`, `vis`, `theme`, `update`, `look` that exist, in that order, then `on_connect` callbacks run.
 - **B2** When `publish` is called, then every connected client gets `event: <name>\ndata: <json>\n\n`.
 - **B3** When a client disconnects, then it is dropped and `client_count` goes down.
 - **B4** When no client is connected, then no timer runs (no ping, no wake-up): idle costs zero.

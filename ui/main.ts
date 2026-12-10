@@ -15,6 +15,7 @@ import { lib_is_finite, lib_store_create } from "../lib/index.ts";
 import { arrange_create } from "./arrange/index.ts";
 import { controls_create } from "./controls/index.ts";
 import { faces_create } from "./faces/index.ts";
+import { look_create } from "./look/index.ts";
 import { feed_create } from "./feed/index.ts";
 import type { t_glide_flags } from "./feed/index.ts";
 import { hover_create } from "./hover/index.ts";
@@ -195,7 +196,14 @@ export function main_start(env: t_main_env): t_main
 {
 	/* 1. the page, the store, the worker, the page's own flags */
 	const dom = page_dom(env.doc);
-	const store = lib_store_create("audio-hud", env.storage);
+	/* the store the owners use: its look keys are shared with every window
+	 * through the server (ui/look, decision 014) */
+	const look = look_create({
+		store: lib_store_create("audio-hud", env.storage),
+		put: (settings) => void main_send_json(env, "PUT", "/look", settings),
+		on_change: () => reload_look(),
+	});
+	const store = look.store;
 	const update = update_create(store);
 	const worker = env.new_worker();
 	const params = new URLSearchParams(env.search);
@@ -281,6 +289,7 @@ export function main_start(env: t_main_env): t_main
 			update.on_event(text);
 			refresh_text();
 		},
+		on_look: look.receive,
 	});
 	playlog = playlog_create({
 		fetch_json: (url) => main_fetch_json(env, url),
@@ -360,15 +369,20 @@ export function main_start(env: t_main_env): t_main
 		visible: env.visible,
 		on_frame: count_frame,
 	});
-	/* the smoothing of tone and balance: saved, the engine told, and the
+	/* the smoothing of tone and balance in force: the engine told, and the
 	 * page's glide on only while the engine averages (off is raw) */
-	const set_tone_smooth = (name: string): void =>
+	const apply_tone_smooth = (): void =>
 	{
-		view.set_tone_smooth(name);
 		const row = TONE_SMOOTH.find(([n]) => n === view.tone_smooth())!;
 
 		feed.set_tone_glide(row[1] > 0);
 		worker.post({ t: "smooth", name: row[0] });
+	};
+	/* the menu's choice: saved (and shared), then in force */
+	const set_tone_smooth = (name: string): void =>
+	{
+		view.set_tone_smooth(name);
+		apply_tone_smooth();
 	};
 	const controls = controls_create({
 		dom, view, layout, nowplaying, hover, feed, library: playlog,
@@ -517,6 +531,18 @@ export function main_start(env: t_main_env): t_main
 	}
 
 	/* the theme file changed (SSE `theme`): resolve its text, no timer */
+	/* another window changed the look: the owners read it again, then the
+	 * spectrogram and every canvas repaint */
+	function reload_look(): void
+	{
+		theme.reload_look();
+		view.reload_look();
+		apply_tone_smooth();
+		spectrogram.redraw();
+		schedule.mark_all();
+		refresh_text();
+	}
+
 	function fetch_theme(): void
 	{
 		env.fetch("/theme").then((r) => r.text())
@@ -553,7 +579,7 @@ export function main_start(env: t_main_env): t_main
 	resize_all();
 	if (view.nerd_level() > 0)
 		worker.post({ t: "heard", on: true });
-	set_tone_smooth(view.tone_smooth());
+	apply_tone_smooth();
 
 	/* 7. the data: window bar, theme, the layout file, the capture, events */
 	void winbar_start({

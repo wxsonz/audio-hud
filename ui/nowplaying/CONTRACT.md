@@ -7,8 +7,8 @@ Follow the player and the PipeWire chain over server events, and decide the capt
 - `nowplaying.ts`; the capture source (`tap`, `sources`) and the compensation sent to the worker
 
 ## Publishes (others may use this, and only this)
-- `nowplaying_create(deps) -> t_nowplaying`: `t_nowplaying` = `t_player_view` plus the requests below; `deps = { open_events, post, store, mark_all, now_ms, on_track_change, on_vis, on_chain_change, on_theme, on_update }`
-- `t_nowplaying.connect()`: open `/events`, handle `now`, `chain`, `vis`, `theme`, `update`
+- `nowplaying_create(deps) -> t_nowplaying`: `t_nowplaying` = `t_player_view` plus the requests below; `deps = { open_events, post, store, mark_all, now_ms, on_track_change, on_vis, on_chain_change, on_theme, on_update, on_look }`
+- `t_nowplaying.connect()`: open `/events`, handle `now`, `chain`, `vis`, `theme`, `update`, `look`
 - `t_nowplaying.set_tap(tap)`, `set_sources(sources)`, `restart_source()`: change what is captured, tell the worker (`reset` then `start`)
 - `nowplaying_source_query(tap, sources) -> string`: `tap=track` or `tap=apps&only=a,b` (pure)
 - `nowplaying_gain_db(...)`: pure rule for the compensation
@@ -26,7 +26,7 @@ Follow the player and the PipeWire chain over server events, and decide the capt
 - **B6** When `set_sources` or `set_tap` is called, then `/pcm` is restarted through the worker with the new query; `tap` is saved in the store; the launcher's `?tap=` wins over the store at start.
 - **B7** When a `theme` event arrives, then `deps.on_theme()` runs (the page refetches `/theme`).
 - **B8** When a `now` event repeats the last one of a player that is not Playing (every field equal, only `at` newer), then nothing is marked for redraw: the server repeats `now` every 5 s, and idle draws nothing (decision 007).
-- **B9** When an `update` event arrives, then `on_update(json_text)` runs with its text unchanged (ui/update reads it).
+- **B9** When an `update` event arrives, then `on_update(json_text)` runs with its text unchanged (ui/update reads it); a `look` event goes to `on_look(json_text)` the same way (ui/look reads it).
 
 ## Rules here
 - FLOW-1: this folder writes `tap`, `sources` and the compensation; `controls` and `layout` ask through the requests.
