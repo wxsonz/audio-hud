@@ -63,8 +63,11 @@ test("start-up: the layout file is read before the capture starts and the "
 	assert.ok(at("post start") < at("listen now"));
 	assert.ok(at("listen now") < at("fetch GET /library"));
 	assert.ok(at("fetch GET /theme") >= 0);
-	assert.deepEqual(h.posts.map((m) => m.t), ["reset", "start", "gain"]);
-	assert.deepEqual(h.posts[1], { t: "start", q: "tap=track" });
+	/* the saved smoothing goes first, before any sound reaches the engine */
+	assert.deepEqual(h.posts.map((m) => m.t),
+		["smooth", "reset", "start", "gain"]);
+	assert.deepEqual(h.posts[0], { t: "smooth", name: "fast" });
+	assert.deepEqual(h.posts[2], { t: "start", q: "tap=track" });
 	assert.ok(h.pending_frames() > 0, "mark_all asked for the first frame");
 });
 

@@ -65,6 +65,8 @@ Below it are the modules. Each one can be shown or hidden, moved and resized.
 - Hover over anything to see its value and what it means.
 - Press `?` for the list of keys.
 - Right-click the window, or click the ☰ button, to open the menu.
+- The spectrogram's colours come from your terminal theme. By default they are evened out, so brightness climbs steadily with loudness on any theme; choose `contrast: as the theme` in the menu to use the theme's colours exactly as they are.
+- Right-click the tone or balance module to set its smoothing: fast (the default: about half a second, so a change shows within a second or two) or off (every value as it is measured, with no averaging: choppy, but nothing lags).
 - Drag a module by its middle to move it: dropping on the centre of another module swaps them, dropping on its edge splits it.
 - Drag a module's edge to resize it.
 - `n` cycles the detail level: visuals, then numbers, then numbers and visuals.

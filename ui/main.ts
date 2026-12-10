@@ -1,6 +1,7 @@
 // ui/main.ts: the one wiring file of the browser page (SHAPE-4): create every
 // ui owner, hand each its deps, start. It holds no rules; the world (document,
 // fetch, worker, clock) comes in as one `t_main_env`, so a test can fake it.
+import { TONE_SMOOTH } from "../shared/index.ts";
 import type
 {
 	t_cols, t_from_worker, t_lane, t_now, t_stats, t_tile, t_to_worker,
@@ -359,6 +360,16 @@ export function main_start(env: t_main_env): t_main
 		visible: env.visible,
 		on_frame: count_frame,
 	});
+	/* the smoothing of tone and balance: saved, the engine told, and the
+	 * page's glide on only while the engine averages (off is raw) */
+	const set_tone_smooth = (name: string): void =>
+	{
+		view.set_tone_smooth(name);
+		const row = TONE_SMOOTH.find(([n]) => n === view.tone_smooth())!;
+
+		feed.set_tone_glide(row[1] > 0);
+		worker.post({ t: "smooth", name: row[0] });
+	};
 	const controls = controls_create({
 		dom, view, layout, nowplaying, hover, feed, library: playlog,
 		player: nowplaying,
@@ -366,6 +377,8 @@ export function main_start(env: t_main_env): t_main
 		redraw_spectrogram: () => spectrogram.redraw(),
 		next_palette: theme.next_palette,
 		palette_name: theme.palette_name,
+		even_contrast: theme.even_contrast,
+		set_even_contrast: theme.set_even_contrast,
 		reset_means: playlog.reset_means,
 		update_on: update.enabled,
 		set_update_check: (on) =>
@@ -374,6 +387,7 @@ export function main_start(env: t_main_env): t_main
 			void main_send_json(env, "POST", "/update", { check: on });
 			refresh_text();
 		},
+		set_tone_smooth,
 		post_worker: worker.post,
 		apply_view,
 		copy_text: env.copy_text,
@@ -539,6 +553,7 @@ export function main_start(env: t_main_env): t_main
 	resize_all();
 	if (view.nerd_level() > 0)
 		worker.post({ t: "heard", on: true });
+	set_tone_smooth(view.tone_smooth());
 
 	/* 7. the data: window bar, theme, the layout file, the capture, events */
 	void winbar_start({

@@ -13,13 +13,13 @@ Analyse stereo PCM on the audio clock and publish per-hop columns, per-block lan
 - `engine_view.ts`: the outputs (old `snapshot`, `theoryView`, `takeCols`, `takeOdf`, `takeLanes`, `tempoView`)
 
 ## Publishes (others may use this, and only this)
-- `engine_create({ spectral? }) -> t_engine`; `engine_push(e, pcm)`; `engine_set_gain_db(e, db)`; `engine_reset(e)` (new track scope)
+- `engine_create({ spectral? }) -> t_engine`; `engine_push(e, pcm)`; `engine_set_gain_db(e, db)`; `engine_set_smooth(e, { lt_s, bal_s, feat_s })` (the time constants of the long-term spectrum, the balance bands and centroid / rolloff / flatness; 0 is no average; `SMOOTH_DEFAULT` is 4, 1.5, 0.3 s); `engine_reset(e)` (new track scope)
 - `engine_snapshot(e) -> t_stats`; `engine_tempo_view(e) -> t_tempo_view`
 - `engine_take_cols(e) -> t_cols | null` (now with `first_hop`); `engine_take_odf(e)`; `engine_take_lanes(e)`
 - `engine_radar(e) -> t_radar` (copies); `engine_long_term_db(e) -> Float32Array` (what the worker posts as `lt`)
 - `engine_hops(e)`, `engine_loudness_range(e)`, `engine_is_silent(e)` (true after 1 s of digital silence: the gate in the old `hop`)
 - `LOUD_VALUES_MAX` (36000: one hour of 100 ms values), `DR_BLOCKS_MAX` (1200: one hour of 3 s blocks): the loudness window
-- type `t_engine` (opaque to callers)
+- type `t_engine` (opaque to callers), type `t_engine_smooth`, `SMOOTH_DEFAULT`
 
 ## Uses
 - `dsp/fft`
@@ -44,6 +44,7 @@ Analyse stereo PCM on the audio clock and publish per-hop columns, per-block lan
 - **B14** `engine_snapshot` writes nothing: the necklace is named once per 100 ms block of audio, so an engine asked for a snapshot after every block and one asked once give the same snapshot.
 - **B15** When a loop with an accented beat 3, ghost snares and a kick click plays on under a mix, then the shown downbeat holds: the bar start of every once-a-second view of the last 12 s is within 1.5 steps of the first one's. The namer's answer (groove, downbeat) only votes; votes fade over 1.5 s and the shown answer changes when another has 1.5 times its votes. The downbeat is kept in bins of the ring and moves with it. The meter changes only after its guess held 3 s, since a change restarts the ring.
 
+- **B16** When `engine_set_smooth` gives shorter time constants, then the long-term spectrum and the balance bands follow a change in the music sooner (a bass tone that stops fades from them faster); with 0 they keep nothing of the past (after the tone stops, they and centroid and rolloff read what the same audio without the tone reads). The default is `SMOOTH_DEFAULT`, the analysis the goldens pin; `engine_reset` keeps the setting.
 ## Rules here
 - Pure (SHAPE-5): no clock, no console, no `performance`. State lives in `t_engine` only; no module-level `let`.
 - Field names of `t_engine`, `t_stats`, and every `t_stats` key keep their old spelling (decision 004); identifiers of functions and local variables are snake_case.

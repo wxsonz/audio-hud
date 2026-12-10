@@ -242,7 +242,8 @@ function engine_features(e: t_engine, f2: t_fft, f8: t_fft | null): void
 {
 	/* 1. smoothing factors */
 	const dt = HOP / RATE;
-	const a = lib_ease(dt, 0.3), slow = lib_ease(dt, 1.5);
+	const a = lib_ease(dt, 0.3), slow = lib_ease(dt, e.balTau);
+	const af = lib_ease(dt, e.featTau);
 	const df2 = RATE / f2.n;
 
 	/* 2. centroid, flatness, rolloff (2048) */
@@ -272,10 +273,10 @@ function engine_features(e: t_engine, f2: t_fft, f8: t_fft | null): void
 			break;
 		}
 	}
-	e.centroid += (sfp / sp - e.centroid) * a;
+	e.centroid += (sfp / sp - e.centroid) * af;
 	e.flatness += (Math.exp(s_log / n_log) / (s_lin / n_log + 1e-30)
-		- e.flatness) * a;
-	e.rolloff += (roll - e.rolloff) * a;
+		- e.flatness) * af;
+	e.rolloff += (roll - e.rolloff) * af;
 	/* 3. stereo totals and per-band width, from the rows */
 	engine_features_stereo(e, a, lib_ease(dt, 1));
 	/* 4. tonal balance vs pink (rows are pink-flat, so a band's mean row
@@ -293,7 +294,7 @@ function engine_features(e: t_engine, f2: t_fft, f8: t_fft | null): void
 
 	e.balDev = bal_db.map((v) => v - ref);
 	/* 5. long-term spectrum (cutoff, slope) */
-	const al = e.ltInit ? lib_ease(dt, 4) : 1;
+	const al = e.ltInit ? lib_ease(dt, e.ltTau) : 1;
 
 	for (let r = 0; r < ROWS; r++)
 		e.lt[r] += ((e.rowL[r] + e.rowR[r]) / 2 - e.lt[r]) * al;

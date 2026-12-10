@@ -7,7 +7,10 @@ import {
 	theme_colours_of, theme_dir_rgb, theme_freq_rgb, theme_hex, theme_rgba,
 } from "./theme_colour.ts";
 import type { t_colours } from "./theme_colour.ts";
-import { theme_build_lut, theme_palettes_of } from "./theme_palettes.ts";
+import
+{
+	EVEN_FULL_RANGE, theme_build_lut, theme_palettes_of,
+} from "./theme_palettes.ts";
 import type { t_palettes } from "./theme_palettes.ts";
 
 export type t_theme_deps =
@@ -25,6 +28,10 @@ export type t_theme = t_theme_view &
 	resolve: (json_text: string) => void;
 	next_palette: () => string;
 	set_palette: (name: string) => void;
+	/* even contrast (true, the default) or the palette as the theme has it;
+	 * saved as palette.even */
+	even_contrast: () => boolean;
+	set_even_contrast: (on: boolean) => void;
 };
 
 /* the /theme reply as far as this folder reads it */
@@ -40,6 +47,7 @@ type t_state =
 	colours: t_colours;
 	palettes: t_palettes;
 	palette_name: string;
+	even: boolean;
 	follow_ghostty: boolean;
 	lut: Uint8ClampedArray;
 	band_colors: string[];
@@ -71,6 +79,7 @@ export function theme_create(deps: t_theme_deps): t_theme
 		colours: theme_colours_of(roles),
 		palettes: theme_palettes_of(roles),
 		palette_name: "theme",
+		even: deps.store.get("palette.even") !== "0",
 		follow_ghostty: true,
 		lut: new Uint8ClampedArray(256 * 3),
 		band_colors: [],
@@ -95,6 +104,13 @@ export function theme_create(deps: t_theme_deps): t_theme
 		resolve: (json_text) => theme_resolve(s, deps, json_text),
 		next_palette: () => theme_next(s, deps),
 		set_palette: (name) => theme_set_palette(s, deps, name),
+		even_contrast: () => s.even,
+		set_even_contrast: (on) =>
+		{
+			s.even = on;
+			deps.store.set("palette.even", on ? "1" : "0");
+			theme_build_palette(s, s.palette_name);
+		},
 	};
 }
 
@@ -153,9 +169,13 @@ function theme_is_dark(bg: string): boolean
 /* the lookup table and the band colours of one palette */
 function theme_build_palette(s: t_state, name: string): void
 {
-	/* 1. the lookup table (an unknown name reads as theme) */
+	/* 1. the lookup table (an unknown name reads as theme); viridis is the
+	 * fixed reference and already even, so it is never changed */
 	s.palette_name = name;
-	theme_build_lut(s.palettes[name] ?? s.palettes.theme, s.lut);
+	theme_build_lut(s.palettes[name] ?? s.palettes.theme, s.lut, {
+		even: s.even && name !== "viridis",
+		full: EVEN_FULL_RANGE.includes(name),
+	});
 
 	/* 2. one colour per radar band, along the frequency map */
 	s.band_colors = [];

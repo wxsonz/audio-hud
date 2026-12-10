@@ -196,3 +196,96 @@ test("next_palette cycles the palette names and wraps round to theme", () =>
 		"theme",
 	]);
 });
+
+/* OKLab lightness of [r, g, b] 0..255, written out here so the test does
+ * not lean on the folder's own conversion */
+function lightness(rgb: number[]): number
+{
+	const [r, g, b] = rgb.map((c) =>
+	{
+		const v = c / 255;
+
+		return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+	});
+	const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+	const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+	const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+
+	return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+}
+
+/* a dark theme with a low blue and accent, a dim fg; and a light one */
+const MUDDY = {
+	bg: "#1e1e2e", fg: "#45475a", surface2: "#313244", blue: "#181825",
+	accent: "#11111b", yellow: "#f9e2af", red: "#f38ba8", orange: "#fab387",
+	magenta: "#cba6f7", cyan: "#94e2d5", green: "#a6e3a1",
+};
+const LIGHT = {
+	bg: "#fdf6e3", fg: "#586e75", surface2: "#eee8d5", blue: "#268bd2",
+	accent: "#b58900", yellow: "#b58900", red: "#dc322f", orange: "#cb4b16",
+	magenta: "#d33682", cyan: "#2aa198", green: "#859900",
+};
+
+test(
+	"B8 With even contrast (the default), every palette but viridis climbs " +
+	"in lightness in equal steps from the background, at least 0.5 to the " +
+	"top, flame to the end of the scale; as the theme, the stops are the " +
+	"theme's colours; saved",
+	() =>
+{
+	/* 1. even, on the app theme, a muddy dark one and a light one */
+	const t = make_theme();
+
+	assert.equal(t.theme.even_contrast(), true);
+	for (const roles of [{}, MUDDY, LIGHT])
+	{
+		for (const name of folder.PALETTE_NAMES)
+		{
+			if (name === "stereo" || name === "viridis")
+				continue;
+			t.theme.set_palette(name);
+			t.theme.apply(roles);
+			const L = Array.from({ length: 256 },
+				(_, i) => lightness(lut_at(t.theme.lut(), i)));
+			const span = L[255] - L[0];
+			const bg = lut_at(t.theme.lut(), 0);
+
+			assert.deepEqual(bg, folder.theme_hex(t.theme.roles().bg), name);
+			assert.ok(Math.abs(span) >= 0.5 - 0.01, `${name}: span ${span}`);
+			/* flame runs the whole scale: white-hot, or near black (0.1)
+			 * on light */
+			if (name === "flame")
+				assert.ok(Math.abs(L[255] - (L[0] < 0.5 ? 1 : 0.1)) < 0.01);
+			for (let i = 0; i < 256; i++)
+			{
+				const want = L[0] + (span * i) / 255;
+
+				assert.ok(Math.abs(L[i] - want) < 0.02,
+					`${name} step ${i}: L ${L[i].toFixed(3)} not ~${want}`);
+			}
+		}
+	}
+	/* 2. as the theme: the theme palette's blue stop (0.42) is the blue
+	 * role itself, and the choice is saved for the next start */
+	t.theme.set_even_contrast(false);
+	t.theme.set_palette("theme");
+	t.theme.apply(MUDDY);
+	const at = Math.round(0.42 * 255);
+
+	const blue = folder.theme_hex(MUDDY.blue);
+
+	assert.ok(lut_at(t.theme.lut(), at).every((v, i) =>
+		Math.abs(v - blue[i]) < 3));
+	assert.ok(t.saved.size > 0);
+	const again = folder.theme_create({
+		store: lib_store_create("audio-hud", {
+			getItem: (k) => t.saved.get(k) ?? null,
+			setItem: () => undefined,
+		}),
+		root_style: t.root_style, prefers_dark: () => true,
+		on_change: () => undefined,
+	});
+
+	assert.equal(again.even_contrast(), false);
+});
+

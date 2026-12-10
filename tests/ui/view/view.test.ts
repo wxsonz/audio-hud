@@ -151,3 +151,21 @@ test("B7 When mark_hint_seen() is called, then hint_seen() is true and the "
 	assert.equal(view.hint_seen(), true);
 	assert.equal(data.get("hint"), "1");
 });
+
+test("B8 When set_tone_smooth(name) is called, then it is saved; a name "
+	+ "not in TONE_SMOOTH reads as fast", () =>
+{
+	const st = fake_store({});
+	const v = view_create(st);
+
+	assert.equal(v.tone_smooth(), "fast");
+	v.set_tone_smooth("off");
+	assert.equal(v.tone_smooth(), "off");
+	assert.equal(st.data.get("smooth"), "off");
+	v.set_tone_smooth("warp");
+	assert.equal(v.tone_smooth(), "fast");
+	assert.equal(view_create(fake_store({ smooth: "off" })).tone_smooth(),
+		"off");
+	assert.equal(view_create(fake_store({ smooth: "medium" })).tone_smooth(),
+		"fast");
+});

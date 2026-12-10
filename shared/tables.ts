@@ -19,6 +19,18 @@ export const BAL: readonly t_bal_band[] = [
 	["air", 10000, 20000, "airy/hissy", "closed"],
 ];
 
+/* how much the tone and balance tiles smooth: name, time constants (s) of
+ * the long-term spectrum (the tone curve, tilt and bandwidth), of the
+ * balance bands, and of centroid, rolloff and flatness. A time of 0 is no
+ * average at all: every value is the latest hop's, and the page draws them
+ * as they come, without its glide. The first row is the page's default. */
+export type t_tone_smooth = [string, number, number, number];
+
+export const TONE_SMOOTH: readonly t_tone_smooth[] = [
+	["fast", 0.5, 0.3, 0.3],
+	["off", 0, 0, 0],
+];
+
 /* stereo width bands: name, lo Hz, hi Hz */
 export type t_width_band = [string, number, number];
 

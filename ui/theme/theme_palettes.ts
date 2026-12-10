@@ -1,7 +1,10 @@
 // ui/theme: the heatmap palettes. A stop is [position, r, g, b]; the lookup
-// table is 256 steps built from them.
+// table is 256 steps built from them, as the theme has them or with even
+// contrast (lightness climbing in equal steps, the hues kept).
 import { lib_clamp } from "../../lib/index.ts";
 import { theme_hex } from "./theme_colour.ts";
+import { theme_lab_of, theme_rgb_of } from "./theme_oklab.ts";
+import type { t_lab } from "./theme_oklab.ts";
 
 export type t_stop = [number, number, number, number];
 export type t_palettes = Record<string, t_stop[]>;
@@ -72,22 +75,92 @@ export function theme_palettes_of(roles: Record<string, string>): t_palettes
 	};
 }
 
-/* 256 steps of r, g, b along the stops, written into lut in place */
-export function theme_build_lut(stops: t_stop[], lut: Uint8ClampedArray): void
+/* with even contrast the top is at least this far (OKLab L) from the
+ * background: a top colour closer than that is pushed away from it */
+const EVEN_MIN_SPAN = 0.5;
+
+/* the palettes whose even top is the end of the scale, not their own top
+ * colour: white-hot on a dark theme, near black on a light one (8-bit sRGB
+ * shows no step of lightness under about 0.07, so the dark end stops at
+ * FULL_DARK_L) */
+export const EVEN_FULL_RANGE: readonly string[] = ["flame"];
+const FULL_DARK_L = 0.1;
+
+/* how one lookup table is built: as the theme (even false), with even
+ * contrast up to the top colour, or with even contrast over the whole scale
+ * (full) */
+export type t_lut_mode = { even: boolean; full: boolean };
+
+/* the stops of even contrast, in OKLab: each keeps its hue and chroma, and
+ * its lightness is set on the straight line from the first stop (the
+ * background) to the last, so every step of the table reads as the same
+ * step of brightness, on a dark theme or a light one */
+export function theme_even_stops(stops: t_stop[], full: boolean): t_lab[]
 {
+	/* 1. the two ends; full runs to the end of the scale away from the
+	 * background; a top too near the background moves away from it,
+	 * lighter on a dark background, darker on a light one */
+	const labs = stops.map(([, r, g, b]) => theme_lab_of([r, g, b]));
+	const lo = labs[0][0];
+	let hi = labs[labs.length - 1][0];
+
+	if (full)
+		hi = lo < 0.5 ? 1 : FULL_DARK_L;
+	else if (Math.abs(hi - lo) < EVEN_MIN_SPAN)
+	{
+		hi = lo < 0.5
+			? Math.min(1, lo + EVEN_MIN_SPAN)
+			: Math.max(0, lo - EVEN_MIN_SPAN);
+	}
+	/* 2. every stop on the line between them, at its position */
+	return labs.map(([, a, b], k): t_lab =>
+		[lo + (hi - lo) * stops[k][0], a, b]);
+}
+
+/* the pair of stops that holds position t, and how far between them */
+function theme_lut_pair(stops: t_stop[], t: number): [number, number]
+{
+	let k = 0;
+
+	while (k < stops.length - 2 && t > stops[k + 1][0])
+		k++;
+	const u = lib_clamp((t - stops[k][0]) / (stops[k + 1][0] - stops[k][0]),
+		0, 1);
+
+	return [k, u];
+}
+
+/* 256 steps of r, g, b along the stops, written into lut in place; even:
+ * with even contrast (theme_even_stops, mixed in OKLab), else the stops as
+ * they are, mixed in sRGB */
+export function theme_build_lut(
+	stops: t_stop[], lut: Uint8ClampedArray, mode: t_lut_mode): void
+{
+	/* 1. the stops of even contrast, when asked */
+	const even = mode.even;
+	const labs = even ? theme_even_stops(stops, mode.full) : [];
+
 	for (let i = 0; i < 256; i++)
 	{
-		/* 1. the stop pair that holds this step */
-		const t = i / 255;
-		let k = 0;
+		/* 2. the stop pair that holds this step */
+		const [k, u] = theme_lut_pair(stops, i / 255);
 
-		while (k < stops.length - 2 && t > stops[k + 1][0])
-			k++;
-		const [t0, r0, g0, b0] = stops[k];
-		const [t1, r1, g1, b1] = stops[k + 1];
+		/* 3. the mix between them */
+		if (even)
+		{
+			const A = labs[k];
+			const B = labs[k + 1];
+			const rgb = theme_rgb_of([
+				A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u,
+				A[2] + (B[2] - A[2]) * u,
+			]);
 
-		/* 2. the mix between them */
-		const u = lib_clamp((t - t0) / (t1 - t0), 0, 1);
+			lut.set(rgb, i * 3);
+			continue;
+		}
+		const [, r0, g0, b0] = stops[k];
+		const [, r1, g1, b1] = stops[k + 1];
+
 		lut[i * 3] = r0 + (r1 - r0) * u;
 		lut[i * 3 + 1] = g0 + (g1 - g0) * u;
 		lut[i * 3 + 2] = b0 + (b1 - b0) * u;

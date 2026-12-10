@@ -6,8 +6,9 @@ import
 {
 	DR_BLOCKS_MAX, LOUD_VALUES_MAX,
 	engine_create, engine_is_silent, engine_loudness_range, engine_push,
-	engine_radar, engine_reset, engine_set_gain_db, engine_snapshot,
-	engine_take_cols, engine_tempo_view,
+	engine_long_term_db, engine_radar, engine_reset, engine_set_gain_db,
+	engine_set_smooth, engine_snapshot, engine_take_cols, engine_tempo_view,
+	SMOOTH_DEFAULT,
 } from "../../../dsp/engine/index.ts";
 import type { t_engine } from "../../../dsp/engine/index.ts";
 import { HOP, ROWS } from "../../../shared/index.ts";
@@ -345,4 +346,50 @@ test(
 
 	assert.ok(a.neck !== null, "a tempo locked and the necklace is named");
 	assert.deepEqual(a, b);
+});
+
+test(
+	"B16 Shorter smoothing makes the long-term spectrum and the balance " +
+	"follow a change sooner, and 0 keeps nothing of the past; the default " +
+	"is SMOOTH_DEFAULT; reset keeps the setting",
+	() =>
+{
+	/* 1. the default, and a reset that keeps a setting */
+	const fast_s = { lt_s: 0.5, bal_s: 0.3, feat_s: 0.3 };
+	const off_s = { lt_s: 0, bal_s: 0, feat_s: 0 };
+	const slow = engine_create({});
+	const fast = engine_create({});
+	const off = engine_create({});
+	const pink_only = engine_create({});
+
+	assert.deepEqual([slow.ltTau, slow.balTau, slow.featTau],
+		[SMOOTH_DEFAULT.lt_s, SMOOTH_DEFAULT.bal_s, SMOOTH_DEFAULT.feat_s]);
+	engine_set_smooth(fast, fast_s);
+	engine_reset(fast);
+	assert.deepEqual([fast.ltTau, fast.balTau, fast.featTau], [0.5, 0.3, 0.3]);
+	engine_set_smooth(off, off_s);
+	engine_set_smooth(pink_only, off_s);
+	/* 2. 4 s of pink under a loud 100 Hz tone, then 2 s of the pink alone;
+	 * the pink_only engine hears the same pink without the tone */
+	const bed = pink(6, 0.05, 3);
+	const sig = mix(bed, concat(sine(100, -10, 4), silence(2)));
+
+	for (const e of [slow, fast, off])
+		feed((p) => engine_push(e, p), sig);
+	feed((p) => engine_push(pink_only, p), bed);
+	/* 3. the fast one has let go of the tone: the 100 Hz row is lower, and
+	 * so is the bass band */
+	const r = Math.floor((ROWS * Math.log(100 / 20)) / Math.log(1000));
+	const drop = engine_long_term_db(slow)[r] - engine_long_term_db(fast)[r];
+
+	assert.ok(drop > 10, `100 Hz row: fast only ${drop.toFixed(1)} dB lower`);
+	assert.ok(engine_snapshot(slow).bal[1] > engine_snapshot(fast).bal[1] + 3);
+	/* 4. off holds nothing of the tone: it reads what the pink alone gives */
+	const raw = engine_snapshot(off);
+	const plain = engine_snapshot(pink_only);
+
+	assert.deepEqual(engine_long_term_db(off), engine_long_term_db(pink_only));
+	assert.deepEqual(raw.bal, plain.bal);
+	assert.equal(raw.centroid, plain.centroid);
+	assert.equal(raw.rolloff, plain.rolloff);
 });

@@ -45,6 +45,14 @@ export type t_neck_shown =
 /* one answer of the necklace's namer and its fading vote */
 export type t_neck_vote = { groove: string; down: number; v: number };
 
+/* the time constants (s) engine_set_smooth takes; 0 is no average */
+export type t_engine_smooth = { lt_s: number; bal_s: number; feat_s: number };
+
+/* the smoothing of an engine nobody set: the analysis the goldens pin (the
+ * page always sends its own setting, TONE_SMOOTH, at start) */
+export const SMOOTH_DEFAULT: t_engine_smooth =
+	{ lt_s: 4, bal_s: 1.5, feat_s: 0.3 };
+
 export type t_engine =
 {
 	spectral: boolean;
@@ -153,6 +161,12 @@ export type t_engine =
 	/* long-term row power (linear EMA) */
 	lt: Float64Array;
 	ltInit: boolean;
+	/* time constants (s) of the long-term spectrum, the balance bands and
+	 * centroid / rolloff / flatness: a setting, kept through a reset; 0 is
+	 * no average */
+	ltTau: number;
+	balTau: number;
+	featTau: number;
 	laneLo: number;
 	laneMid: number;
 	laneHi: number;
@@ -325,6 +339,9 @@ function engine_blank(spectral: boolean): t_engine
 		widthRows: [],
 		lt: new Float64Array(ROWS),
 		ltInit: false,
+		ltTau: SMOOTH_DEFAULT.lt_s,
+		balTau: SMOOTH_DEFAULT.bal_s,
+		featTau: SMOOTH_DEFAULT.feat_s,
 		laneLo: 0,
 		laneMid: 0,
 		laneHi: 0,
@@ -427,6 +444,16 @@ export function engine_create(opts: t_engine_opts): t_engine
 	e.widthRows = WIDTH_BANDS.map(([, f0, f1]) => fft_rows_in(f0, f1));
 	engine_retune(e, 0);
 	return e;
+}
+
+/* how fast the long-term spectrum, the balance bands and centroid, rolloff
+ * and flatness follow the music: time constants in seconds, 0 for none (the
+ * caller checks them) */
+export function engine_set_smooth(e: t_engine, taus: t_engine_smooth): void
+{
+	e.ltTau = taus.lt_s;
+	e.balTau = taus.bal_s;
+	e.featTau = taus.feat_s;
 }
 
 /* The volume reading lags the real change by up to a poll: peaks taken with

@@ -639,3 +639,59 @@ test("B11 The audio column's check for updates item says on or off, and a "
 	click("check for updates: off");
 	assert.ok(w.log.includes("update_check true"));
 });
+
+test("B12 The tone and balance module columns choose the smoothing, fast "
+	+ "or off, through set_tone_smooth; other modules have none", () =>
+{
+	const { w, win } = make();
+	const open = (id: string) => win.fire("contextmenu",
+		event_on({ dataset: { m: id } }, { clientX: 30, clientY: 20 }));
+	const click = (label: string) =>
+	{
+		const m = new RegExp(`data-c="(\\d+)">[●○] ${label}<`)
+			.exec(w.dom.ctx.html());
+
+		assert.ok(m, label);
+		w.dom.ctx.fire("mousedown", event_on({ dataset: { c: m[1] } }));
+	};
+
+	/* 1. tone lists the two, fast marked; loud has none */
+	open("tone");
+	assert.equal(w.dom.ctx.html().match(/smoothing/g)?.length, 2);
+	assert.match(w.dom.ctx.html(), /● smoothing: fast</);
+	assert.match(w.dom.ctx.html(), /○ smoothing: off</);
+	open("loud");
+	assert.doesNotMatch(w.dom.ctx.html(), /smoothing/);
+	/* 2. off from the balance module: asked for, marked next time */
+	open("bal");
+	click("smoothing: off");
+	assert.ok(w.log.includes("tone_smooth off"));
+	open("tone");
+	assert.match(w.dom.ctx.html(), /● smoothing: off</);
+	assert.match(w.dom.ctx.html(), /○ smoothing: fast</);
+});
+
+test("B13 The audio column's contrast item says even or as the theme; a "
+	+ "click asks for the other and repaints the spectrogram", () =>
+{
+	const { w, win } = make();
+	const open = () =>
+		win.fire("contextmenu", event_on(null, { clientX: 30, clientY: 20 }));
+	const click = (label: string) =>
+	{
+		const m = new RegExp(`data-c="(\\d+)">${label}<`)
+			.exec(w.dom.ctx.html());
+
+		assert.ok(m, label);
+		w.dom.ctx.fire("mousedown", event_on({ dataset: { c: m[1] } }));
+	};
+
+	open();
+	click("contrast: even");
+	assert.ok(w.log.includes("even_contrast false"));
+	assert.equal(w.log[w.log.length - 1], "redraw_spectrogram");
+	open();
+	click("contrast: as the theme");
+	assert.ok(w.log.includes("even_contrast true"));
+});
+

@@ -312,3 +312,40 @@ test("B7 When status arrives, then stream_status() reflects it", () =>
 	assert.equal(r.feed.stream_status().tap, "apps");
 	assert.equal(r.feed.stream_status().desc, "Spotify");
 });
+
+test("B8 When set_tone_glide(false) is called, then the long-term spectrum, "
+	+ "the balance and the tone numbers jump to their targets; the radar "
+	+ "still glides", () =>
+{
+	const r = rig_create();
+	const dt = 1 / 60;
+
+	/* 1. a first snapshot, settled */
+	r.feed.on_message(stats_msg(stats_make({}), -60));
+	for (let i = 0; i < 2000; i++)
+		r.feed.glide_step(dt);
+	/* 2. raw: one step lands on the new values, the next has nothing to do */
+	r.feed.set_tone_glide(false);
+	r.feed.on_message(stats_msg(stats_make(
+		{ bal: BAL.map(() => 4), slope: -2, centroid: 900 }), -40));
+	r.feed.on_message({
+		t: "radar", x: new Float32Array(RADAR_BANDS).fill(1),
+		y: new Float32Array(RADAR_BANDS),
+		lev: new Float32Array(RADAR_BANDS).fill(-120),
+	});
+	let flags = r.feed.glide_step(dt);
+
+	assert.equal(r.feed.long_term_display()[0], -40);
+	assert.equal(r.feed.balance_display()[0], 4);
+	assert.equal(r.feed.tone_display().slope, -2);
+	assert.equal(r.feed.tone_display().centroid, 900);
+	assert.ok(r.feed.radar_display().x[0] < 1);
+	flags = r.feed.glide_step(dt);
+	assert.equal(flags.tone, false);
+	assert.equal(flags.bal, false);
+	/* 3. gliding again: a gap closes by the ease fraction */
+	r.feed.set_tone_glide(true);
+	r.feed.on_message(stats_msg(stats_make({}), -60));
+	r.feed.glide_step(dt);
+	assert.ok(r.feed.long_term_display()[0] > -60);
+});

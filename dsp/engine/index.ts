@@ -3,9 +3,12 @@
 export
 {
 	DR_BLOCKS_MAX, LOUD_VALUES_MAX, engine_create, engine_reset,
-	engine_set_gain_db,
+	engine_set_gain_db, engine_set_smooth, SMOOTH_DEFAULT,
 } from "./engine_state.ts";
-export type { t_engine, t_engine_opts } from "./engine_state.ts";
+export type
+{
+	t_engine, t_engine_opts, t_engine_smooth,
+} from "./engine_state.ts";
 export { engine_loudness_range, engine_push } from "./engine_loudness.ts";
 export
 {

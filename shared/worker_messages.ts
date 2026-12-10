@@ -12,7 +12,9 @@ export type t_to_worker =
 	| { t: "gain"; db: number }
 	| { t: "pause"; on: boolean }
 	/* open or close the second stream (the `heard` tap) */
-	| { t: "heard"; on: boolean };
+	| { t: "heard"; on: boolean }
+	/* how much tone and balance smooth: a name of TONE_SMOOTH */
+	| { t: "smooth"; name: string };
 
 export type t_stream_status =
 {

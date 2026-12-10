@@ -1,5 +1,6 @@
 // The right-click menu: every control for the mouse, each item showing its key.
 // The key half is in controls.ts.
+import { TONE_SMOOTH } from "../../shared/index.ts";
 import { lib_clamp } from "../../lib/index.ts";
 import { format_escape, format_signed } from "../format/index.ts";
 import type { t_stack } from "../layout/index.ts";
@@ -99,6 +100,24 @@ function column_layout(
 	return ["layout", items];
 }
 
+/* the modules that read the engine's long-term averages */
+const SMOOTH_IDS = ["tone", "bal"];
+
+/* the smoothing of tone and balance, one item per TONE_SMOOTH row, the
+ * page's setting marked */
+function smooth_items(deps: t_controls_deps, id: string): t_menu_item[]
+{
+	if (!SMOOTH_IDS.includes(id))
+		return [];
+	const cur = deps.view.tone_smooth();
+
+	return TONE_SMOOTH.map(([name]) => (
+	{
+		label: `smoothing: ${name}`, on: name === cur,
+		act: () => deps.set_tone_smooth(name),
+	}));
+}
+
 /* glance, numbers and wide of one module (the spectrogram has no numbers) */
 function depth_items(deps: t_controls_deps, id: string): t_menu_item[]
 {
@@ -149,6 +168,7 @@ function column_module(
 		items.push({ label: less, key: "<", act: act("<") });
 	}
 	items.push(...depth_items(deps, id));
+	items.push(...smooth_items(deps, id));
 	items.push({
 		label: "only in nerd mode", key: "o", on: !!sl?.nerd, act: act("o"),
 	});
@@ -201,6 +221,15 @@ function column_audio(deps: t_controls_deps, run: t_run_key): t_column
 		{
 			label: `palette: ${deps.palette_name()}`,
 			key: "p", act: () => run("p"),
+		},
+		{
+			label: deps.even_contrast()
+				? "contrast: even" : "contrast: as the theme",
+			act: () =>
+			{
+				deps.set_even_contrast(!deps.even_contrast());
+				deps.redraw_spectrogram();
+			},
 		},
 		{ label: tilt, key: "t", act: () => run("t") },
 		{ label: `gain ${gain} dB · +6`, key: "]", act: () => run("]") },

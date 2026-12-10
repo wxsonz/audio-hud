@@ -3,12 +3,14 @@
 import
 {
 	engine_create, engine_hops, engine_is_silent, engine_push, engine_reset,
-	engine_set_gain_db, engine_take_cols, engine_take_lanes, engine_take_odf,
+	engine_set_gain_db, engine_set_smooth, engine_take_cols, engine_take_lanes,
+	engine_take_odf,
 } from "../../dsp/engine/index.ts";
 import
 {
 	transfer_create, transfer_push_a, transfer_push_b,
 } from "../../dsp/transfer/index.ts";
+import { TONE_SMOOTH } from "../../shared/index.ts";
 import type { t_to_worker } from "../../shared/index.ts";
 import { clock_pump } from "./audio_clock_pump.ts";
 import { clock_ticks_arm } from "./audio_clock_ticks.ts";
@@ -105,6 +107,15 @@ function clock_set_heard(c: t_clock_state, on: boolean): void
 	}
 }
 
+/* the smoothing of tone and balance, by its name in TONE_SMOOTH; a name not
+ * there is the default (the page's store can hold anything) */
+function clock_set_smooth(c: t_clock_state, name: string): void
+{
+	const row = TONE_SMOOTH.find(([n]) => n === name) ?? TONE_SMOOTH[0];
+
+	engine_set_smooth(c.eng, { lt_s: row[1], bal_s: row[2], feat_s: row[3] });
+}
+
 /* a message from the page: apply it, then wake the timers so it is answered */
 function clock_handle(c: t_clock_state, msg: t_to_worker): void
 {
@@ -127,6 +138,9 @@ function clock_handle(c: t_clock_state, msg: t_to_worker): void
 			break;
 		case "heard":
 			clock_set_heard(c, msg.on);
+			break;
+		case "smooth":
+			clock_set_smooth(c, msg.name);
 			break;
 	}
 	/* 2. answer */
