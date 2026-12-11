@@ -2,8 +2,12 @@
 // Contract: CONTRACT.md.
 export
 {
-	layout_create, layout_is_vertical, layout_line_sizes, layout_square_px,
+	layout_create, layout_is_vertical, layout_square_px,
 } from "./layout.ts";
+export
+{
+	layout_line_sizes, layout_lines_needed, layout_square_room,
+} from "./layout_fit.ts";
 export type
 {
 	t_layout_deps, t_layout_ui, t_mod_def, t_stack,

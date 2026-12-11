@@ -7,7 +7,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as folder from "../../../ui/tile_rhythm/index.ts";
 import { golden_read } from "../../golden/golden.ts";
-import { fake_surface, fake_tile_deps } from "../../support/ui_fakes.ts";
+import
+{
+	fake_canvas, fake_surface, fake_tile_deps,
+} from "../../support/ui_fakes.ts";
 import type
 {
 	t_neck, t_stats, t_tempo_view, t_tile,
@@ -88,6 +91,16 @@ function make(over: t_over = {}): { rhythm: t_tile; neck: t_tile;
 		(id) => ({ ...deps, id }));
 
 	return { rhythm, neck, log: deps.log, deps };
+}
+
+/* the same on a canvas 100 wide and 200 high: a tile higher than wide */
+function make_high(over: t_over = {}): ReturnType<typeof make>
+{
+	const log: string[] = [];
+	const canvas = fake_canvas(100, 200, log);
+	const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
+
+	return { ...make({ ...over, canvas, ctx }), log };
 }
 
 /* feed pieces for a locked drum loop; beat at 10000 ms, bar 2000 ms */
@@ -245,18 +258,24 @@ test("B3 necklace: three rings, lit steps, playhead, groove name", () =>
 
 	assert.ok(near(to[0], 142));
 	assert.ok(near(to[1], 50));
-	/* 5. the groove name from stats.neck, in the middle */
-	assert.deepEqual(tags, [{ txt: "E(8,8)", x: 100, y: 50, col: "#ffffff",
-		align: "center" }]);
-	/* 6. a long name breaks at the space nearest its middle */
-	tags.length = 0;
+	/* 5. the groove name is the header's: a tile 200 wide has room for
+	 * "E(8,8)" there, so the picture does not say it again */
+	assert.equal(tags.length, 0);
+	/* 6. a name the header has no room for is not written across the
+	 * ring either: this tile has no room under it */
 	const groove = "Four on the floor";
 	const long = { ...stats, neck: { ...stats.neck!, groove } };
 	const two = make({ feed: locked_feed(long, tempo), surface });
 
 	two.neck.draw(5500, 0.016);
-	assert.deepEqual(tags.map((t) => [t.txt, t.y]),
-		[["Four on", 44], ["the floor", 56]]);
+	assert.equal(tags.length, 0);
+	/* 7. it is under the ring (which ends at y = 142) on a tile high
+	 * enough, broken at the space nearest its middle */
+	const high = make_high({ feed: locked_feed(long, tempo), surface });
+
+	high.neck.draw(5500, 0.016);
+	assert.deepEqual(tags.map((t) => [t.txt, t.x, t.y]),
+		[["Four on", 50, 154], ["the floor", 50, 166]]);
 });
 
 test("B4 view: tempo word and BPM line; groove and layer names", () =>
@@ -266,35 +285,38 @@ test("B4 view: tempo word and BPM line; groove and layer names", () =>
 		make({ feed: locked_feed(s, t) }).rhythm.view(s);
 
 	assert.deepEqual(view(stats), {
-		em: "house / techno",
-		nums: "128 <i>BPM</i> <i>locked</i> <i>raw</i> 128.0",
+		em: ["house / techno"],
+		nums: ["128 <i>BPM</i>", "<i>locked</i>", "<i>raw</i> 128.0"],
 		level: 0,
 	});
-	assert.equal(view({ ...stats, bpm: NaN }).em, "");
-	assert.equal(view({ ...stats, bpm: NaN }).nums,
-		"<i>listening…</i> <i>raw</i> 128.0");
-	assert.equal(view({ ...stats, challengeN: 2, challenger: 140 }).nums,
-		"128 <i>BPM</i> <i>holding · 140?</i> <i>raw</i> 128.0");
+	assert.deepEqual(view({ ...stats, bpm: NaN }).em, []);
+	assert.deepEqual(view({ ...stats, bpm: NaN }).nums,
+		["", "<i>listening…</i>", "<i>raw</i> 128.0"]);
+	assert.equal(view({ ...stats, challengeN: 2, challenger: 140 }).nums[1],
+		"<i>holding · 140?</i>");
 	const doubled = new Float32Array(tempo.votes);
 
 	doubled[256 - 60] = 0.8;
-	assert.equal(view(stats, { ...tempo, votes: doubled }).nums,
-		"128 <i>BPM</i> <i>locked · feels</i> 256 <i>raw</i> 128.0");
-	/* the neck */
+	assert.equal(view(stats, { ...tempo, votes: doubled }).nums[1],
+		"<i>locked · feels</i> 256");
+	/* the neck: a part a layer, and the groove's name in its parts */
 	const { neck } = make({ feed: locked_feed(stats, tempo) });
 
 	assert.deepEqual(neck.view(stats), {
-		em: "E(8,8)",
-		nums: "<i>low</i> E(8,8) <i>mid</i> E(8,8) <i>high</i> E(8,8)",
+		em: ["E(8,8)"],
+		nums: ["<i>low</i> E(8,8)", "<i>mid</i> E(8,8)", "<i>high</i> E(8,8)"],
 		level: 0,
 	});
 	assert.deepEqual(neck.view({ ...stats, neck: null }), {
-		em: "", nums: "<i>needs a tempo lock</i>", level: 0,
+		em: [], nums: ["<i>needs a tempo lock</i>"], level: 0,
 	});
-	const named = { ...stats.neck!, names: ["four", "", "clave"] };
+	const named = { ...stats.neck!, names: ["four", "", "clave"],
+		groove: "four on the floor + backbeat" };
 
-	assert.equal(neck.view({ ...stats, neck: named }).nums,
-		"<i>low</i> four <i>mid</i> 8 hits <i>high</i> clave");
+	assert.deepEqual(neck.view({ ...stats, neck: named }).nums,
+		["<i>low</i> four", "<i>mid</i> 8 hits", "<i>high</i> clave"]);
+	assert.deepEqual(neck.view({ ...stats, neck: named }).em,
+		["four on the floor", "backbeat"]);
 });
 
 test("B5 readout: votes strip, onset plot, pulse; neck step", () =>
@@ -461,4 +483,34 @@ test("B9 the hand passing a lit dot swells it and sends out a ring", () =>
 
 	still.neck.draw(5500, 0.016);
 	assert.deepEqual(at_step4(still.log).map((a) => a[2]), [dot]);
+});
+
+test(
+	"B10 On a tile higher than wide the pulse has a row above; the plot " +
+	"and the votes take the whole width",
+	() =>
+{
+	/* 1. 100 x 200: the pulse square is 38, its disc centred in the row */
+	const { stats, tempo } = drums();
+	const t = make_high({
+		feed: locked_feed(stats, tempo),
+		view: { ...fake_tile_deps("x").view, offset_ms: () => 0 },
+	});
+
+	t.rhythm.draw(10100, 0.016);
+	const disc = calls(t.log, "arc")[0];
+
+	assert.deepEqual(disc.slice(0, 2), [50, 19]);
+	assert.ok(near(disc[2], 38 * 0.4));
+	/* 2. the plot starts under it (y = 42) and nothing of it is higher;
+	 * the votes strip is as wide as the tile */
+	const rects = calls(t.log, "fillRect");
+	const strip = rects.find((r) => r[2] === 100);
+
+	assert.ok(strip && near(strip[1] + strip[3], 200), "the votes strip");
+	assert.ok(rects.every((r) => r[1] >= 42 - 1e-9), "nothing over the row");
+	/* 3. the pointer: the row is the pulse, under it the plot to the edge */
+	assert.match(t.rhythm.readout(90, 10), /^pulse flashes/);
+	assert.match(t.rhythm.readout(90, 100), /^onset function/);
+	assert.match(t.rhythm.readout(90, 190), /BPM · vote/);
 });

@@ -106,14 +106,15 @@ function tile_tone_bal_colour(f: t_bal_frame, a: number): string
 	return f.deps.theme.rgba(f.roles.subtle, 0.75);
 }
 
-/* the value on a bar: signed, one decimal when the slot is wide enough */
+/* the value just past the end of a bar len long (negative when it points
+	down): signed, one decimal when the slot is wide enough */
 function tile_tone_bal_value(
 	f: t_bal_frame, bar: t_bal_bar, col: string, len: number): void
 {
 	const c = f.ctx;
 	const wide = f.slot >= VALUE_SLOT_PX * f.dpr;
 	const up = bar.shown >= 0;
-	const y = up ? f.mid - len - f.dpr : f.mid + len + f.dpr;
+	const y = up ? f.mid - len - f.dpr : f.mid - len + f.dpr;
 	const text = wide ? format_signed(bar.dev) : format_signed(bar.dev, 0);
 
 	c.fillStyle = Math.abs(bar.dev) > WARN_DB ? col : f.roles.fg;
@@ -245,15 +246,13 @@ function tile_tone_bal_view(s: t_stats): t_tile_view
 {
 	/* 1. nothing heard: no header, no numbers */
 	if (!s.heard)
-		return { em: "", nums: "", level: 0 };
+		return { em: [], nums: [], level: 0 };
 	/* 2. the header words, or even when no band is hot */
 	const words = tile_tone_bal_words(s.bal);
-	const em = words.length > 0 ? words.join(" · ") : "even";
+	const em = words.length > 0 ? words : ["even"];
 	/* 3. the numbers: the top deviations, or a line saying all is within 3 */
 	const top = tile_tone_bal_top(s.bal);
-	const nums = top.length > 0
-		? top.join(" <i>·</i> ")
-		: "<i>within ±3 dB of pink</i>";
+	const nums = top.length > 0 ? top : ["<i>within ±3 dB of pink</i>"];
 
 	return { em, nums, level: tile_tone_bal_level(s.bal) };
 }

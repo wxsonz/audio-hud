@@ -11,9 +11,11 @@ export type t_speed = "fast" | "slow";
 
 export type t_tile_view =
 {
-	/* header word, one-line numbers, level 0 ok 1 warn 2 alert */
-	em: string;
-	nums: string;
+	/* the header words (text) and the one-line numbers (html), each in
+	 * parts, the most important first: the page shows the leading parts
+	 * that fit, whole. level 0 ok 1 warn 2 alert */
+	em: string[];
+	nums: string[];
 	level: 0 | 1 | 2;
 };
 

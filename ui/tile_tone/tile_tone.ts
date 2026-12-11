@@ -20,11 +20,13 @@ const BOTTOM_PX = 10;
 const SILENT_DB = -200;
 /* pink falls 3 dB per octave: the tilt line is turned by this much */
 const PINK_SLOPE = -3;
-/* marker rows: labels carry their values on three rows, plain ones on two */
+/* marker rows in css px: one row per marker, so no two labels meet */
+const ROW_PX = 9;
 const CENTROID_ROW = 0;
-const ROLLOFF_ROW = 9;
-const CUTOFF_ROW = 0;
-const CUTOFF_ROW_LABELLED = 18;
+const ROLLOFF_ROW = ROW_PX;
+const CUTOFF_ROW = 2 * ROW_PX;
+/* the gap between a marker's line and its label, css px */
+const LABEL_GAP_PX = 2;
 /* a bandwidth under this is drawn as a marker; a wall unit is under this */
 const CUTOFF_MARK_HZ = 19500;
 const WALL_UNIT_HZ = 21000;
@@ -171,24 +173,47 @@ function tile_tone_tilt(f: t_tone_frame): void
 	c.setLineDash([]);
 }
 
-/* a marker: a rule over the plot, and its label beside it */
-function tile_tone_mark(f: t_tone_frame, m: t_tone_mark): void
+/* the left of a label tw wide: right of the line at x, else left of it,
+	else against the right edge; never outside the canvas */
+function tile_tone_label_x(f: t_tone_frame, x: number, tw: number): number
 {
-	/* 1. outside the plotted frequencies there is no marker */
-	if (!lib_is_finite(m.freq) || m.freq <= FMIN || m.freq >= FMAX)
-		return;
-	/* 2. the rule, then the label: right of the rule near the edge */
+	const gap = LABEL_GAP_PX * f.dpr;
+
+	if (x + gap + tw <= f.w)
+		return x + gap;
+	if (x - gap - tw >= 0)
+		return x - gap - tw;
+	return Math.max(0, f.w - tw);
+}
+
+/* a marker's rule, from under the label rows down to the axis */
+function tile_tone_rule(f: t_tone_frame, m: t_tone_mark): void
+{
 	const x = f.deps.surface.freq_x(m.freq, f.w);
-	const near_right = x > f.w - 30 * f.dpr;
-	const nudge = (near_right ? -2 : 2) * f.dpr;
-	const rule_h = f.h - 21 * f.dpr;
 
 	f.ctx.fillStyle = m.col;
-	f.ctx.fillRect(Math.round(x), 11 * f.dpr, Math.max(1, f.dpr), rule_h);
-	f.ctx.font = f.deps.surface.font(8);
-	f.ctx.textBaseline = "top";
-	f.ctx.textAlign = near_right ? "right" : "left";
-	f.ctx.fillText(m.label, x + nudge, m.row * f.dpr);
+	f.ctx.fillRect(Math.round(x), 11 * f.dpr, Math.max(1, f.dpr),
+		f.h - 21 * f.dpr);
+}
+
+/* a marker's label on its own row, beside its rule, inside the canvas, on a
+	plate of the background so no other rule runs through it */
+function tile_tone_label(f: t_tone_frame, m: t_tone_mark): void
+{
+	/* 1. the width and the left of the label */
+	const c = f.ctx;
+
+	c.font = f.deps.surface.font(8);
+	c.textBaseline = "top";
+	c.textAlign = "left";
+	const tw = c.measureText(m.label).width;
+	const lx = tile_tone_label_x(f, f.deps.surface.freq_x(m.freq, f.w), tw);
+	const y = m.row * f.dpr;
+	/* 2. the plate, one row high and the label's width, then the label */
+	c.fillStyle = f.deps.theme.rgba(f.roles.bg, 0.8);
+	c.fillRect(lx - f.dpr, y, tw + 2 * f.dpr, ROW_PX * f.dpr);
+	c.fillStyle = m.col;
+	c.fillText(m.label, lx, y);
 }
 
 /* the bandwidth marker: a wall in warn colour when steep, else plain bw */
@@ -203,7 +228,7 @@ function tile_tone_bandwidth(
 		freq,
 		col,
 		label: `${word}${value}`,
-		row: labelled ? CUTOFF_ROW_LABELLED : CUTOFF_ROW,
+		row: CUTOFF_ROW,
 	};
 }
 
@@ -213,22 +238,29 @@ function tile_tone_markers(f: t_tone_frame, s: t_stats): void
 	/* 1. the labels carry their values only when the picture is alone */
 	const shape = f.deps.feed.tone_display();
 	const labelled = f.deps.carries_values("tone");
-
-	tile_tone_mark(f, {
+	const marks: t_tone_mark[] = [{
 		freq: shape.centroid,
 		col: f.roles.accent,
 		label: labelled ? `centroid ${format_hz(s.centroid)}` : "centroid",
 		row: CENTROID_ROW,
-	});
-	tile_tone_mark(f, {
+	}, {
 		freq: shape.rolloff,
 		col: f.roles.subtle,
 		label: labelled ? `95% ${format_hz(s.rolloff)}` : "95%",
 		row: ROLLOFF_ROW,
-	});
+	}];
+
 	/* 2. the bandwidth only when it sits inside the plot */
 	if (s.cutoff < CUTOFF_MARK_HZ)
-		tile_tone_mark(f, tile_tone_bandwidth(f, s, shape.cutoff, labelled));
+		marks.push(tile_tone_bandwidth(f, s, shape.cutoff, labelled));
+	/* 3. the plotted ones: every rule, then every label over the rules */
+	const shown = marks.filter((m) =>
+		lib_is_finite(m.freq) && m.freq > FMIN && m.freq < FMAX);
+
+	for (const m of shown)
+		tile_tone_rule(f, m);
+	for (const m of shown)
+		tile_tone_label(f, m);
 }
 
 /* the tilt in dB per octave, at the bottom left */
@@ -271,11 +303,13 @@ function tile_tone_draw(deps: t_tile_deps): void
 function tile_tone_view(s: t_stats): t_tile_view
 {
 	const em = s.heard
-		? `${format_word_bright(s.centroid)} · `
-			+ format_word_texture(s.flatness)
-		: "";
-	const nums = `${format_num(s.centroid, 0)}<i>Hz · roll</i> `
-		+ `${format_hz(s.rolloff)} <i>· flat</i> ${format_num(s.flatness, 3)}`;
+		? [format_word_bright(s.centroid), format_word_texture(s.flatness)]
+		: [];
+	const nums = [
+		`${format_num(s.centroid, 0)}<i>Hz</i>`,
+		`<i>roll</i> ${format_hz(s.rolloff)}`,
+		`<i>flat</i> ${format_num(s.flatness, 3)}`,
+	];
 
 	return { em, nums, level: 0 };
 }

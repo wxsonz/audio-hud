@@ -91,7 +91,13 @@ function track_value(a: t_axis): string
 	return format_num(a.v);
 }
 
-/* the hexagon: a box too narrow gets 3-letter names and a smaller radius */
+/* the names stand at this share of the radius, and a name with its
+ * percentile over it is this high from its middle, css px */
+const LABEL_AT = 1.16;
+const LABEL_HALF = 11;
+
+/* the hexagon: a box too narrow gets 3-letter names and a smaller radius;
+ * the names at the top and the bottom stay inside the canvas */
 function track_geom(canvas: HTMLCanvasElement, dpr: number): t_geom
 {
 	const W = canvas.width, H = canvas.height;
@@ -100,7 +106,8 @@ function track_geom(canvas: HTMLCanvasElement, dpr: number): t_geom
 		cx: W / 2,
 		cy: H / 2,
 		radius: Math.min(
-			W / 2 - (W < 170 * dpr ? 20 : 40) * dpr, H / 2 - 12 * dpr),
+			W / 2 - (W < 170 * dpr ? 20 : 40) * dpr,
+			(H / 2 - LABEL_HALF * dpr) / LABEL_AT),
 	};
 }
 
@@ -189,7 +196,7 @@ function track_labels(
 	ctx.textBaseline = "middle";
 	axes.forEach((a, i) =>
 	{
-		const [x, y] = track_vertex(g, i, 1.16);
+		const [x, y] = track_vertex(g, i, LABEL_AT);
 		const p = track_pct(a, deps.library);
 		const named = W < 170 * dpr ? a.name.slice(0, 3) : a.name;
 
@@ -256,16 +263,16 @@ function track_view(deps: t_tile_deps): t_tile_view
 	const info = deps.library.track_info();
 	const n = deps.library.library().n;
 	const em = track_header(info.plays, deps.player.now().trackid);
-	const fixed = n < 5 ? " (radar uses fixed ranges until 5)" : "";
 	const on = track_on_tap(deps.library);
 
-	/* 2. the one-line numbers, as the tile prints them; a tap with no
-	 * plays yet says so */
-	const nums = n === 0 && on
-		? `<i>no plays${on} yet${fixed}</i>`
-		: `<i>library</i> ${n} <i>tracks${on}${fixed}</i>`;
+	/* 2. the one-line numbers in parts: the library (a tap with no plays
+	 * yet says so), then the fixed-range note under 5, dropped first */
+	const library = n === 0 && on
+		? `<i>no plays${on} yet</i>`
+		: `<i>library</i> ${n} <i>tracks${on}</i>`;
+	const fixed = n < 5 ? "<i>radar uses fixed ranges until 5</i>" : "";
 
-	return { em, nums, level: 0 };
+	return { em: [em], nums: [library, fixed], level: 0 };
 }
 
 /* the last play: its integrated loudness, tempo and camelot key, or a dash */

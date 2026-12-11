@@ -7,7 +7,7 @@ import type { t_tile_deps } from "../../shared/ui_context.ts";
 import { lib_ease } from "../../lib/index.ts";
 import { face_cell } from "../faces/index.ts";
 import {
-	format_escape, format_key_short,
+	format_escape, format_key_short, format_parts,
 } from "../format/index.ts";
 import {
 	FUNC_NOTE, FUNC_ROLE, PROG_APPROX, PROG_NOTE,
@@ -85,26 +85,23 @@ function func_prog_name(s: t_stats): string
 	return `${approx}${jp}${s.prog.name}`;
 }
 
-/* the line under the strip */
+/* the line under the strip says only what the header does not: the chords
+	heard. "" draws no line (an unnamed loop is all in the header) */
 function func_prog_line(s: t_stats): string
 {
 	if (!s.prog)
 		return "no named progression yet";
 	if (s.prog.unnamed)
-		return `loop · ${s.prog.romans}`;
-	return `${func_prog_name(s)} · ${s.prog.romans}`;
+		return "";
+	return s.prog.romans;
 }
 
-/* its colour: named accent, unnamed subtle, none muted */
+/* its colour: a progression accent, none muted */
 function func_prog_colour(deps: t_tile_deps, s: t_stats): string
 {
 	const roles = deps.theme.roles();
 
-	if (!s.prog)
-		return roles.muted;
-	if (s.prog.unnamed)
-		return roles.subtle;
-	return roles.accent;
+	return s.prog ? roles.accent : roles.muted;
 }
 
 /* the big roman numeral, the chord and the function beside it */
@@ -189,8 +186,9 @@ function func_draw_step(
 	c.fillStyle = col;
 	c.fillRect(x + dpr, g.tl_y + g.tl_h - 2 * dpr, w - 2 * dpr, 2 * dpr);
 
-	/* 3. the numeral, when the block is wide enough */
-	if (w > 18 * dpr)
+	/* 3. the numeral, only when it fits with 2 px of air each side: a
+		label running into the next is worse than none (hover tells it) */
+	if (c.measureText(t.roman).width + 4 * dpr <= w - 2 * dpr)
 	{
 		c.fillStyle = deps.theme.roles().fg;
 		c.fillText(t.roman, x + w / 2, g.tl_y + g.tl_h / 2);
@@ -248,7 +246,8 @@ function func_draw(st: t_func_state, now_ms: number): void
 	c.textAlign = "left";
 	c.font = deps.surface.font(10);
 	c.fillStyle = func_prog_colour(deps, s);
-	c.fillText(func_prog_line(s), 2 * dpr, g.prog_y + 6 * dpr);
+	if (func_prog_line(s))
+		c.fillText(func_prog_line(s), 2 * dpr, g.prog_y + 6 * dpr);
 	st.func_at = now_ms;
 }
 
@@ -268,18 +267,12 @@ function func_view_em(s: t_stats): string
 
 function func_view(s: t_stats): t_tile_view
 {
-	let nums = "<i>listening for chords in a key…</i>";
+	/* the progression is the header's: the line has the chord and its job */
+	const nums = s.roman
+		? [`${format_escape(s.chord)} <i>=</i> ${s.roman}`, s.func]
+		: ["<i>listening for chords in a key…</i>"];
 
-	if (s.roman)
-	{
-		const named = s.prog && !s.prog.unnamed;
-		const prog = named && s.prog
-			? ` <i>·</i> ${format_escape(s.prog.name)}` : "";
-
-		nums = `${format_escape(s.chord)} <i>=</i> ${s.roman} `
-			+ `<i>·</i> ${s.func}${prog}`;
-	}
-	return { em: func_view_em(s), nums, level: 0 };
+	return { em: format_parts(func_view_em(s)), nums, level: 0 };
 }
 
 function func_cells(s: t_stats): t_cell[]

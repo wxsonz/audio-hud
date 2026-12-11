@@ -34,10 +34,12 @@ export function stereo_level(s: t_stats): 0 | 1 | 2
 export function stereo_view(s: t_stats): t_tile_view
 {
 	/* 1. the width word and the one-line numbers */
-	const em = s.heard ? format_word_width(s.side) : "";
-	const nums = `<i>side</i> ${format_num(s.side * 100, 0)}% ` +
-		`<i>· corr</i> ${format_signed(s.corr, 2)} ` +
-		`<i>· &lt;120</i> ${format_num(s.lowSide * 100, 0)}%`;
+	const em = s.heard ? [format_word_width(s.side)] : [];
+	const nums = [
+		`<i>side</i> ${format_num(s.side * 100, 0)}%`,
+		`<i>corr</i> ${format_signed(s.corr, 2)}`,
+		`<i>&lt;120</i> ${format_num(s.lowSide * 100, 0)}%`,
+	];
 
 	return { em, nums, level: stereo_level(s) };
 }

@@ -104,3 +104,17 @@ test("B5 format_feels_2x is NaN when unlocked or past BPM_MAX", () =>
 	assert.ok(Number.isNaN(folder.format_feels_2x(make_tempo(131, 0.9))));
 	assert.ok(Number.isNaN(folder.format_feels_2x(make_tempo(130, 0.5))));
 });
+
+test("B6 format_parts splits at · and +, and a bracket at the end", () =>
+{
+	assert.deepEqual(folder.format_parts("C major · 120 BPM"),
+		["C major", "120 BPM"]);
+	assert.deepEqual(folder.format_parts("I + V"), ["I", "V"]);
+	assert.deepEqual(folder.format_parts("B Aeolian (natural minor)"),
+		["B Aeolian", "natural minor"]);
+	assert.deepEqual(folder.format_parts("a (b) c"), ["a (b) c"],
+		"a bracket in the middle stays");
+	assert.deepEqual(folder.format_parts("x · y (z) + w"),
+		["x", "y", "z", "w"]);
+	assert.deepEqual(folder.format_parts(""), []);
+});

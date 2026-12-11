@@ -14,12 +14,18 @@ import { FIFTHS } from "./harmony_notes.ts";
 /* centre, outer and inner radius of the ring, and the smaller canvas side */
 type t_geom = { cx: number; cy: number; R: number; r0: number; size: number };
 
+/* the fill of the wedges: unlit ones reach at most `lo` (a fg name still
+	reads), lit ones start at `hi` (a bg name reads) */
+type t_fill = { lo: number; hi: number };
+
 /* a chord is shown when the detector is this sure of it */
 const CHORD_SCORE = 0.6;
 /* the key is shown when the detector is this sure of it */
 const KEY_SCORE = 0.5;
 /* below this level (dB) the chord in the middle is not trusted */
 const CHORD_LEVEL = -60;
+/* a note name reads at this contrast against its wedge (WCAG AA) */
+const NAME_CONTRAST = 4.5;
 
 function harm_geom(deps: t_tile_deps): t_geom
 {
@@ -40,6 +46,60 @@ function harm_chord_name(s: t_stats): string
 	return "–";
 }
 
+/* "#rrggbb" to its WCAG relative luminance, after mixing `t` of `over`
+	onto it (as the canvas paints an rgba fill over another) */
+function harm_luminance(hex: string, over: string, t: number): number
+{
+	const lin = [1, 3, 5].map((i) =>
+	{
+		const a = parseInt(hex.slice(i, i + 2), 16);
+		const b = parseInt(over.slice(i, i + 2), 16);
+		const c = (a + (b - a) * t) / 255;
+
+		return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+	});
+
+	return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+}
+
+/* the WCAG contrast of the colour `name` on surface0 with t of accent */
+function harm_contrast(
+	roles: Record<string, string>, name: string, t: number): number
+{
+	const a = harm_luminance(roles[name], roles[name], 0);
+	const b = harm_luminance(roles.surface0, roles.accent, t);
+
+	return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+/* the fill range of the theme: the most accent under a fg name and the
+	least under a bg name; the gap between them makes the lit stand out */
+function harm_fill(roles: Record<string, string>): t_fill
+{
+	/* 1. the brightest unlit wedge a fg name still reads on */
+	let lo = 0;
+
+	while (lo < 0.85 && harm_contrast(roles, "fg", lo + 0.01) >= NAME_CONTRAST)
+		lo += 0.01;
+
+	/* 2. the dimmest lit wedge a bg name reads on (full when none) */
+	let hi = Math.max(lo, CHORD_SCORE);
+
+	while (hi < 1 && harm_contrast(roles, "bg", hi) < NAME_CONTRAST)
+		hi += 0.01;
+	return { lo, hi: Math.min(1, hi) };
+}
+
+/* the share of accent in a wedge: unlit ones up to fill.lo, lit ones
+	(chroma above the chord score) from fill.hi to full */
+function harm_alpha(chroma: number, fill: t_fill): number
+{
+	if (chroma <= CHORD_SCORE)
+		return (chroma / CHORD_SCORE) * fill.lo;
+	return fill.hi + ((chroma - CHORD_SCORE) / (1 - CHORD_SCORE))
+		* (1 - fill.hi);
+}
+
 /* one wedge of the ring: a ring slice from angle a0 to a1 */
 function harm_wedge(
 	deps: t_tile_deps, g: t_geom, a0: number, a1: number): void
@@ -52,19 +112,34 @@ function harm_wedge(
 	c.closePath();
 }
 
+/* the note name: subtle on a dark wedge, fg on a dimly lit one, bg on a
+	lit one; each the first that reads (harm_fill keeps fg and bg readable) */
+function harm_name_colour(
+	roles: Record<string, string>, chroma: number, alpha: number): string
+{
+	if (chroma > CHORD_SCORE)
+		return roles.bg;
+	if (harm_contrast(roles, "subtle", alpha) >= NAME_CONTRAST)
+		return roles.subtle;
+	return roles.fg;
+}
+
 /* the wedge of pitch class pc at position i of the circle, its outline,
 	its note name and the key dot */
 function harm_draw_wedge(
-	deps: t_tile_deps, g: t_geom, s: t_stats | null, i: number): void
+	deps: t_tile_deps, g: t_geom, s: t_stats | null,
+	at: { i: number; fill: t_fill }): void
 {
-	/* 1. the angles, the colours and whether anything is heard */
+	/* 1. the angles, the colours and how much is heard */
 	const c = deps.ctx;
 	const roles = deps.theme.roles();
 	const dpr = deps.surface.dpr();
-	const pc = FIFTHS[i];
+	const pc = FIFTHS[at.i];
 	const heard = s !== null && s.heard;
-	const a = -Math.PI / 2 + (i * Math.PI) / 6;
+	const a = -Math.PI / 2 + (at.i * Math.PI) / 6;
 	const rm = (g.R + g.r0) / 2;
+	const chroma = s !== null && heard ? s.chroma[pc] : 0;
+	const alpha = harm_alpha(chroma, at.fill);
 
 	/* 2. the fill by chroma, then the background-coloured seam */
 	harm_wedge(deps, g, a - Math.PI / 12, a + Math.PI / 12);
@@ -72,7 +147,7 @@ function harm_draw_wedge(
 	c.fill();
 	if (s !== null && heard)
 	{
-		c.fillStyle = deps.theme.rgba(roles.accent, s.chroma[pc] * 0.85);
+		c.fillStyle = deps.theme.rgba(roles.accent, alpha);
 		c.fill();
 	}
 	c.lineWidth = 1.5 * dpr;
@@ -87,13 +162,11 @@ function harm_draw_wedge(
 		c.stroke();
 	}
 
-	/* 4. the note name, dark on a bright wedge */
+	/* 4. the note name, readable on its wedge */
 	c.font = deps.surface.font(g.size < 90 * dpr ? 7 : 9);
 	c.textAlign = "center";
 	c.textBaseline = "middle";
-	c.fillStyle = roles.muted;
-	if (s !== null && heard && s.chroma[pc] > CHORD_SCORE)
-		c.fillStyle = roles.bg;
+	c.fillStyle = harm_name_colour(roles, chroma, alpha);
 	c.fillText(NOTES[pc], g.cx + Math.cos(a) * rm, g.cy + Math.sin(a) * rm);
 
 	/* 5. the key root marker (fg: red is reserved for problems) */
@@ -115,10 +188,11 @@ function harm_draw(deps: t_tile_deps): void
 	const c = deps.ctx;
 	const g = harm_geom(deps);
 	const s = deps.feed.stats();
+	const fill = harm_fill(deps.theme.roles());
 
 	c.clearRect(0, 0, deps.canvas.width, deps.canvas.height);
 	for (let i = 0; i < FIFTHS.length; i++)
-		harm_draw_wedge(deps, g, s, i);
+		harm_draw_wedge(deps, g, s, { i, fill });
 
 	/* 2. the chord name in the middle */
 	c.font = deps.surface.font(g.size < 90 * deps.surface.dpr() ? 10 : 13);
@@ -131,10 +205,12 @@ function harm_draw(deps: t_tile_deps): void
 
 function harm_view(s: t_stats): t_tile_view
 {
-	const em = s.keyScore > KEY_SCORE ? `${s.key} · ${s.camelot}` : "";
-	const nums = `<i>chord</i> ${harm_chord_name(s)} `
-		+ `<i>· r</i> ${format_num(s.keyScore, 2)} `
-		+ `<i>· tune</i> ${format_signed(s.tune, 0)}¢`;
+	const em = s.keyScore > KEY_SCORE ? [s.key, s.camelot] : [];
+	const nums = [
+		`<i>chord</i> ${harm_chord_name(s)}`,
+		`<i>r</i> ${format_num(s.keyScore, 2)}`,
+		`<i>tune</i> ${format_signed(s.tune, 0)}¢`,
+	];
 
 	return { em, nums, level: 0 };
 }

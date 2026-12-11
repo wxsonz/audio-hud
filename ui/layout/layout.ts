@@ -16,9 +16,14 @@ import
 } from "./layout_edit.ts";
 import
 {
-	FULL_W, GLANCE_W, LINES_MAX, MOD_META, MODULE_IDS, NERD_W,
-	SQUARE_MAX_SHARE,
+	FULL_W, GLANCE_W, LINES_MAX, MOD_EASY_PX, MOD_META, MODULE_IDS,
+	MOD_MIN_PX, MOD_MIN_VERT_PX, NERD_W, SQUARE_MAX_SHARE,
 } from "./layout_defs.ts";
+import type { t_line_room } from "./layout_fit.ts";
+import
+{
+	layout_line_sizes, layout_lines_needed, layout_square_room,
+} from "./layout_fit.ts";
 import type { t_arrange_op } from "./layout_board.ts";
 import
 {
@@ -145,20 +150,6 @@ export function layout_is_vertical(
 	return h > w;
 }
 
-/*
- * How many of `n` shown modules each line gets, in order: as even as they
- * go, the first lines one more (7 in 3 lines: 3 2 2). Never an empty line:
- * fewer modules than lines use fewer lines; no module still uses one line.
- */
-export function layout_line_sizes(n: number, lines: number): number[]
-{
-	const used = Math.max(1, Math.min(lines, n));
-	const base = Math.floor(n / used);
-
-	return Array.from({ length: used }, (_, i) =>
-		base + (i < n % used ? 1 : 0));
-}
-
 /* the base weight table of the mode: glance, nerd or full */
 function width_table(view: t_view_view): Record<string, number>
 {
@@ -209,6 +200,46 @@ export function layout_create(deps: t_layout_deps): t_layout_ui
 	};
 	const shown_ids = (): string[] =>
 		slots().filter(slot_on).map((sl) => sl.id);
+	/* a line of #main now: top to bottom a module has no easier size */
+	const room = (): t_line_room =>
+	{
+		const w = deps.dom.main.clientWidth, h = deps.dom.main.clientHeight;
+
+		if (vertical())
+		{
+			return {
+				along: h, across: w, min_px: MOD_MIN_VERT_PX,
+				easy_px: MOD_MIN_VERT_PX,
+			};
+		}
+		return {
+			along: w, across: h, min_px: MOD_MIN_PX, easy_px: MOD_EASY_PX,
+		};
+	};
+	/* how the shown modules are dealt now: the layout's lines, or more when
+		a line would not hold its modules */
+	const line_sizes = (): number[] =>
+	{
+		const n = shown_ids().length;
+
+		return layout_line_sizes(n, layout_lines_needed(n, lines(), room()));
+	};
+	/* the modules that share the square module's line, by the dealing */
+	const square_others = (): number =>
+	{
+		const at = shown_ids().findIndex((id) => def(id)?.square);
+		let first = 0;
+
+		for (const size of line_sizes())
+		{
+			if (at >= first && at < first + size)
+				return size - 1;
+			first += size;
+		}
+		return 0;
+	};
+	/* the lines of the last dealing: fit() deals again when they change */
+	let dealt = 1;
 
 	/* 3. save: PUT the layouts and the sources after a quiet moment */
 	function save(): void
@@ -277,9 +308,11 @@ export function layout_create(deps: t_layout_deps): t_layout_ui
 		/* 1. the lines the shown modules are dealt into */
 		const seen = new Set<string>();
 		const table = width_table(deps.view);
-		const sizes = layout_line_sizes(shown_ids().length, lines());
+		const sizes = line_sizes();
 		let line = 0;
 		let in_line = 0;
+
+		dealt = sizes.length;
 
 		deps.dom.lines.forEach((el, i) =>
 			el.classList.toggle("off", i >= sizes.length));
@@ -343,11 +376,17 @@ export function layout_create(deps: t_layout_deps): t_layout_ui
 			if (grid_on())
 				apply_board();
 		}
-		const used = layout_line_sizes(shown_ids().length, lines()).length;
+		const used = line_sizes().length;
+
+		if (!grid_on() && used !== dealt)
+			apply();
 		const radar = cells().radar;
 		const px = grid_on() && radar
 			? board_square_px(radar, main.clientWidth, main.clientHeight)
-			: layout_square_px(vert, main.clientWidth, main.clientHeight, used);
+			: layout_square_room(
+				layout_square_px(
+					vert, main.clientWidth, main.clientHeight, used),
+				square_others(), room().along, room().min_px);
 		const side = `${px}px`;
 		const st = deps.dom.radar_wrap.style;
 

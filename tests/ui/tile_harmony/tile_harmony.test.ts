@@ -7,6 +7,7 @@ import {
 	DEG, FUNC_NOTE, MODE_NOTE, PROG_APPROX, PROG_NOTE, tile_harmony_create,
 } from "../../../ui/tile_harmony/index.ts";
 import type { t_stats, t_tile } from "../../../shared/index.ts";
+import { NOTES } from "../../../shared/index.ts";
 import type { t_tile_deps } from "../../../shared/ui_context.ts";
 import { golden_read, golden_sha_text } from "../../golden/golden.ts";
 import { fake_feed, fake_tile_deps } from "../../support/ui_fakes.ts";
@@ -96,11 +97,12 @@ test(
 		"fillText(G#", "fillText(D#", "fillText(A#", "fillText(F",
 	]);
 
-	/* 3. filled by chroma: C is 0.0135 loud, G 0.8137 */
-	const fills = log.filter((l) => l.startsWith("fillStyle = rgba(#ffb23c"));
+	/* 3. filled by chroma: C is 0.0135 loud (barely), G 0.8137 (lit) */
+	const fills = log.filter((l) => l.startsWith("fillStyle = rgba(#ffb23c"))
+		.map((l) => Number(l.slice(l.indexOf(",") + 1, -1)));
 
-	assert.equal(fills[0], `fillStyle = rgba(#ffb23c,${s.chroma[0] * 0.85})`);
-	assert.equal(fills[1], `fillStyle = rgba(#ffb23c,${s.chroma[7] * 0.85})`);
+	assert.ok(fills[0] > 0 && fills[0] < 0.02);
+	assert.ok(fills[1] > 0.8);
 
 	/* 4. chord tones G, B, D outlined in fg */
 	const outlines = log.filter((l) => l === "strokeStyle = #ffffff");
@@ -131,9 +133,8 @@ test(
 test(
 	"B2 Functions draws the live chord, the last 8 held chords as a strip " +
 	"of roman numerals coloured by function (tonic cyan, subdominant " +
-	"yellow, dominant, secondary, borrowed, chromatic), and the matched " +
-	"progression name (Japanese name first when present); the live chord " +
-	"grows with time while playing",
+	"yellow, dominant, secondary, borrowed, chromatic), and the line under " +
+	"it (B10); the live chord grows with time while playing",
 	() =>
 {
 	const s = golden_stats();
@@ -161,8 +162,8 @@ test(
 	assert.equal(tints[2], "fillStyle = rgba(#ffff00,0.2)");
 	assert.equal(tints[7], "fillStyle = rgba(#00ffff,0.45)");
 
-	/* 3. the progression, Japanese name first, near match marked */
-	assert.equal(texts[10], "fillText(≈ 小室進行 Komuro · I–IV–V–I, 2, 93)");
+	/* 3. the chords heard of the progression (its name is the header's) */
+	assert.equal(texts[10], "fillText(I–IV–V–I, 2, 93)");
 
 	/* 4. the live chord grows with time while playing */
 	const widths = (playing: boolean): number =>
@@ -396,4 +397,184 @@ test(
 
 	assert.equal(nomode.scale.readout(0, 0),
 		"the scale degrees a track uses need a key first");
+});
+
+test(
+	"B8 view(s) gives the header words and the numbers as parts, the most " +
+	"important first; the chords line leaves the progression to the header",
+	() =>
+{
+	const s = golden_stats();
+	const r = rig(s);
+	const parts = (t: t_tile, st: t_stats): [string[], string[]] =>
+		[t.view(st).em, t.view(st).nums];
+
+	/* 1. harmony: the key and its camelot; the chord, r and tune */
+	assert.deepEqual(parts(r.harm, s), [["G major", "9B"],
+		["<i>chord</i> G", "<i>r</i> 0.89", "<i>tune</i> +0¢"]]);
+	assert.deepEqual(r.harm.view(with_stats(s, { keyScore: 0.4 })).em, []);
+
+	/* 2. functions: the progression is the header's, never the line's */
+	assert.deepEqual(parts(r.func, s),
+		[["≈ 小室進行"], ["G <i>=</i> I", "tonic"]]);
+	const named = with_stats(s, {
+		prog: { ...s.prog!, jp: "", approx: false,
+			name: "Aeolian loop (i-♭VII-♭VI)" },
+	});
+
+	assert.deepEqual(parts(r.func, named),
+		[["Aeolian loop", "i-♭VII-♭VI"], ["G <i>=</i> I", "tonic"]]);
+	assert.deepEqual(r.func.view(with_stats(s, { prog: null })).em,
+		["I", "tonic"]);
+	assert.deepEqual(r.func.view(with_stats(s, { roman: "" })).nums,
+		["<i>listening for chords in a key…</i>"]);
+
+	/* 3. scale: the tonic and mode, its bracket apart; colour and tonic */
+	assert.deepEqual(parts(r.scale, s), [["G Ionian", "major"],
+		["<i>no colour note</i>", "<i>tonic</i> G"]]);
+	assert.deepEqual(parts(r.scale, with_stats(s, { mode: MIXOLYDIAN })),
+		[["G Mixolydian"], ["<b>♭7</b>", "<i>tonic</i> G"]]);
+	assert.deepEqual(parts(r.scale, with_stats(s, { mode: null })),
+		[[], ["<i>needs a key</i>"]]);
+});
+
+/* a chord of the strip, one second long */
+function step(roman: string): t_stats["timeline"][number]
+{
+	return { name: "C", roman, func: "tonic", kind: "tonic", dur: 1 };
+}
+
+test(
+	"B9 A chord of the strip shows its numeral only when the text fits its " +
+	"block with 2 px of air each side; else no label (hover tells it)",
+	() =>
+{
+	/* 1. six blocks of about 37.7 px (the newest still 0.3 s): "VIIsus2"
+		is 42 px wide (6 px a letter here), "IV" 12 px */
+	const tl = ["VIIsus2", "IV", "IIIsus4", "i", "VIsus4/I", "V"].map(step);
+	const r = rig(with_stats(golden_stats(), { timeline: tl }));
+
+	r.func.draw(0, 0.016);
+	const labels = r.logs.func.filter((l) => l.startsWith("fillText("))
+		.map((l) => l.slice(9).split(", ")[0]);
+
+	/* 2. only the numerals that fit: the long ones and the newest are not */
+	assert.deepEqual(labels.slice(3, -1), ["IV", "i"]);
+});
+
+test(
+	"B10 The line under the strip says only what the header does not: the " +
+	"chords heard of the progression; an unnamed loop draws no line",
+	() =>
+{
+	const s = golden_stats();
+	const at_line = (st: t_stats): string[] =>
+	{
+		const r = rig(st);
+
+		r.func.draw(0, 0.016);
+		return r.logs.func.filter((l) =>
+			l.startsWith("fillText(") && l.endsWith(", 2, 93)"));
+	};
+
+	/* 1. named: the romans heard, not the name the header already has */
+	assert.deepEqual(at_line(s), ["fillText(I–IV–V–I, 2, 93)"]);
+
+	/* 2. an unnamed loop: the header says "loop I–IV–V–I", nothing more */
+	assert.deepEqual(
+		at_line(with_stats(s, { prog: { ...s.prog!, unnamed: true } })), []);
+
+	/* 3. no progression yet says so */
+	assert.deepEqual(at_line(with_stats(s, { prog: null })),
+		["fillText(no named progression yet, 2, 93)"]);
+});
+
+/* "#rrggbb" or "rgba(#rrggbb,a)" over `under` to [r, g, b] */
+function paint(css: string, under: number[]): number[]
+{
+	const m = /^rgba\((#[0-9a-f]{6}),(.+)\)$/.exec(css);
+	const hex = m ? m[1] : css;
+	const a = m ? Number(m[2]) : 1;
+	const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+	return rgb.map((v, i) => under[i] + (v - under[i]) * a);
+}
+
+/* the WCAG contrast of two colours */
+function contrast(a: number[], b: number[]): number
+{
+	/* 1. the relative luminance of each, linear light weighted */
+	const lum = (rgb: number[]): number =>
+	{
+		const [r, g, bl] = rgb.map((v) =>
+		{
+			const c = v / 255;
+
+			return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+		});
+
+		return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+	};
+
+	/* 2. the lighter over the darker */
+	const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+
+	return (hi + 0.05) / (lo + 0.05);
+}
+
+test(
+	"B11 Every note name of the circle reads at a contrast of 4.5 or more " +
+	"against its wedge; the lit wedges (chroma above 0.6) are filled " +
+	"brighter than every other",
+	() =>
+{
+	/* 1. the 12 pitch classes heard from 0 to 1 */
+	const chroma = Array.from({ length: 12 }, (_, i) => i / 11);
+	const r = rig(with_stats(golden_stats(), { chroma }));
+
+	r.harm.draw(0, 0.016);
+
+	/* 2. per wedge: its fills over black, then the colour of its name */
+	let wedge = [0, 0, 0];
+	let style = "";
+	let alpha = 0;
+	const lit: number[] = [];
+	const unlit: number[] = [];
+
+	/* the ring only: the chord name in the middle comes after its font */
+	const ring = r.logs.harm.slice(
+		0, r.logs.harm.lastIndexOf("font = 13px monospace"));
+
+	for (const l of ring)
+	{
+		const name = /^fillText\(([A-G]#?), /.exec(l);
+
+		if (l.startsWith("fillStyle = "))
+			style = l.slice(12);
+		else if (l === "fill()" && style.startsWith("rgba("))
+		{
+			wedge = paint(style, wedge);
+			alpha = Number(style.slice(style.indexOf(",") + 1, -1));
+		}
+		else if (l === "fill()")
+		{
+			wedge = paint(style, [0, 0, 0]);
+			alpha = 0;
+		}
+		else if (name)
+		{
+			/* 3. the name against its wedge, sorted by its chroma */
+			const c = contrast(paint(style, wedge), wedge);
+
+			assert.ok(c >= 4.5, `${l} ${style}: ${c.toFixed(2)}`);
+			if (chroma[NOTES.indexOf(name[1])] > 0.6)
+				lit.push(alpha);
+			else
+				unlit.push(alpha);
+		}
+	}
+
+	/* 4. the lit wedges stand out: brighter than every unlit one */
+	assert.equal(lit.length + unlit.length, 12);
+	assert.ok(Math.min(...lit) > Math.max(...unlit) + 0.1);
 });

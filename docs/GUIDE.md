@@ -69,7 +69,7 @@ Below it are the modules. Each one can be shown or hidden, moved and resized.
 - Drag a module's edge to resize it.
 - `n` cycles the detail level: visuals, then numbers, then numbers and visuals.
 - `1` to `4` switch between the four layouts: mix, theory, groove and everything.
-- `g` changes how the modules are stacked in lines, `v` changes the stack direction, and `R` resets the layout.
+- `g` changes how the modules are stacked in lines, `v` changes the stack direction, and `R` resets the layout. When a line is too crowded for its modules, the page uses one more line by itself.
 - The look (palette, contrast, tilt, gain, smoothing and band alignment) and the layouts are shared by every window of a place: change the look in the app window and the Spotify pane follows. Everything starts in the place `main`. For a window with its own arrangement and settings (a second monitor), start it with `./audio-hud --place desk2`, or use the place items at the end of the menu's layout column (a new place starts as a copy of the current one). The detail level stays per window.
 - When the server restarts, open pages reload themselves, so the Spotify pane picks up new code too.
 - The spectrogram's colours come from your terminal theme. By default they are evened out, so brightness climbs steadily with loudness on any theme; choose `contrast: as the theme` in the menu to use the theme's colours exactly as they are.

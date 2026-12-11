@@ -116,6 +116,101 @@ test("B1 Tone plots the long-term spectrum minus its 100 Hz-10 kHz mean "
 	assert.equal(fill_before(log, wall), "fillStyle = #ffff00");
 });
 
+/* the labels drawn: text, left, right and row, from the fake's 6 px a char */
+function labels_of(log: t_call[]): { txt: string; l: number; r: number;
+	y: number }[]
+{
+	/* 1. each fillText, with the last textAlign set before it */
+	const found = [];
+
+	for (let i = 0; i < log.length; i++)
+	{
+		const m = /^fillText\((.*), ([-\d.]+), ([-\d.]+)\)$/.exec(log[i]);
+
+		if (!m)
+			continue;
+		const x = Number(m[2]);
+		const w = m[1].length * 6;
+		const right = log.slice(0, i).findLast((e) =>
+			e.startsWith("textAlign = ")) === "textAlign = right";
+
+		/* 2. its span: left of x when right-aligned, else right of it */
+		found.push({ txt: m[1], l: right ? x - w : x, r: right ? x : x + w,
+			y: Number(m[3]) });
+	}
+	return found;
+}
+
+/* the tone tile drawn with its three markers at these frequencies */
+function marker_draw(freq: number[], labelled: boolean): t_call[]
+{
+	/* 1. the stats and the shape at those frequencies, a steep cutoff */
+	const [centroid, rolloff, cutoff] = freq;
+	const s = stats_with({
+		heard: true, steep: true, centroid, rolloff, cutoff,
+	});
+	const made = make({
+		carries_values: () => labelled,
+		feed: {
+			...fake_feed(),
+			stats: () => s,
+			long_term_db: () => flat(-60),
+			long_term_display: () => flat(-60),
+			tone_display: () => ({
+				slope: -3, centroid, rolloff, cutoff, side: 0,
+			}),
+		},
+	});
+
+	/* 2. one draw, and what it logged */
+	tile(made, "tone").draw(0, 0);
+	return made.deps.tone.log;
+}
+
+/* the marker labels of a drawn log, without the tilt label */
+function marker_labels_of(log: t_call[])
+{
+	return labels_of(log).filter((l) => !l.txt.startsWith("tilt "));
+}
+
+test("B1 marker labels: one row each, so they never meet, each inside the "
+	+ "canvas beside its line (left of it near the right edge), drawn over "
+	+ "every rule on a plate of the background.", () =>
+{
+	/* 1. close markers, plain and labelled, in the middle and at the edge */
+	for (const freq of [[3000, 3200, 3500], [3557, 15000, 17000],
+		[16000, 16500, 17000]])
+	{
+		for (const labelled of [false, true])
+		{
+			const labels = marker_labels_of(marker_draw(freq, labelled));
+
+			assert.equal(labels.length, 3);
+			/* 2. three rows, and every label within 0-200 */
+			assert.deepEqual(labels.map((l) => l.y), [0, 9, 18]);
+			for (const l of labels)
+				assert.ok(l.l >= 0 && l.r <= 200, `${l.txt} ${l.l}-${l.r}`);
+		}
+	}
+	/* 3. the centroid at x 150: its 84 px label goes left of the line */
+	const log = marker_draw([3557, 15000, 17000], true);
+	const [centroid] = marker_labels_of(log);
+
+	assert.equal(centroid.txt, "centroid 3.56k");
+	assert.ok(Math.abs(centroid.r - 148) < 0.1, String(centroid.r));
+	/* 4. every label after the last rule, on a plate of the background */
+	const last_rule = log.findLastIndex((e) => e.endsWith(", 11, 1, 79)"));
+	const texts = log.flatMap((e, i) =>
+		e.startsWith("fillText(") && !e.startsWith("fillText(tilt") ? [i] : []);
+
+	for (const i of texts)
+	{
+		assert.ok(i > last_rule);
+		assert.equal(log[i - 3], "fillStyle = rgba(#000000,0.8)");
+		assert.match(log[i - 2], /^fillRect\(/);
+	}
+});
+
 test("B2 Balance draws 8 bars of bal clamped to +-12 dB, colour bad above 9, "
 	+ "warn above 6, else subtle; the library median is a tick on each bar; "
 	+ "names shorten to su ba mu bx hk pr si ai on narrow tiles.", () =>
@@ -149,6 +244,36 @@ test("B2 Balance draws 8 bars of bal clamped to +-12 dB, colour bad above 9, "
 	assert.equal(fill_before(log, tick), "fillStyle = #ffffff");
 });
 
+test("B2 a bar's value sits past the end of the bar, above an up bar and "
+	+ "below a down bar", () =>
+{
+	/* 1. band 0 at -7 dB, band 1 at +7 dB, values shown on the picture */
+	const s = stats_with({ heard: true, bal: [-7, 7, 0, 0, 0, 0, 0, 0] });
+	const made = make({
+		carries_values: () => true,
+		feed: {
+			...fake_feed(),
+			stats: () => s,
+			balance_display: () => new Float64Array([-7, 7, 0, 0, 0, 0, 0, 0]),
+		},
+	});
+	const log = made.deps.bal.log;
+
+	tile(made, "bal").draw(0, 0);
+	/* 2. centre 44, half 32: a 7 dB bar is 18.67 long; 1 px past its end */
+	const at = (txt: string) =>
+	{
+		const m = new RegExp(`^fillText\\(${txt}, [\\d.]+, ([\\d.]+)\\)$`);
+		const hit = log.find((e) => m.test(e));
+
+		assert.ok(hit, `no value ${txt}`);
+		return Number((m.exec(hit) as RegExpExecArray)[1]);
+	};
+
+	assert.ok(Math.abs(at("-7") - (44 + 32 * 7 / 12 + 1)) < 0.01);
+	assert.ok(Math.abs(at("\\+7") - (44 - 32 * 7 / 12 - 1)) < 0.01);
+});
+
 test("B2 names shorten on a narrow tile", () =>
 {
 	const log: t_call[] = [];
@@ -164,9 +289,9 @@ test("B2 names shorten on a narrow tile", () =>
 	assert.ok(!log.some((e) => e.startsWith("fillText(sub, ")));
 });
 
-test("B3 view for tone: <bright word> · <texture word> and <centroid>Hz · "
-	+ "roll … · flat …; for balance: the hot words joined by ' · ' or even, "
-	+ "the top 3 deviations, level 2 above 9 dB, 1 above 6.", () =>
+test("B3 view for tone: parts [bright, texture] and [centroid Hz, roll …, "
+	+ "flat …]; for balance: the hot words or [even], the top 3 deviations, "
+	+ "level 2 above 9 dB, 1 above 6.", () =>
 {
 	const made = make();
 	const tone = tile(made, "tone");
@@ -177,27 +302,26 @@ test("B3 view for tone: <bright word> · <texture word> and <centroid>Hz · "
 	});
 
 	assert.deepEqual(tone.view(s), {
-		em: "bright · noisy",
-		nums: "3221<i>Hz · roll</i> 16.4k <i>· flat</i> 0.292",
+		em: ["bright", "noisy"],
+		nums: ["3221<i>Hz</i>", "<i>roll</i> 16.4k", "<i>flat</i> 0.292"],
 		level: 0,
 	});
 	/* the hot words in band order, the three largest, and level 2 */
 	assert.deepEqual(bal.view(s), {
-		em: "boomy sub · boomy · hollow",
-		nums: "<i>sub</i> +10.0 <i>·</i> <i>bass</i> +7.0 "
-			+ "<i>·</i> <i>box</i> -7.0",
+		em: ["boomy sub", "boomy", "hollow"],
+		nums: ["<i>sub</i> +10.0", "<i>bass</i> +7.0", "<i>box</i> -7.0"],
 		level: 2,
 	});
 	/* nothing past 6 dB but a 7 dB band: level 1; all within 3 dB: even */
 	assert.equal(bal.view({ ...s, bal: [0, 7, 0, 0, 0, 0, 0, 0] }).level, 1);
 	assert.deepEqual(bal.view({ ...s, bal: [0, 0, 0, 0, 0, 0, 0, 0] }), {
-		em: "even",
-		nums: "<i>within ±3 dB of pink</i>",
+		em: ["even"],
+		nums: ["<i>within ±3 dB of pink</i>"],
 		level: 0,
 	});
 	/* not heard: the balance header and numbers are empty */
 	assert.deepEqual(bal.view({ ...s, heard: false }),
-		{ em: "", nums: "", level: 0 });
+		{ em: [], nums: [], level: 0 });
 });
 
 test("B4 When stats() is null, then draw shows the empty frame (grid, axes, "

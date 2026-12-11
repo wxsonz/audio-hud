@@ -3,7 +3,7 @@ import type { t_cell, t_neck, t_stats, t_tile, t_tile_view }
 	from "../../shared/index.ts";
 import type { t_tile_deps } from "../../shared/ui_context.ts";
 import { lib_is_finite } from "../../lib/index.ts";
-import { format_escape } from "../format/index.ts";
+import { format_escape, format_parts } from "../format/index.ts";
 import { face_cell } from "../faces/index.ts";
 
 /* the rings, low then mid then high, as a share of the radius */
@@ -16,6 +16,13 @@ const BEAT_PARTS = ["", "e", "&", "a"];
 const SWELL_MS = 90;
 const RIPPLE_MS = 340;
 const RIPPLE_PX = 9;
+
+/* What the tile's header keeps for its title and the gap after it, and
+ * what a letter of its words takes, css pixels (ui/page/style.css: "rhythm
+ * necklace" in 10 px capitals, spaced). The groove's name is the header's;
+ * the picture has it only on a tile too narrow for the header to show it. */
+const HEAD_TITLE_PX = 110;
+const HEAD_CHAR_PX = 6;
 
 type t_neck_geom = { cx: number; cy: number; r: number };
 
@@ -225,30 +232,43 @@ function neck_cut(name: string): number
 	return name.indexOf(" ");
 }
 
-/* the groove name in the middle, on two lines when it is too wide */
+/* whether the header has room for the first part of the groove's name */
+function neck_header_fits(d: t_tile_deps, groove: string): boolean
+{
+	const first = format_parts(groove)[0] ?? "";
+	const room = d.canvas.width / d.surface.dpr() - HEAD_TITLE_PX;
+
+	return HEAD_CHAR_PX * first.length <= room;
+}
+
+/* The groove name on the picture, on two lines when it is too wide: under
+ * the ring, where the tile is high enough for it; never across the ring. */
 function neck_draw_groove(
 	d: t_tile_deps, geom: t_neck_geom, groove: string): void
 {
 	const dpr = d.surface.dpr();
 	const fg = d.theme.roles().fg;
 	const { cx, cy, r } = geom;
+	const mid = cy + r + 18 * dpr;
 	const tag = (txt: string, y: number): void =>
 	{
 		d.surface.tag(d.ctx, { txt, x: cx, y, col: fg, align: "center" });
 	};
 
 	/* 1. the size follows the ring; 2. one line, or two when too wide */
+	if (d.canvas.height - (cy + r) < 30 * dpr)
+		return;
 	d.ctx.font = d.surface.font(Math.max(8, Math.min(10, r / dpr / 4)));
 	if (d.ctx.measureText(groove).width > 0.75 * r && groove.includes(" "))
 	{
 		const cut = neck_cut(groove);
 
-		tag(groove.slice(0, cut), cy - 6 * dpr);
-		tag(groove.slice(cut + 1), cy + 6 * dpr);
+		tag(groove.slice(0, cut), mid - 6 * dpr);
+		tag(groove.slice(cut + 1), mid + 6 * dpr);
 	}
 	else
 	{
-		tag(groove, cy);
+		tag(groove, mid);
 	}
 }
 
@@ -283,7 +303,7 @@ function neck_draw(d: t_tile_deps, now: number): void
 		neck_draw_layer(d, geom, nk, { b, col: colors[b], hand });
 	});
 	neck_draw_playhead(d, geom, hand);
-	if (nk.groove)
+	if (nk.groove && !neck_header_fits(d, nk.groove))
 		neck_draw_groove(d, geom, nk.groove);
 }
 
@@ -292,11 +312,11 @@ function neck_view(s: t_stats): t_tile_view
 	const nk = s.neck;
 
 	if (!nk)
-		return { em: "", nums: "<i>needs a tempo lock</i>", level: 0 };
+		return { em: [], nums: ["<i>needs a tempo lock</i>"], level: 0 };
 	const layers = LAYERS.map((name, i) =>
 		`<i>${name}</i> ${neck_layer_name(nk, i)}`);
 
-	return { em: nk.groove ?? "", nums: layers.join(" "), level: 0 };
+	return { em: format_parts(nk.groove ?? ""), nums: layers, level: 0 };
 }
 
 function neck_cells(s: t_stats): t_cell[]

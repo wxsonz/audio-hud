@@ -9,7 +9,7 @@ The tests cannot see a picture. After the move to the Code Book layout (and afte
 4. For each item below, put the old window next to the new one, on the same song, at the same moment of the song.
 
 ## 1. Every tile still looks the same
-Same song, same position, same size. Differences of a pixel in text are fine; a different shape, colour, scale or missing element is not.
+Same song, same position, same size. Differences of a pixel in text are fine; a different shape, colour, scale or missing element is not. On a narrow tile (`<` or a narrow window) the header words and the numbers line drop whole parts from the right, the least important first, with a dim `·` between the parts left; nothing is cut mid-word and there is no `…`.
 
 | Tile (key to see it) | Look at | Right looks like |
 |---|---|---|
@@ -93,3 +93,20 @@ The numbers are in [TRUTH-SET.md](TRUTH-SET.md); these are what only eyes and ea
 | Harmony `harm` | rain, applause or static, and the gap between two tracks | no chord and no key; a song's chord is back within a second or two of its first notes |
 | Harmony `harm` | a track of drums alone (a drum solo, a count-in of some bars) | the chord goes after about 4 s on most kits (a kit that rings near a note keeps one); with the band back it returns within a second or two |
 | Tone `tone` | the tilt in the first seconds of a track | it reads the track's tilt from the first second, not too bright for 10 s |
+
+## After the legibility pass of 2026-12-12
+No number changed; what changed is where things are written and how the modules are dealt. Look at each layout (`1` to `4`) at the strip's usual size, then make the window narrower.
+
+| Where | What to look at | What "right" looks like |
+|---|---|---|
+| Every tile | the header words and the numbers line on a narrow tile | whole parts, the most important first; a part that does not fit is gone, not cut in a word (only a first part too long for the tile alone ends in "…") |
+| Layout, `4` (everything) | 13 modules in a strip about 1920 x 420 | two lines, every module whole (before: one line, the last cut off); a strip under about 360 px high keeps one line; `g` still sets more lines |
+| Radar | a line with many modules | the radar is smaller before the others are squeezed under their least width |
+| Loudness `loud` | the curve and the legend | the scale ends at -28 for normal music (the curve uses the tile's height) and at -42 when a quiet passage is on screen; the legend has a row to itself above the plot |
+| Rhythm `rhythm` | a tile higher than wide | the BPM pulse in a row of its own at the top, the onset plot the full width under it |
+| Rhythm necklace `neck` | the groove name | in the header; under the ring only when the header has no room and the tile does; never across the ring |
+| Stereo `stereo` | "narrow", "wide", "very wide", "mono" | each on a small dark plate over the bars, readable |
+| Tone `tone` | "centroid", "95%", "bw" (and their values in nerd mode) | one row each, no line through a label, none past the edge; in the balance tile a value sits at the end of its bar |
+| Harmony `harm` | the note names of the wheel | every one readable: light on the dim wedges, dark on the lit ones |
+| Chords `func` | the strip and the line under it | a numeral only where it fits its block; the line under the strip is the chords heard, the progression's name is in the header only |
+| Track radar `track` | LOUD and WIDE on a high tile | inside the tile, not cut by its edge |

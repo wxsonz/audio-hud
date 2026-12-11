@@ -92,6 +92,39 @@ test("B2 the 20-120 Hz zone is shaded; ticks and scale words are drawn", () =>
 	assert.ok(deps.log.includes("fillText(mono, 2, 7)"));
 });
 
+test("B2 the scale words sit over the bars and the accent line, each on "
+	+ "a plate its size", () =>
+{
+	/* 1. every band heard, so columns reach every scale line */
+	const radar: t_radar = {
+		x: new Float32Array(RADAR_BANDS),
+		y: new Float32Array(RADAR_BANDS),
+		lev: new Float32Array(RADAR_BANDS).fill(-36),
+	};
+	const { tile, deps } = tile_with({
+		stats: () => heard({ side: 0.2 }),
+		radar_display: () => radar,
+	});
+
+	tile.draw(0, 0.016);
+	const column = "fillStyle = rgba(0,0,0,0.625)";
+	const last_column = deps.log.lastIndexOf(column);
+	const narrow = deps.log.indexOf("fillText(narrow, 198, 63)");
+	const mono = deps.log.indexOf("fillText(mono, 2, 7)");
+
+	/* 2. the words come after the last column and the accent line */
+	assert.ok(narrow > last_column);
+	assert.ok(mono > last_column);
+	assert.ok(narrow > deps.log.indexOf("fillRect(0, 61, 200, 1)"));
+	/* 3. each on a plate of the background: the word's 36 px and 2 around */
+	assert.deepEqual(deps.log.slice(narrow - 3, narrow), [
+		"fillStyle = rgba(#000000,0.8)",
+		"fillRect(160, 58, 40, 10)",
+		"fillStyle = #888888",
+	]);
+	assert.equal(deps.log[mono - 2], "fillRect(0, 2, 28, 10)");
+});
+
 test("B3 view: width word, side/corr/<120 numbers, level 1 or 2 by loss", () =>
 {
 	/* 1. the word and the numbers of a heard stats object */
@@ -99,8 +132,8 @@ test("B3 view: width word, side/corr/<120 numbers, level 1 or 2 by loss", () =>
 	const view = tile.view(heard({ side: 0.1, corr: 0.93, lowSide: 0.02 }));
 
 	assert.deepEqual(view, {
-		em: "narrow",
-		nums: "<i>side</i> 10% <i>· corr</i> +0.93 <i>· &lt;120</i> 2%",
+		em: ["narrow"],
+		nums: ["<i>side</i> 10%", "<i>corr</i> +0.93", "<i>&lt;120</i> 2%"],
 		level: 0,
 	});
 
@@ -110,7 +143,7 @@ test("B3 view: width word, side/corr/<120 numbers, level 1 or 2 by loss", () =>
 	assert.equal(tile.view(heard({ side: 0.6, monoLoss: 0 })).level, 2);
 
 	/* 3. nothing heard: no word and level 0 */
-	assert.deepEqual(tile.view(heard({ heard: false, side: 0.6 })).em, "");
+	assert.deepEqual(tile.view(heard({ heard: false, side: 0.6 })).em, []);
 	assert.equal(tile.view(heard({ heard: false, monoLoss: 4 })).level, 0);
 });
 

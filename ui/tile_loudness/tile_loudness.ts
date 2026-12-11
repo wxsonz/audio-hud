@@ -12,9 +12,16 @@ import {
 } from "../format/index.ts";
 import { face_cell } from "../faces/index.ts";
 
-/* the vertical scale of the history, dB */
+/* the vertical scale of the history, dB: nothing under LOUD_LO is drawn */
 const LOUD_LO = -42;
 const LOUD_HI = 0;
+/* The scale ends at LOUD_NEAR while everything shown stays LOUD_ROOM above
+ * it, so music at the streaming level fills the picture; a quiet passage
+ * on screen takes it down to LOUD_LO for as long as it is shown. */
+const LOUD_NEAR = -28;
+const LOUD_ROOM = 2;
+/* the row above the history that the legend has to itself, css pixels */
+const LEGEND_ROW = 13;
 
 /* the rules drawn across the history, dB; -14 is the streaming target */
 const LOUD_RULES = [0, -14, -28, -42];
@@ -28,6 +35,10 @@ type t_loud_frame =
 	w: number;
 	h: number;
 	pad_y: number;
+	/* the y where the history starts, under the legend's row */
+	top: number;
+	/* the level at the bottom of the history: LOUD_NEAR or LOUD_LO */
+	lo: number;
 	n: number;
 	x0: number;
 	step: number;
@@ -57,13 +68,27 @@ function loud_ok(v: number): boolean
 	return Number.isFinite(v) && v >= LOUD_LO;
 }
 
-/* the y of a level in the history: LOUD_HI at the top, LOUD_LO at the bottom */
+/* the y of a level in the history: LOUD_HI at the top, f.lo at the bottom */
 function loud_y(f: t_loud_frame, v: number): number
 {
-	const unit = (lib_clamp(v, LOUD_LO, LOUD_HI) - LOUD_LO)
-		/ (LOUD_HI - LOUD_LO);
+	const unit = (lib_clamp(v, f.lo, LOUD_HI) - f.lo) / (LOUD_HI - f.lo);
 
-	return f.pad_y + (1 - unit) * (f.h - 2 * f.pad_y);
+	return f.top + (1 - unit) * (f.h - f.top - f.pad_y);
+}
+
+/* the bottom of the scale for what is shown: LOUD_NEAR, or LOUD_LO when a
+ * drawn sample of M or S comes within LOUD_ROOM of it */
+function loud_scale_lo(sr: t_loud_series, n: number): number
+{
+	for (let i = 0; i < n; i++)
+	{
+		const low = Math.min(
+			loud_ok(sr.m[i]) ? sr.m[i] : 0, loud_ok(sr.s[i]) ? sr.s[i] : 0);
+
+		if (low < LOUD_NEAR + LOUD_ROOM)
+			return LOUD_LO;
+	}
+	return LOUD_NEAR;
 }
 
 /* sample i of the last n; the ring has the newest at (count - 1) % length */
@@ -120,8 +145,12 @@ function loud_frame(
 	const n = Math.min(len, hist.count);
 	const step = w / (len - 1);
 
-	/* 2. the newest sample sits at the right edge */
-	return { w, h, pad_y: 3 * dpr, n, step, x0: w - (n - 1) * step };
+	/* 2. the newest sample sits at the right edge; the scale is set by
+	 * what is shown (loud_draw) */
+	return {
+		w, h, pad_y: 3 * dpr, top: (LEGEND_ROW + 3) * dpr, lo: LOUD_LO,
+		n, step, x0: w - (n - 1) * step,
+	};
 }
 
 /* the rules behind the history, the streaming target in accent */
@@ -132,7 +161,7 @@ function loud_draw_rules(deps: t_tile_deps, f: t_loud_frame): void
 	const roles = deps.theme.roles();
 	const dpr = deps.surface.dpr();
 
-	for (const v of LOUD_RULES)
+	for (const v of LOUD_RULES.filter((r) => r >= f.lo))
 	{
 		ctx.fillStyle = v === -14
 			? deps.theme.rgba(roles.accent, 0.35)
@@ -271,6 +300,8 @@ function loud_draw_labels(
 	tag("0", loud_y(f, 0) + 6 * dpr);
 	tag("−14 stream", loud_y(f, -14) - 6 * dpr);
 	tag("−28", loud_y(f, -28) - 6 * dpr);
+	if (f.lo < -28)
+		tag("−42", loud_y(f, -42) - 6 * dpr);
 	/* 2. the I value, on the left, beside its line */
 	if (!loud_ok(integ))
 		return;
@@ -315,7 +346,7 @@ function loud_draw_legend(
 		if (lx + w > f.w - 30 * dpr)
 			break;
 		deps.surface.tag(ctx, {
-			txt, x: lx, y: 7 * dpr, col, align: "left",
+			txt, x: lx, y: (LEGEND_ROW / 2 + 1) * dpr, col, align: "left",
 		});
 		lx += w + 8 * dpr;
 	}
@@ -332,6 +363,8 @@ function loud_draw(deps: t_tile_deps): void
 		deps.canvas.width, deps.canvas.height, deps.surface.dpr(), hist);
 	const sr = loud_series(hist, f.n);
 	const integ = s?.I ?? NaN;
+
+	f.lo = loud_scale_lo(sr, f.n);
 	const roles = deps.theme.roles();
 
 	deps.ctx.clearRect(0, 0, f.w, f.h);
@@ -381,21 +414,23 @@ function loud_stream(integ: number): string
 		return "";
 	const arrow = integ > -14 ? "↓" : "↑";
 
-	return ` <i>stream</i> ${arrow}${format_num(Math.abs(integ + 14))}`;
+	return `<i>stream</i> ${arrow}${format_num(Math.abs(integ + 14))}`;
 }
 
 /* the one-line numbers under the header */
-function loud_nums(s: t_stats): string
+function loud_nums(s: t_stats): string[]
 {
-	return `<i>M</i> ${format_num(s.M)} <i>S</i> ${format_num(s.S)}`
-		+ ` <i>I</i> ${format_num(s.I)} <i>LRA</i> ${format_num(s.LRA)}`
-		+ ` <i>TP</i> ${format_num(s.TPmax)}${loud_stream(s.I)}`;
+	return [
+		`<i>M</i> ${format_num(s.M)}`, `<i>S</i> ${format_num(s.S)}`,
+		`<i>I</i> ${format_num(s.I)}`, `<i>LRA</i> ${format_num(s.LRA)}`,
+		`<i>TP</i> ${format_num(s.TPmax)}`, loud_stream(s.I),
+	];
 }
 
 /* the header word, the numbers and the level of the tile */
 function loud_view(s: t_stats): t_tile_view
 {
-	return { em: loud_word(s), nums: loud_nums(s), level: loud_level(s) };
+	return { em: [loud_word(s)], nums: loud_nums(s), level: loud_level(s) };
 }
 
 /* the cells of the numeric face: the loudness, the peaks and the dynamics */

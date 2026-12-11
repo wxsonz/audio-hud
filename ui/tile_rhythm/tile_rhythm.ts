@@ -6,7 +6,8 @@ import type { t_tile_deps } from "../../shared/ui_context.ts";
 import { lib_clamp, lib_is_finite } from "../../lib/index.ts";
 import
 {
-	format_feels_2x, format_num, format_signed, format_word_tempo,
+	format_feels_2x, format_num, format_parts, format_signed,
+	format_word_tempo,
 } from "../format/index.ts";
 import { face_cell, face_flag } from "../faces/index.ts";
 
@@ -30,17 +31,40 @@ type t_rhythm_geom =
 	vh: number;
 	/* height of the onset plot */
 	gh: number;
+	/* the y where the onset plot starts */
+	top: number;
+	/* the centre of the pulse */
+	cx: number;
+	cy: number;
 };
 
+/* A tile wider than high has the pulse beside the plot; a higher one has
+ * it in a row above, so the plot and the votes take the whole width. */
 function rhythm_geom(d: t_tile_deps): t_rhythm_geom
 {
 	const dpr = d.surface.dpr();
 	const w = d.canvas.width;
 	const h = d.canvas.height;
-	const s = Math.min(h, w * 0.38);
-	const vh = Math.max(16 * dpr, h * 0.3);
 
-	return { s, wg: w - s - 6 * dpr, vh, gh: h - vh - 3 * dpr };
+	/* 1. wide: the pulse square at the right, as high as the tile */
+	if (h <= w)
+	{
+		const s = Math.min(h, w * 0.38);
+		const vh = Math.max(16 * dpr, h * 0.3);
+
+		return {
+			s, wg: w - s - 6 * dpr, vh, gh: h - vh - 3 * dpr, top: 0,
+			cx: w - s / 2, cy: h / 2,
+		};
+	}
+	/* 2. high: the pulse in a row of its own, the rest under it */
+	const s = Math.min(w * 0.38, h * 0.22);
+	const top = s + 4 * dpr;
+	const vh = Math.max(16 * dpr, (h - top) * 0.3);
+
+	return {
+		s, wg: w, vh, gh: h - top - vh - 3 * dpr, top, cx: w / 2, cy: s / 2,
+	};
 }
 
 function rhythm_bpm_x(bpm: number, wg: number): number
@@ -103,7 +127,8 @@ function rhythm_draw_odf(d: t_tile_deps, geom: t_rhythm_geom): void
 			continue;
 		ctx.fillStyle = d.theme.rgba(accent, 0.3 + 0.7 * t);
 		ctx.fillRect(
-			j * dpr, geom.gh - t * geom.gh, Math.max(1, dpr), t * geom.gh);
+			j * dpr, geom.top + geom.gh - t * geom.gh, Math.max(1, dpr),
+			t * geom.gh);
 	}
 }
 
@@ -127,7 +152,7 @@ function rhythm_draw_grid(
 		const x = geom.wg - ((now - t) / window_ms) * geom.wg;
 
 		if (x >= 0 && x <= geom.wg)
-			d.ctx.fillRect(x, 0, Math.max(1, dpr), geom.gh);
+			d.ctx.fillRect(x, geom.top, Math.max(1, dpr), geom.gh);
 	}
 }
 
@@ -215,8 +240,8 @@ function rhythm_draw_pulse(
 	const dpr = d.surface.dpr();
 	const roles = d.theme.roles();
 	const stats = d.feed.stats();
-	const cx = d.canvas.width - geom.s / 2;
-	const cy = d.canvas.height / 2;
+	const cx = geom.cx;
+	const cy = geom.cy;
 	const r = geom.s * 0.4;
 
 	/* 1. the disc */
@@ -278,13 +303,13 @@ function rhythm_state_html(d: t_tile_deps, s: t_stats): string
 function rhythm_view(d: t_tile_deps, s: t_stats): t_tile_view
 {
 	const locked = lib_is_finite(s.bpm);
-	const em = locked ? format_word_tempo(s.bpm) : "";
-	const bpm = locked ? `${s.bpm} <i>BPM</i> ` : "";
+	const em = locked ? format_parts(format_word_tempo(s.bpm)) : [];
+	const bpm = locked ? `${s.bpm} <i>BPM</i>` : "";
 	const state = rhythm_state_html(d, s);
 
 	return {
 		em,
-		nums: `${bpm}${state} <i>raw</i> ${format_num(s.bpmRaw)}`,
+		nums: [bpm, state, `<i>raw</i> ${format_num(s.bpmRaw)}`],
 		level: 0,
 	};
 }
@@ -382,8 +407,10 @@ function rhythm_readout(d: t_tile_deps, x: number, y: number): string
 	const geom = rhythm_geom(d);
 	const tempo = d.feed.tempo();
 
+	const on_pulse = y < geom.top || x >= geom.wg;
+
 	/* 1. the votes strip: the BPM under the pointer */
-	if (y > d.canvas.height - geom.vh && x < geom.wg && tempo)
+	if (y > d.canvas.height - geom.vh && !on_pulse && tempo)
 	{
 		const bpm = Math.round(BPM_MIN + (x / geom.wg) * (BPM_MAX - BPM_MIN));
 		const i = lib_clamp(bpm - BPM_MIN, 0, NB - 1);
@@ -393,7 +420,7 @@ function rhythm_readout(d: t_tile_deps, x: number, y: number): string
 			+ " · lock needs 2 s and +15%";
 	}
 	/* 2. the onset plot */
-	if (x < geom.wg)
+	if (!on_pulse)
 	{
 		return "onset function (spectral flux) for the last 4 s"
 			+ " · lines = predicted beat grid";

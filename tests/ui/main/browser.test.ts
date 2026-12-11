@@ -4,7 +4,10 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type { TestContext } from "node:test";
-import { layout_line_sizes } from "../../../ui/layout/index.ts";
+import
+{
+	layout_line_sizes, layout_square_px, layout_square_room,
+} from "../../../ui/layout/index.ts";
 import { TILE_IDS } from "../../../ui/page/index.ts";
 import { base_scenario, mpris } from "../../golden/server_fixtures.ts";
 import { start_rig, stop_rig } from "../../golden/server_harness.ts";
@@ -295,8 +298,15 @@ test(
 	await sleep(300);
 	const h = await cdp_eval<t_geom>(page, GEOM);
 
+	/* a row of 450 px cannot hold the modules: they are dealt into more
+		rows (ui/layout B12), and the radar is a square of one row, of half
+		the width, or of what the others of its row leave, the least */
+	const alone = layout_square_px(false, h.main_w, h.main_h, h.lines.length);
+
 	assert.equal(h.line_dir, "row");
-	near(h.radar_h, Math.min(h.main_h, h.main_w / 2), "radar height");
+	assert.ok(h.lines.length > 1, `rows: ${h.lines}`);
+	near(h.radar_h, layout_square_room(alone, h.lines[0] - 1, h.main_w),
+		"radar height");
 	await cdp_key(page, "v");
 	await cdp_wait(page, is_vertical);
 	await cdp_key(page, "v");
@@ -310,8 +320,12 @@ test(
 	await sleep(500);
 	const wide = await cdp_eval<t_geom>(page, GEOM);
 
-	near(wide.radar_h, wide.main_h, "radar height");
-	near(wide.radar_w, wide.main_h, "radar width");
+	const room = layout_square_room(
+		layout_square_px(false, wide.main_w, wide.main_h, wide.lines.length),
+		wide.lines[0] - 1, wide.main_w);
+
+	near(wide.radar_h, room, "radar height");
+	near(wide.radar_w, room, "radar width");
 	assert.deepEqual(unexpected(page), []);
 });
 

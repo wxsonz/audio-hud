@@ -175,11 +175,13 @@ function chain_view(deps: t_tile_deps, s: t_stats): t_tile_view
 		`${stack.preset ?? "EE"}${lu}` : `EE ${stack?.state ?? "off"}`;
 
 	/* 3. the one-line numbers: engine ms per hop, its load, the fps */
-	const nums = `<i>dsp</i> ${format_num(dsp.dspMs, 2)}` +
-		`<i>ms/hop</i> ${format_num(dsp.load * 100, 1)}<i>%</i> ` +
-		`<i>fps</i> ${deps.view.fps()}`;
+	const nums = [
+		`<i>dsp</i> ${format_num(dsp.dspMs, 2)}<i>ms/hop</i>`,
+		`${format_num(dsp.load * 100, 1)}<i>%</i>`,
+		`<i>fps</i> ${deps.view.fps()}`,
+	];
 
-	return { em, nums, level: 0 };
+	return { em: [em], nums, level: 0 };
 }
 
 /* the stream's or the sink's format as text: "float32le" to "F32" */

@@ -109,14 +109,18 @@
   #picker .hd { grid-column: 1 / -1; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; font-size: 9.5px; }
   .tile h3 { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 2px; font-size: 10px;
     font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+  /* the header words and the numbers line are parts, one span each, the most important first: a part that
+     does not fit wraps to a second line, which is not shown, so no part is cut in its middle */
   .tile h3 em { color: var(--hot); font-style: normal; text-transform: none; letter-spacing: 0;
-    overflow: hidden; text-overflow: ellipsis; }
+    display: flex; flex-wrap: wrap; justify-content: flex-end; min-width: 0; height: 1.4em; overflow: hidden; }
+  .tile h3 em span, .nums span { white-space: pre; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .tile h3 em span + span::before, .nums span + span::before { content: "·"; margin: 0 .5em; color: var(--dim); }
   .tile.warn h3 em { color: var(--warn); }
   .tile.warn { box-shadow: inset 0 2px 0 var(--warn); }
   .tile.alert h3 em { color: var(--bad); }
   .tile.alert { box-shadow: inset 0 2px 0 var(--bad); }
   .cv { position: relative; flex: 1; min-height: 0; }
-  .nums { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+  .nums { display: flex; flex-wrap: wrap; height: 1.4em; overflow: hidden; }
   .nums i { color: var(--dim); font-style: normal; }
 
   /* numeric faces (n / j) */

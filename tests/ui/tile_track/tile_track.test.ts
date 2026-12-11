@@ -1,7 +1,8 @@
 // Tests of ui/tile_track, one per behaviour of its CONTRACT.md (PROOF-2).
 // The stats come from the engine golden (engine_drums_128_bpm); the canvas is
 // the 200 x 100 fake, device ratio 1, so the hexagon is centred at (100, 50)
-// with radius 38.
+// with radius 39 / 1.16: the names at 1.16 of it end 11 px from the middle
+// of the top one, inside the canvas.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { tile_track_create } from "../../../ui/tile_track/index.ts";
@@ -16,7 +17,7 @@ import { golden_read } from "../../golden/golden.ts";
 
 const CX = 100;
 const CY = 50;
-const RADIUS = 38;
+const RADIUS = 39 / 1.16;
 
 /* the golden's JSON keeps NaN and Infinity as strings: put them back */
 function revive(v: unknown): unknown
@@ -177,8 +178,8 @@ test(
 });
 
 test(
-	"B2 view: play n or first play, and library n tracks (with "
-	+ "the fixed-range note under 5)",
+	"B2 view: play n or first play, and library n tracks, then the "
+	+ "fixed-range note under 5 as a part of its own",
 	() =>
 {
 	const s = golden_stats();
@@ -186,28 +187,30 @@ test(
 	const first = tile_on(s, lib_fake(12, 0.5), { trackid: "abc" }).tile;
 
 	assert.deepEqual(first.view(s), {
-		em: "first play", nums: "<i>library</i> 12 <i>tracks</i>", level: 0,
+		em: ["first play"], nums: ["<i>library</i> 12 <i>tracks</i>", ""],
+		level: 0,
 	});
 	/* 2. a track with three plays before this one */
 	const again = tile_on(s, lib_fake(12, 0.5, 3), { trackid: "abc" }).tile;
 
-	assert.equal(again.view(s).em, "play 4");
+	assert.deepEqual(again.view(s).em, ["play 4"]);
 	/* 3. nothing playing: no header word */
 	const none = tile_on(s, lib_fake(12, 0.5)).tile;
 
-	assert.equal(none.view(s).em, "");
-	/* 4. under 5 tracks the note says the radar uses fixed ranges */
+	assert.deepEqual(none.view(s).em, [""]);
+	/* 4. under 5 tracks a second part says the radar uses fixed ranges */
 	const small = tile_on(s, lib_fake(3, NaN), { trackid: "abc" }).tile;
 
-	assert.equal(small.view(s).nums,
-		"<i>library</i> 3 <i>tracks (radar uses fixed ranges until 5)</i>");
+	assert.deepEqual(small.view(s).nums, ["<i>library</i> 3 <i>tracks</i>",
+		"<i>radar uses fixed ranges until 5</i>"]);
 	/* 5. one tap's plays: it is named, and a tap with none says so */
 	const on = tile_on(s, lib_on_tap(12, 0.5, "heard")).tile;
 	const empty = tile_on(s, lib_on_tap(0, NaN, "<x>")).tile;
 
-	assert.equal(on.view(s).nums, "<i>library</i> 12 <i>tracks on heard</i>");
-	assert.equal(empty.view(s).nums,
-		"<i>no plays on &#60;x&#62; yet (radar uses fixed ranges until 5)</i>");
+	assert.deepEqual(on.view(s).nums,
+		["<i>library</i> 12 <i>tracks on heard</i>", ""]);
+	assert.deepEqual(empty.view(s).nums, ["<i>no plays on &#60;x&#62; yet</i>",
+		"<i>radar uses fixed ranges until 5</i>"]);
 });
 
 test(

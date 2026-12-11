@@ -7,6 +7,7 @@ import { NOTES } from "../../shared/index.ts";
 import type { t_tile_deps } from "../../shared/ui_context.ts";
 import { lib_clamp } from "../../lib/index.ts";
 import { face_cell } from "../faces/index.ts";
+import { format_parts } from "../format/index.ts";
 import { DEG, MODE_NOTE } from "./harmony_notes.ts";
 
 /* the picture: a column per degree, bars from `top` down to `bot` */
@@ -128,12 +129,12 @@ function scale_view(s: t_stats): t_tile_view
 	const md = s.mode;
 
 	if (!md)
-		return { em: "", nums: "<i>needs a key</i>", level: 0 };
+		return { em: [], nums: ["<i>needs a key</i>"], level: 0 };
 	const colour = md.char ? `<b>${md.char}</b>` : "<i>no colour note</i>";
 
 	return {
-		em: `${NOTES[s.keyRoot]} ${md.name}`,
-		nums: `${colour} <i>· tonic</i> ${NOTES[s.keyRoot]}`,
+		em: format_parts(`${NOTES[s.keyRoot]} ${md.name}`),
+		nums: [colour, `<i>tonic</i> ${NOTES[s.keyRoot]}`],
 		level: 0,
 	};
 }

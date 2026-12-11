@@ -157,11 +157,26 @@ function set_class(el: HTMLElement, name: string, on: boolean): void
 		el.classList.toggle(name, on);
 }
 
+/* text as html */
+function escaped(text: string): string
+{
+	return text.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;");
+}
+
+/* the parts that say something, one span each: the styles show the leading
+ * ones that fit and hide the rest whole */
+function parts_html(parts: string[]): string
+{
+	return parts.filter((p) => p !== "").map((p) => `<span>${p}</span>`)
+		.join("");
+}
+
 export function page_set_tile(t: t_tile_dom, view: t_tile_view): void
 {
-	/* 1. the header word and the numbers line */
-	page_set_text(t.em, view.em);
-	page_set_html(t.nums, view.nums);
+	/* 1. the header words and the numbers line */
+	page_set_html(t.em, parts_html(view.em.map(escaped)));
+	page_set_html(t.nums, parts_html(view.nums));
 	/* 2. the warn and alert classes of the section */
 	set_class(t.sec, "warn", view.level === 1);
 	set_class(t.sec, "alert", view.level === 2);

@@ -8,7 +8,7 @@ Hold the constants, tables and data shapes that more than one folder or process 
 - `analysis.ts`: what the engine publishes (`t_stats`, `t_lane`, ...)
 - `worker_messages.ts`, `sse_events.ts`, `http_routes.ts`: everything that crosses a process
 - `layout_json.ts`, `track_log.ts`: the two files the user keeps
-- `tile.ts`: the object a ui tile folder hands to the page
+- `tile.ts`: the object a ui tile folder hands to the page (its `view`: the header words and the numbers line, each as parts, the most important first)
 - `ui_context.ts`: the read-only views ui folders give each other (DOM-typed: imported as `shared/ui_context.ts`, only by `ui/` and `tests/ui/`)
 - `FIELDS.md`: one row per shared field (FLOW-9)
 

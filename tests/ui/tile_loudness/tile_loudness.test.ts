@@ -56,7 +56,8 @@ function feed_with(hist: t_loudness_history, s: t_stats | null): t_feed_view
 	return { ...fake_feed(), stats: () => s, loudness_history: () => hist };
 }
 
-/* the tile's deps on a 199 x 48 canvas that logs every call */
+/* the tile's deps on a 199 x 75 canvas that logs every call: under the
+ * legend's row (16 px) the history is 56 px high, 2 px a dB down to -28 */
 function loud_deps(over: Partial<t_tile_deps>):
 	{ deps: t_tile_deps; log: string[] }
 {
@@ -65,7 +66,7 @@ function loud_deps(over: Partial<t_tile_deps>):
 		surface: surface_with_text(),
 		...over,
 	});
-	const canvas = fake_canvas(199, 48, base.log);
+	const canvas = fake_canvas(199, 75, base.log);
 	const deps: t_tile_deps = {
 		...base,
 		canvas,
@@ -114,7 +115,7 @@ test(
 	"B1 The history draws M (accent), S (fg) and peak (subtle) "
 	+ "over 20 s at 100 ms steps, the peak held 400 ms; the area "
 	+ "between peak and M is shaded; I is a dashed line; the LRA "
-	+ "band is shaded; rules at 0, -14 (accent), -28, -42.",
+	+ "band is shaded; rules at 0, -14 (accent), -28.",
 	() =>
 {
 	/* 1. five samples: the peak dips after the first, so its hold lifts the
@@ -127,15 +128,14 @@ test(
 	const { deps, log } = loud_deps({ feed: feed_with(hist, stats) });
 
 	tile_loudness_create(() => deps)[0].draw(0, 0.1);
-	/* 2. the rules, the -14 one in accent: y = 3 - v at this scale */
+	/* 2. the rules, the -14 one in accent: y = 16 - 2 v at this scale */
 	assert.ok(log.includes("fillStyle = rgba(#ffb23c,0.35)"));
-	assert.ok(log.includes("fillRect(0, 17, 199, 1)"));
-	assert.ok(log.includes("fillRect(0, 3, 199, 1)"));
-	assert.ok(log.includes("fillRect(0, 31, 199, 1)"));
-	assert.ok(log.includes("fillRect(0, 45, 199, 1)"));
+	assert.ok(log.includes("fillRect(0, 44, 199, 1)"));
+	assert.ok(log.includes("fillRect(0, 16, 199, 1)"));
+	assert.ok(log.includes("fillRect(0, 72, 199, 1)"));
 	/* 3. the LRA band and the shaded gap between peak and M */
-	assert.ok(log.some((e) => e.startsWith("fillRect(0, 21")
-		&& e.includes(", 199, 6")));
+	assert.ok(log.some((e) => e.startsWith("fillRect(0, 52")
+		&& e.includes(", 199, 12")));
 	assert.ok(log.includes("fillStyle = rgba(#ffb23c,0.16)"));
 	assert.ok(log.includes("closePath()"));
 	/* 4. the peak is held: the first four points sit at -10, the last at -30 */
@@ -143,8 +143,8 @@ test(
 
 	assert.equal(peak.length, 5);
 	for (let i = 0; i < 4; i++)
-		assert.ok(near(peak[i][1], 13), `held point ${i} at -10 dB`);
-	assert.ok(near(peak[4][1], 33));
+		assert.ok(near(peak[i][1], 36), `held point ${i} at -10 dB`);
+	assert.ok(near(peak[4][1], 72), "under the scale: at its bottom");
 	assert.equal(peak[4][0], 199);
 	/* 5. the draw order: peak under S under M, the I line dashed */
 	const at = (e: string): number => log.indexOf(e);
@@ -180,22 +180,24 @@ test(
 	const tile = tile_loudness_create(() => deps)[0];
 
 	assert.deepEqual(tile.view(base), {
-		em: "very dynamic",
-		nums: "<i>M</i> -19.3 <i>S</i> -19.5 <i>I</i> -19.0 <i>LRA</i> 0.8"
-			+ " <i>TP</i> -0.4 <i>stream</i> ↑5.0",
+		em: ["very dynamic"],
+		nums: [
+			"<i>M</i> -19.3", "<i>S</i> -19.5", "<i>I</i> -19.0",
+			"<i>LRA</i> 0.8", "<i>TP</i> -0.4", "<i>stream</i> ↑5.0",
+		],
 		level: 0,
 	});
 	/* 2. clipping beats everything and is level 2 */
 	assert.deepEqual(tile.view({ ...base, clips: 2 }), {
-		em: "clipping!", nums: tile.view(base).nums, level: 2,
+		em: ["clipping!"], nums: tile.view(base).nums, level: 2,
 	});
 	/* 3. a true peak above 0 dBTP is level 2 too */
-	assert.equal(tile.view({ ...base, TPmax: 0.5 }).em, "over 0 dBTP");
+	assert.deepEqual(tile.view({ ...base, TPmax: 0.5 }).em, ["over 0 dBTP"]);
 	assert.equal(tile.view({ ...base, TPmax: 0.5 }).level, 2);
 	/* 4. PLR under 8 is crushed, level 1 */
 	const quiet = tile.view({ ...base, PLR: 7 });
 
-	assert.deepEqual([quiet.em, quiet.level], ["crushed", 1]);
+	assert.deepEqual([quiet.em, quiet.level], [["crushed"], 1]);
 });
 
 test(
@@ -209,8 +211,8 @@ test(
 
 	tile_loudness_create(() => deps)[0].draw(0, 0.1);
 	/* 2. the frame is there: cleared, rules, the labels on the right */
-	assert.ok(log.includes("clearRect(0, 0, 199, 48)"));
-	assert.ok(log.includes("fillRect(0, 17, 199, 1)"));
+	assert.ok(log.includes("clearRect(0, 0, 199, 75)"));
+	assert.ok(log.includes("fillRect(0, 44, 199, 1)"));
 	assert.ok(texts(log).includes("0"));
 	assert.ok(texts(log).includes("−28"));
 	/* 3. no history, no band, no I line: nothing is stroked or dashed */
@@ -283,4 +285,49 @@ test(
 	const empty = loud_deps({ feed: feed_with(hist, null) });
 
 	assert.equal(tile_loudness_create(() => empty.deps)[0].readout(199, 0), "");
+});
+
+test(
+	"B6 When everything shown stays above -26, then the scale ends at -28; "
+	+ "when M or S comes lower, it ends at -42, with its rule and label",
+	() =>
+{
+	/* 1. M at -20 all along: 2 px a dB, the last point at 16 + 40 */
+	const loud = history([-20, -20], [-18, -18], [-6, -6]);
+	const a = loud_deps({ feed: feed_with(loud, golden_stats()) });
+
+	tile_loudness_create(() => a.deps)[0].draw(0, 0.1);
+	const m_near = points(path_before(a.log, "strokeStyle = #ffb23c"));
+
+	assert.ok(near(m_near[1][1], 56), `M at ${m_near[1][1]}`);
+	assert.ok(!texts(a.log).includes("−42"));
+	/* 2. S dips to -30: the same M is at 16 + 20 * 56 / 42, -42 is ruled */
+	const quiet = history([-20, -20], [-30, -18], [-6, -6]);
+	const b = loud_deps({ feed: feed_with(quiet, golden_stats()) });
+
+	tile_loudness_create(() => b.deps)[0].draw(0, 0.1);
+	const m_far = points(path_before(b.log, "strokeStyle = #ffb23c"));
+
+	assert.ok(near(m_far[1][1], 16 + (20 * 56) / 42), `M at ${m_far[1][1]}`);
+	assert.ok(b.log.includes("fillRect(0, 72, 199, 1)"), "the -42 rule");
+	assert.ok(texts(b.log).includes("−42"));
+});
+
+test(
+	"B7 The legend has the top row to itself: no rule, band or line of "
+	+ "the history is drawn above y = 16, even at 0 dB",
+	() =>
+{
+	const hot = history([-3, -3], [-4, -4], [0, 0]);
+	const stats = { ...golden_stats(), I: -5, lraLo: -6, lraHi: -1 };
+	const { deps, log } = loud_deps({ feed: feed_with(hot, stats) });
+
+	tile_loudness_create(() => deps)[0].draw(0, 0.1);
+	const ys = log
+		.filter((e) => /^(moveTo|lineTo|fillRect)\(/.test(e))
+		.map((e) => parseFloat(e.slice(e.indexOf("(") + 1).split(", ")[1]));
+	const legend = log.find((e) => e.startsWith("fillText(peak"));
+
+	assert.ok(Math.min(...ys) >= 16, `highest at y = ${Math.min(...ys)}`);
+	assert.equal(legend?.split(", ")[2], "7.5)", "the legend in its row");
 });

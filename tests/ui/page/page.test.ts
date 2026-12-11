@@ -47,11 +47,14 @@ test(
 	const f = fake_page(INDEX_HTML);
 	const t = folder.page_dom(f.doc).tiles.loud;
 	const view: t_tile_view =
-		{ em: "-14 LUFS", nums: "<i>I</i> -14", level: 1 };
+		{ em: ["-14 LUFS", "a < b"], nums: ["<i>I</i> -14", ""], level: 1 };
 
 	folder.page_set_tile(t, view);
 	assert.ok(f.log.length > 0, "the first write does reach the page");
-	assert.equal(t.em.textContent, "-14 LUFS");
+	assert.equal(t.em.innerHTML,
+		"<span>-14 LUFS</span><span>a &lt; b</span>", "text, a span a part");
+	assert.equal(t.nums.innerHTML, "<span><i>I</i> -14</span>",
+		"html as it is; an empty part is left out");
 	assert.equal(t.sec.classList.contains("warn"), true);
 
 	f.log.length = 0;
@@ -139,4 +142,45 @@ test("B6 index.html links the icon as /icon.svg; page_set_status writes its "
 	folder.page_set_status(dom.lane_status, "", "");
 	assert.equal(dom.lane_status.classList.contains("bad"), false);
 	assert.equal(dom.lane_status.textContent, "");
+});
+
+/* the declarations of the rule whose selector list holds `selector`, as
+ * one line ("" when there is none) */
+function css_rule(css: string, selector: string): string
+{
+	/* 1. the rules without comments, each "selectors { declarations }" */
+	const plain = css.replace(new RegExp("\\/\\*[\\s\\S]*?\\*\\/", "g"), " ");
+	const rules = plain.matchAll(/([^{}]+)\{([^{}]*)\}/g);
+
+	/* 2. the first one that names the selector */
+	for (const m of rules)
+	{
+		const names = m[1].split(",").map((s) => s.replace(/\s+/g, " ").trim());
+
+		if (names.includes(selector))
+			return m[2].replace(/\s+/g, " ").trim();
+	}
+	return "";
+}
+
+test("B7 style.css shows each part whole or not at all", () =>
+{
+	const css = readFileSync(`${ROOT}/ui/page/style.css`, "utf8");
+
+	/* 1. both boxes wrap and hide the second line */
+	for (const box of [".tile h3 em", ".nums"])
+	{
+		const rule = css_rule(css, box);
+
+		for (const decl of ["display: flex;", "flex-wrap: wrap;",
+			"height: 1.4em;", "overflow: hidden;"])
+			assert.ok(rule.includes(decl), `${box} has ${decl}`);
+	}
+	/* 2. a part never breaks inside */
+	for (const span of [".tile h3 em span", ".nums span"])
+		assert.match(css_rule(css, span), /white-space: pre;/, span);
+	/* 3. the separator sits between parts, never before the first */
+	for (const sep of [".tile h3 em span + span::before",
+		".nums span + span::before"])
+		assert.match(css_rule(css, sep), /content: "·";/, sep);
 });

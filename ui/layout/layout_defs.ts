@@ -103,6 +103,17 @@ export const FULL_W: Record<string, number> =
 /* lines a layout can have: index.html holds this many line elements */
 export const LINES_MAX = 4;
 
+/* The least a module takes along its line, css px: side by side the
+ * tile's min-width, padding and border of ui/page/style.css (120 + 16 + 1),
+ * top to bottom its min-height and border (48 + 1). When a line cannot
+ * hold its modules at this size, ui/layout deals them into more lines. */
+export const MOD_MIN_PX = 137;
+export const MOD_MIN_VERT_PX = 49;
+/* Side by side a module reads well from MOD_EASY_PX wide: with less each,
+ * one more line is used while a line stays LINE_EASY_PX high or more. */
+export const MOD_EASY_PX = 170;
+export const LINE_EASY_PX = 180;
+
 /* the square module (the radar) takes at most this share of its line */
 export const SQUARE_MAX_SHARE = 0.5;
 

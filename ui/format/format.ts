@@ -24,6 +24,19 @@ export function format_pad(s: string, n: number): string
 	return s.padStart(n);
 }
 
+/* The parts of a header word, the most important first: split at " · "
+ * and " + ", and a bracket at the end is a part of its own ("B Aeolian
+ * (natural minor)" is "B Aeolian" and "natural minor"). */
+export function format_parts(text: string): string[]
+{
+	return text.split(/ [·+] /).flatMap((piece) =>
+	{
+		const m = /^(.+) \((.+)\)$/.exec(piece);
+
+		return m ? [m[1], m[2]] : [piece];
+	}).filter((piece) => piece !== "");
+}
+
 /* numeric entities, so text is safe inside the HTML of a tile */
 export function format_escape(s: string): string
 {

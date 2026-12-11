@@ -7,7 +7,8 @@ import type { t_layout_deps, t_layout_ui } from "../../../ui/layout/index.ts";
 import
 {
 	layout_create, layout_defaults, layout_is_vertical, layout_line_sizes,
-	layout_sanitize, layout_square_px,
+	layout_lines_needed, layout_sanitize, layout_square_px,
+	layout_square_room,
 } from "../../../ui/layout/index.ts";
 import type { t_fake_page } from "./fake_dom.ts";
 import { fake_page } from "./fake_dom.ts";
@@ -459,4 +460,53 @@ test("B9 cycle_lines steps 1 2 3 4 1; the shown modules are dealt into the"
 	rig.page.main.clientHeight = 300;
 	rig.ui.fit();
 	assert.equal(rig.page.el("radar").style.height, "150px");
+});
+
+test("B12 a line that cannot hold its modules is dealt into more lines; a"
+	+ " crowded one too while the lines stay 180 px high; the square gives"
+	+ " way to the others of its line", () =>
+{
+	/* 1. the lines: side by side a module needs 137 px and reads well from
+		170; a line more only while each stays 180 px high, unless they do
+		not fit at all */
+	const room = (along: number, across: number) =>
+		({ along, across, min_px: 137, easy_px: 170 });
+
+	assert.equal(layout_lines_needed(8, 1, room(1920, 400)), 1, "240 each");
+	assert.equal(layout_lines_needed(13, 1, room(1920, 400)), 2, "147 each");
+	assert.equal(layout_lines_needed(13, 1, room(1920, 300)), 1, "low lines");
+	assert.equal(layout_lines_needed(13, 1, room(1366, 300)), 2, "105: no fit");
+	assert.equal(layout_lines_needed(13, 3, room(1920, 400)), 3, "its own");
+	assert.equal(layout_lines_needed(13, 1, room(300, 400)), 4, "the most");
+	assert.equal(layout_lines_needed(13, 1, room(0, 0)), 1, "no size yet");
+	/* 2. the square: what 5 others leave of 1000 px, at least 137, at most
+		the side it has alone */
+	assert.equal(layout_square_room(400, 5, 1000), 315);
+	assert.equal(layout_square_room(200, 5, 1000), 200);
+	assert.equal(layout_square_room(400, 7, 1000), 137);
+	assert.equal(layout_square_room(400, 5, 0), 400);
+	/* 3. on the page: mix in nerd mode shows 10; 1400 x 400 is 140 each,
+		so two lines of 5, and fit deals again when the size changes */
+	const rig = make_rig({ view: { ...fake_view(), nerd_level: () => 1 },
+		player: { ...fake_player(), ee_active: () => true } });
+	const main = rig.page.main as unknown as
+		{ clientWidth: number; clientHeight: number };
+	const used = (): number =>
+		rig.page.lines.filter((l) => !l.classes.has("off")).length;
+
+	main.clientWidth = 1400;
+	main.clientHeight = 400;
+	rig.ui.apply();
+	assert.equal(used(), 2);
+	assert.equal(rig.page.lines[0].children.length, 5);
+	main.clientWidth = 2000;
+	rig.ui.fit();
+	assert.equal(used(), 1, "200 each: one line again");
+	/* 4. 1400 x 300: one line (two would be 150 high); the radar has what
+		the 9 others leave, 1400 - 9 * 137 */
+	main.clientWidth = 1400;
+	main.clientHeight = 300;
+	rig.ui.fit();
+	assert.equal(used(), 1);
+	assert.equal(rig.page.el("radar").style.width, "167px");
 });
