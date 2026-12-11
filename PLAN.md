@@ -208,7 +208,8 @@ Rules:
   is 0.87 or more on noise and never above 0.82 on the charted songs; the line is 0.85). Nor on drums alone, as far
   as they can be told: the peaks of notes played in tune are all the same cents off a grid of 12 notes, those of a
   kit are not (how alike they are: 0.03 on drum recordings, 0.29 on songs; the line is 0.04, read from 4 s on). On
-  real drums alone a chord then shows in 37 % of the views (81 % without it), on songs in 93.4 % of the frames
+  real drums alone a chord then shows in 22 % of the views (81 % without it; a kit with no bass that holds has to
+  reach 0.1), and no key is named after 14 s without notes, on songs in 93.4 % of the frames
   (93.5 %); the harmony's say on the bar's beat 1 stops with it.
 - **Roman numerals:** relative to the mode (minor: i ii° III iv v VI VII). Function kinds: tonic / subdominant / dominant
   (harmonic-minor V counts as dominant) / secondary (V/x) / borrowed / chromatic.
@@ -230,7 +231,7 @@ Rules:
     the namer's beat 1 moves by whole beats to the beat they happen on. Drums alone leave the namer's choice: a bass
     note counts as held through at most 2 frames (85 ms) without it, so the gap between a kick and a snare is not a
     bass that changes, and the harmony is silent while under half of the last 10 s held notes (2026-12-12; on 52
-    charted songs beat 1 right went from 24 % to 74 %, on real drums alone it is 48 %,
+    charted songs beat 1 right went from 24 % to 74 %, on real drums alone it is 47.5 %,
     [docs/TRUTH-SET.md](docs/TRUTH-SET.md)). The bass note is shown for 1 s after the last frame that held it.
   - What is shown is voted: each 100 ms answer (groove, downbeat) adds a vote that fades over 1.5 s, and the shown
     answer changes only when another has 1.5 times its votes. The downbeat lives in bins of the ring and moves with it.
