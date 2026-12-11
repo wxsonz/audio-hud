@@ -29,9 +29,9 @@ or a standard (`tests/dsp/engine/reference_*.test.ts`, `tests/dsp/transfer/refer
 | Balance | the 8 bands | pink (all 0) and white noise (the density summed over the rows) | within 0.2 dB |
 | Spectrogram | row and level | sines on bin centres, 59 Hz to 16 kHz, -20 dBFS; white noise | the right row, within 0.02 dB |
 | Spectrogram | resolution | two sines 4 bins and 1 bin apart in each tier | resolved, not resolved, as the window predicts |
-| Spectrogram | time of an event | an impulse | the column whose window is centred on it; the three tiers are 8, 19 and 104 ms late, so a hit is drawn slanted over about 80 ms (**the owner's open question**, measured, not changed) |
+| Spectrogram | time of an event | an impulse | the column whose window is centred on it; the three tiers are 8, 19 and 104 ms late, so a hit is drawn slanted over about 96 ms. Since 2026-12-12 a setting ("bands aligned in time", off at the start) holds the two shorter tiers back 8 and 9 columns: the hit is then in one column, give or take one, about 100 ms after it (engine B4) |
 | Chain | transfer curve, delay, coherence | a gain, a delay, a one-pole low-pass, a peak filter, unrelated noise | within 0.06 dB, 0 samples, coherence 1 or near 0 |
-| Rhythm | tempo, the whole BPM | charts | right tempo 83 % of views, half of it 13.8 % (the songs of 200 BPM and over: the tempo prior is centred on 140 BPM, so above 198 the half wins on equal evidence; the tile shows the double beside it; **the owner's convention to decide**); of the right ones the chart's BPM in 99 % (66 % before). On the 23 drum recordings (mostly 110 BPM): right 77 %, half 14 % (the two of 214 and 222 BPM). A prior centred on 160 BPM reads the songs right in 88 % and the recordings in 60 to 65 % (their double), so it stays at 140 |
+| Rhythm | tempo, the whole BPM | charts | right tempo 83 % of views, half of it 13.8 % (the songs of 200 BPM and over: the tempo prior is centred on 140 BPM, so above 198 the half wins on equal evidence; the tile shows the double beside it; the owner's call, 2026-12-12: the half stays); of the right ones the chart's BPM in 99 % (66 % before). On the 23 drum recordings (mostly 110 BPM): right 77 %, half 14 % (the two of 214 and 222 BPM). A prior centred on 160 BPM reads the songs right in 88 % and the recordings in 60 to 65 % (their double), so it stays at 140 |
 | Rhythm | beat | charts; the annotated beats of 23 drum recordings | within 40 ms 89 % (69 % at c6b396a); on the off-beat 11 %. The recordings, within 50 ms: drums alone 94 % (76 %), with the band 81 % (69 %) |
 | Rhythm | meter | charts; a waltz between bars of 4 on synthetic drums | 98 % (76 % at c6b396a); a run of 3-beat bars is read as 3 in 74 % of its views once it is 4 s old, and 1.1 % of the 4-beat views read 3 (24 % at c6b396a) |
 | Rhythm | beat 1 | charts; the annotated bars of 23 drum recordings | 74 % (24 % at c6b396a). The recordings with their band 60 % (40 %); drums alone 47.5 % of the views shown, 36 % of all (51 % and 33 % at c6b396a, which showed a necklace less often; on the 1391 views both show, 49.5 % against 51.3 %: see Not solved) |
@@ -279,8 +279,8 @@ better.
 ## Not solved
 - **Half tempo, 13.8 %.** All of it is the 8 songs of 200 BPM and over (two are over the engine's 260 BPM limit) and
   one of 178. At the chart's tempo and at half of it the engine's evidence is within 5 % at 200 BPM; half is also how
-  most people tap these. A prior that prefers the fast reading would double slower songs. A question of convention
-  for the owner.
+  most people tap these. A prior that prefers the fast reading would double slower songs. A question of convention;
+  the owner's call on 2026-12-12: the half stays, with the double shown beside it.
 - **The beat on the off-beat, 11 %.** Nearly all of it is 4 songs (their names are in the cache's `studies/NOTES.md`)
   whose onsets are a little stronger between the beats for the whole song (on / off 0.8 to 0.98), while their kick
   band and chord changes sit on the beat; and the songs whose bars change length. In two other songs it is the other
@@ -317,8 +317,9 @@ better.
   takes about 12 s to read as drums (the tuning's mean is 6 s long), so a short break keeps its chord.
 - **A chord over its third reads as the bass note's chord** (E over G♯ reads G♯m, with or without the bass rule): the
   bass's own harmonics fill that chord's notes in the chroma.
-- **The spectrogram's three tiers show one event at three times** (8, 19 and 104 ms after it): the owner's open
-  question about window alignment, now measured.
+- **The spectrogram's three tiers show one event at three times** (8, 19 and 104 ms after it) unless "bands
+  aligned in time" is on (the owner's call on 2026-12-12: a setting, off at the start). Then the whole column is
+  about 100 ms after the sound; the lows cannot be shown sooner than their window allows.
 
 ## Not covered
 The charts are guitar and bass, so there are no drum steps, chord names or keys: the necklace's lit steps and groove

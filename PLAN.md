@@ -78,6 +78,10 @@ The folders and what each owns are in [AGENTS.md](AGENTS.md). The ones this page
   - Row power = overlap-weighted Σ|X|²·32/(3N²) (full-scale sine = 0 dB, pink = flat). Rows narrower than a bin
     interpolate the bin power.
   - Column out: dB per row plus direction per row (x = (R−L)/(R+L), y = (M−S)/(M+S), as Int8 ×127).
+  - A window shows an event when its centre is on it: 104, 19 and 8 ms after it for the three tiers, so a hit is
+    drawn slanted. The look setting "bands aligned in time" (off at the start) holds the two shorter tiers back 8
+    and 9 columns, in the column only: the hit is upright, about 100 ms after it. Radar, lanes and numbers do not
+    wait.
   - Radar: 72 log bands from the same tiers, with the old smoothing (attack 0.05 s, release 30 dB/s).
   - Features: centroid, flatness, rolloff95 (of the smoothed 2048 spectrum); slope = LSQ fit of row dB vs log2 f over 100 Hz–10 kHz (`slope−3` =
     per-Hz dB/oct); cutoff = highest row with long-term level above (mean of 1–8 kHz) − 35 dB, steep if it drops >25 dB
