@@ -114,6 +114,7 @@ steps with the annotated hits (kick, snare, hats and cymbals) of the last 8 s, f
 | bars of 3 read as 3 (154 views) | 79 % | 6 % | 35 % |
 | the same once the run of 3-beat bars is 4 s old (73 views) | 100 % | 14 % | 74 % |
 | bars of 4 read as 3 (9955 views) | 2422 (24 %) | 86 (0.9 %) | 114 (1.1 %) |
+| a meter of 3 shown is a bar of 3 | 5 % | 10 % | 32 % |
 | beat 1 (necklace shown) | 24 % | 60 % | 74 % |
 | beat 1, of all views | 14 % | 47 % | 58 % |
 | bass note | 75.8 % | 89.0 % | 89.0 % |
@@ -270,15 +271,21 @@ Measured with throwaway scripts on the chart's own beats (features cached per so
   memory that steadies every other song. 5 of the 52 songs have such bars.
 - **Bars of 3 are read as 3 less often than at c6b396a** (35 % of their views against 79 %; 74 % against 100 % once
   the run is 4 s old). That engine did not find them: it read 3 in 24 % of all views of 4-beat bars too, a steady
-  synthetic waltz at 120 and at 160 BPM as 4 from end to end, and a rock beat at 136 BPM as 3. The meter now reads
-  the last 9 and 14 beats and waits 2.5 s (engine B33); a run is called from about 5 s in. Settings that call it
-  sooner call more 4-beat bars a 3: 81 % with 181 views, 90 % with 250, 100 % with 350 or more.
+  synthetic waltz at 120 and at 160 BPM as 4 from end to end, and a rock beat at 136 BPM as 3. When it showed a 3 the
+  bar was one of 3 in 5 % of the views; now in 32 %. The meter now reads the last 9 and 14 beats and waits 2.5 s
+  (engine B33); a run is called from about 5 s in. Settings that call it sooner call more 4-beat bars a 3: 81 % with
+  181 views, 90 % with 250, 100 % with 350 or more. 45 of the 154 views are a single bar of 3 among 4s or the first
+  2 s of a run, where nothing has been heard to know it by, so 79 % of all of them cannot be reached by hearing.
 - **Beat 1 on drums alone** is right in 48 % of the views that show a necklace on the 23 drum recordings (36 % of
   all views). At c6b396a it was 51 % of fewer shown views (33 % of all: that engine read 3 beats to the bar in a
   quarter of these views and showed no 16-step necklace there); on the 1391 views both show, 49.5 % against 51.3 %.
   What is left is mostly beat 1 against beat 3 (32 % of the shown views; on beat 2 or 4 15 %, 21 % before B37): a
   kit that plays a backbeat says the same from either, each recording falls on one side, and 23 recordings are 23
-  coin tosses (the drums' pattern alone: 44 % on beat 1, 46 % on beat 3).
+  coin tosses (the drums' pattern alone: 44 % on beat 1, 46 % on beat 3). Drawing the 23 recordings again with
+  replacement 20000 times, "now minus c6b396a" per shown view is -3.5 points with a 95 % range of -28 to +19, and of
+  all views +3.8 (-12 to +20): this set cannot tell the two engines apart on drums alone. With the band it can:
+  +21.5 (+0.5 to +41). With either cue of the harmony taken out the drums alone read 45 and 47 %: no cue is left
+  that misleads there more than it helps.
 - **Beat 1 on the recordings with their band** went from 64 % to 60 % with B37 (40 % at c6b396a), while the 52 songs
   went from 73 % to 74 %. Three recordings lost views of beat 1 (two to the snare's beat, one to beat 3; there the
   share on beat 2 or 4 went from 9 % to 13 %): their bass is soft, a frame of it often does not count as a note, and

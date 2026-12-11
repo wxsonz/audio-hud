@@ -314,6 +314,9 @@ function score_totals(all: t_song_score[]): string
 				sum((s) => s.meter3_run_n))} of `
 			+ `${sum((s) => s.meter3_run_n)}; bars of 4 called 3 in `
 			+ `${sum((s) => s.meter3_false)} views`,
+		`a meter of 3 shown is a bar of 3 in `
+			+ `${pct(sum((s) => s.meter3_ok),
+				sum((s) => s.meter3_ok + s.meter3_false))} of its views`,
 		`beat 1 (tempo right, 4-beat bar, necklace shown): `
 			+ `${pct(sum((s) => s.bar_ok), sum((s) => s.bar_n))}; of all `
 			+ `views ${pct(sum((s) => s.bar_ok), views)}`,
