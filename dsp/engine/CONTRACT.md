@@ -12,6 +12,7 @@ Analyse stereo PCM on the audio clock and publish per-hop columns, per-block lan
 - `engine_downbeat.ts`: the bar's beat 1 by the harmony and its tunables `DOWN_TUNE` (the chord and bass note changes folded onto the necklace's ring)
 - `engine_necklace.ts`: the rhythm necklace and its tunables `NECK_TUNE` (old `neck*`, redesigned: drum bands, common-floor flux, peak-picked fold, phase grid; the naming is `theory_name_groove`)
 - `engine_harmony.ts`: chroma, tuning, bass (`BASS_TUNE`), the changes of harmony, chord steps, key, progression and mode (old `pitch`, `retune`, `tune`, `chordStep`, `bestKey`, `theory`, `slow`)
+- `engine_tonal.ts`: whether the sound holds notes at all, and its tunables `TONAL_TUNE` (the flatness of the fine spectrum inside half-octave bands)
 - `engine_view.ts`: the outputs (old `snapshot`, `theoryView`, `takeCols`, `takeOdf`, `takeLanes`, `tempoView`)
 
 ## Publishes (others may use this, and only this)
@@ -62,6 +63,7 @@ Analyse stereo PCM on the audio clock and publish per-hop columns, per-block lan
 - **B29** When bursts come at 1 to 10 a second, out of silence or over a noise floor, then `onsetRate` reads that rate within 0.25: an onset is counted once, of equal neighbouring onset values only the first (before, a hit out of silence counted twice) (`tests/dsp/engine/reference_rhythm.test.ts`).
 - **B30** When a sine plays in one channel only, then crest reads 3.01 dB, as in both: crest is the peak over the RMS of the louder channel (`tests/dsp/engine/reference_dynamics.test.ts`).
 - **B31** When pink noise starts, then the slope reads -3.01 dB per octave from 11 s on: the long-term spectrum starts as the plain mean of what it heard, once the 8192 window is full (`tests/dsp/engine/reference_tone.test.ts`).
+- **B32** When the sound is noise (white, pink, brown), then no chord and no key is named: the snapshot's `chord` and `key` are "". The chord's score is a contrast within the chroma and is as high on noise as on a song (0.56 to 0.70 against 0.68 to 0.86), so a chord was named there all the time. `engine_tonal.ts` reads how flat the 8192 spectrum is inside 8 half-octave bands from 200 Hz (the geometric over the arithmetic mean of the bins' power, summed over 8 spectra, bands weighed by their amplitude, smoothed over 1.5 s): 0.87 or more on the three noises, never above 0.82 in the 52 charted songs of `docs/TRUTH-SET.md`. Above `TONAL_TUNE.noise` (0.85), or after 3 blocks above it in a row, no chord is named and the key and the track's chroma profile do not listen; a chord in noise as loud as itself is still named, music that turns to noise loses its chord within 2 s and keeps its key, and in the 52 songs the chord is hidden only in the last second of 9 of them, after the music. Drums alone are not told from a dense mix by this (0.65 to 0.80 on synthetic drums): a chord is still named there.
 
 ## Rules here
 - Pure (SHAPE-5): no clock, no console, no `performance`. State lives in `t_engine` only; no module-level `let`.

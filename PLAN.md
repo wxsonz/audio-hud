@@ -203,6 +203,8 @@ Rules:
   Scoring is cosine similarity × a weight, so richer chords pay a little. The bass note ranks the chord rooted on it
   1.15 times higher: it tells Esus2 from Bsus4 and E from C♯m7. A power chord's numeral takes the class of the key's
   chord on its degree. Measured in [docs/TRUTH-SET.md](docs/TRUTH-SET.md).
+  No chord and no key is named on noise: the fine spectrum has to hold peaks (its flatness inside half-octave bands
+  is 0.87 or more on noise and never above 0.82 on the charted songs; the line is 0.85).
 - **Roman numerals:** relative to the mode (minor: i ii° III iv v VI VII). Function kinds: tonic / subdominant / dominant
   (harmonic-minor V counts as dominant) / secondary (V/x) / borrowed / chromatic.
 - **Progressions:** matched in relative-major numerals, so minor songs match the same patterns. Loops match in any

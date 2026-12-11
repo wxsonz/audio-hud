@@ -15,6 +15,7 @@ import
 import type { t_fft, t_ring, t_row_map } from "../fft/index.ts";
 import { engine_retune } from "./engine_harmony.ts";
 import { NECK_BINS, engine_neck_clear } from "./engine_necklace.ts";
+import { engine_tonal_span } from "./engine_tonal.ts";
 
 /* FFT sizes of the three tiers: lows, mids, highs */
 export const TIER_N = [8192, 2048, 512];
@@ -199,6 +200,13 @@ export type t_engine =
 	chromaFast: Float64Array;
 	chromaSlow: Float64Array;
 	chromaTmp: Float64Array;
+	/* notes or noise (engine_tonal.ts): the block of summed spectra, the
+	 * spectra in it, the smoothed flatness (NaN before the first block) */
+	tonalSum: Float64Array;
+	tonalN: number;
+	tonalFlat: number;
+	/* blocks in a row that read as noise */
+	tonalRun: number;
 	tuneRe: number;
 	tuneIm: number;
 	tuneN: number;
@@ -403,6 +411,10 @@ function engine_blank(spectral: boolean): t_engine
 		chromaFast: new Float64Array(12),
 		chromaSlow: new Float64Array(12),
 		chromaTmp: new Float64Array(12),
+		tonalSum: new Float64Array(engine_tonal_span()[1]),
+		tonalN: 0,
+		tonalFlat: NaN,
+		tonalRun: 0,
 		tuneRe: 0,
 		tuneIm: 0,
 		tuneN: 0,
@@ -574,6 +586,10 @@ export function engine_reset(e: t_engine): void
 	e.lraCache = [NaN, NaN, NaN];
 	/* 2. tuning, key, chords, progression, mode, necklace */
 	e.chromaSlow.fill(0);
+	e.tonalSum.fill(0);
+	e.tonalN = 0;
+	e.tonalFlat = NaN;
+	e.tonalRun = 0;
 	e.tuneRe = 0;
 	e.tuneIm = 0;
 	e.tuneN = 0;

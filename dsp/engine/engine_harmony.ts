@@ -1,6 +1,7 @@
 // Chroma, tuning, bass note, chord steps, key, progression and mode; and the
 // 0.5 s tick that runs the slow readings.
 import { HOP, NOTES, RATE } from "../../shared/index.ts";
+import type { t_chord_hit } from "../../shared/index.ts";
 import { lib_clamp, lib_ease } from "../../lib/index.ts";
 import type { t_fft } from "../fft/index.ts";
 import
@@ -15,6 +16,7 @@ import
 } from "./engine_rhythm.ts";
 import { engine_update_beat } from "./engine_beat.ts";
 import { DOWN_TUNE, engine_down_add } from "./engine_downbeat.ts";
+import { engine_has_notes, engine_tonal_step } from "./engine_tonal.ts";
 import { ONSET_BACK } from "./engine_state.ts";
 import type { t_engine, t_key_now } from "./engine_state.ts";
 
@@ -225,14 +227,18 @@ export function engine_pitch(e: t_engine, f8: t_fft): void
 			mx = ct[i];
 	}
 	mx = mx || 1;
-	/* 2. fast chroma (chords), slow chroma (key), whole-track profile */
+	/* 2. fast chroma (chords), slow chroma (key), whole-track profile; the
+	 * key and the profile do not listen to noise */
 	const af = lib_ease(dt, 0.4), as = lib_ease(dt, 10);
+
+	engine_tonal_step(e, p);
+	const notes = engine_has_notes(e) ? 1 : 0;
 
 	for (let i = 0; i < 12; i++)
 	{
 		e.chromaFast[i] += (ct[i] / mx - e.chromaFast[i]) * af;
-		e.chromaSlow[i] += (ct[i] / mx - e.chromaSlow[i]) * as;
-		e.chromaTrack[i] += ct[i] / mx;
+		e.chromaSlow[i] += (ct[i] / mx - e.chromaSlow[i]) * as * notes;
+		e.chromaTrack[i] += (ct[i] / mx) * notes;
 	}
 	/* 3. tuning and bass */
 	engine_pitch_tuning(e, p, dt);
@@ -331,16 +337,21 @@ function engine_pitch_change(e: t_engine, ct: Float64Array): void
 	}
 }
 
-/* every 8th hop: the best chord of the fast chroma; a chord held for about
- * 0.5 s joins the history */
+/* what is named where there are no notes */
+const NO_CHORD: t_chord_hit =
+	{ name: "", score: 0, tones: [], root: 0, q: "maj" };
+
+/* every 8th hop: the best chord of the fast chroma (none in noise); a chord
+ * held for about 0.5 s joins the history */
 export function engine_chord_step(e: t_engine): void
 {
 	/* 1. the chord, read against the key once it is sure enough */
 	const [k, ks, kr, km] = e.keyNow;
 	const key = k && ks >= 0.5 ? [kr, km] as [number, boolean] : undefined;
 	const [bass, share] = engine_bass_held(e, e.chromaRingN - 1, 0, 8);
-	const c = theory_best_chord(e.chromaFast, key,
-		share >= 0.5 ? bass : undefined);
+	const held = share >= 0.5 ? bass : undefined;
+	const c = engine_has_notes(e)
+		? theory_best_chord(e.chromaFast, key, held) : NO_CHORD;
 
 	e.chordNow = c;
 	const name = c.score > 0.6 ? c.name : "";
@@ -402,10 +413,19 @@ function engine_key_corr(cs: Float64Array, prof: number[], r: number): number
 	return sxy / Math.sqrt(sxx * syy + 1e-12);
 }
 
-/* the best of the 24 keys for the slow chroma; the top 3 are kept */
+/* the best of the 24 keys for the slow chroma; the top 3 are kept. No key
+ * while the slow chroma is empty (nothing but noise was heard). */
 function engine_best_key(e: t_engine): t_key_now
 {
 	const all: t_key_now[] = [];
+
+	/* 1. nothing to read */
+	if (!e.chromaSlow.some((v) => v > 0))
+	{
+		e.keyTop = [];
+		return ["", 0, 0, false];
+	}
+	/* 2. every key's correlation, the best first */
 
 	for (let r = 0; r < 12; r++)
 	{
