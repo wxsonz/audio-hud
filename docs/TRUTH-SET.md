@@ -42,7 +42,7 @@ or a standard (`tests/dsp/engine/reference_*.test.ts`, `tests/dsp/transfer/refer
 | Harmony | chord root | the note the bass stem holds (a stand-in) | 71.8 % (53.6 % at c6b396a) |
 | Harmony | tuning, the A4 it implies | a chord 0, 10, 20, 40, 49, -15 and -30 cents from 440 Hz | within 0.7 cents, 0.2 Hz |
 | Harmony | chord quality, key, mode | synthetic tones only: no labels in this set | not measured on music |
-| Harmony | a chord where there are no notes | white, pink and brown noise, drums alone | **untrue: a chord is named on all of them** (see Not solved) |
+| Harmony | a chord where there are no notes | white, pink and brown noise; the 52 songs (a chord must stay) | none on noise, **was named all the time**, fixed 2026-12-11; hidden in a song only in its last second. Drums alone: still named (see Not solved) |
 
 ## What it is made from
 DTX charts of a rhythm game's guitar / bass songs: each song is a backing track, one small sound file per played
@@ -175,10 +175,11 @@ Measured with throwaway scripts on the chart's own beats (features cached per so
 - **"Low on the beat, high off it"** (the kick band's ratio minus the hat band's): 45.5 %, worse than a coin.
 - **A beat memory longer than 120 s:** 240 s the same, 600 s half a point more; 120 s still follows a song that
   moves its beat.
-- **A gate that hides the chord where there are no notes**, by how much of the chroma stands above its median: the
+- **Hiding the chord where there are no notes by the chroma itself**, by how much of it stands above its median: the
   share is 0.04 on pink noise, 0.06 on white noise, 0.06-0.09 on drums alone and 0.04-0.18 on the songs (median per
   song), so the densest songs are as flat as pink noise. By the share of the spectrum in peaks that last 3 frames:
-  0.47 on white noise, 0.46-0.52 on the songs. Neither can hide the one without hiding the other.
+  0.47 on white noise, 0.46-0.52 on the songs. Neither can hide the one without hiding the other. What does: the
+  flatness of the fine spectrum inside half-octave bands (engine B32).
 
 ## Not solved
 - **Half tempo, 13.8 %.** All of it is the 8 songs of 200 BPM and over (two are over the engine's 260 BPM limit) and
@@ -198,11 +199,10 @@ Measured with throwaway scripts on the chart's own beats (features cached per so
 - **Beat 1 on drums alone.** The two changes of harmony count only above a floor (`DOWN_TUNE.floor`). The floor
   silences them on 3 of the 5 drums-only loops of `tests/support`; the sparse ones (half-time) pass it, and their
   beat 1 can move.
-- **A chord is named where there are no notes**: on white, pink and brown noise (score 0.56-0.70) and on drums alone
-  (0.70-0.85), against 0.68-0.86 on the songs. The chord score is a contrast within the chroma, and the chroma (the
-  amplitude of every bin from 100 Hz to 5 kHz added by note name) is as flat on a dense song as on noise, so nothing
-  read from it tells the two apart (see Tried). It needs a chroma made of the spectrum's peaks alone, and chord
-  labels to check that against: this set has none.
+- **A chord is named on drums alone.** The flatness that tells noise from music (0.87 or more against 0.82 at most)
+  reads 0.65 to 0.80 on the synthetic drums of `tests/support`, inside the range of the dense songs (medians 0.3 to
+  0.7, moments up to 0.82). There are no recordings of drums alone in this set to tune a line on, and a line under
+  0.82 would hide chords in these songs.
 - **A chord over its third reads as the bass note's chord** (E over G♯ reads G♯m, with or without the bass rule): the
   bass's own harmonics fill that chord's notes in the chroma.
 - **The spectrogram's three tiers show one event at three times** (8, 19 and 104 ms after it): the owner's open

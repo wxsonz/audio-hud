@@ -88,4 +88,5 @@ The numbers are in [TRUTH-SET.md](TRUTH-SET.md); these are what only eyes and ea
 | Rhythm `rhythm` | the flash through a verse where the off-beat is louder | it stays on the beat: no jump to the off-beat and back |
 | Rhythm necklace `neck` | the bar playhead against the beat flash | the playhead passes a quarter mark exactly when the beat flashes; it never runs half a beat apart from it |
 | Loudness `loud` | `crest` on a track with one channel much louder | the same as that channel alone would read (before: up to 3 dB more) |
+| Harmony `harm` | rain, applause or static, and the gap between two tracks | no chord and no key; a song's chord is back within a second or two of its first notes |
 | Tone `tone` | the tilt in the first seconds of a track | it reads the track's tilt from the first second, not too bright for 10 s |
