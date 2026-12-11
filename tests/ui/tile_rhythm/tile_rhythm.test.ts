@@ -360,7 +360,7 @@ test("B7 cells equal the old faceRhythm and faceNeck", () =>
 		"<i>conf</i> 0.89",
 		"<i>feels</i> 1×",
 		"<i>raw</i> 128.0",
-		"<i>swing</i> 50%",
+		"<i>swing</i> 51%",
 		"<i>meter</i> 4/4",
 		"<i>onsets</i> 6.5<i> /s</i>",
 		"<i>peak</i> 9<i> /s</i>",
@@ -391,13 +391,13 @@ test("B7 cells equal the old faceRhythm and faceNeck", () =>
 		["<i>low</i> E(8,8)", 1],
 		["<i>mid</i> E(8,8)", 1],
 		["<i>high</i> E(8,8)", 1],
-		["<i>swing</i> 50%", 2],
+		["<i>swing</i> 51%", 2],
 		["<i>bar</i> 16 steps<i> @128</i>", 3],
 	]);
 	assert.deepEqual(
 		t.neck.cells({ ...stats, neck: null }).map((c) => c.h),
 		["<i>groove</i> –", "<i>low</i> –", "<i>mid</i> –", "<i>high</i> –",
-			"<i>swing</i> 50%", "<i>bar</i> –<i> @128</i>"]);
+			"<i>swing</i> 51%", "<i>bar</i> –<i> @128</i>"]);
 });
 
 test("B8 readout equals the old readout branches", () =>

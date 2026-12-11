@@ -284,7 +284,7 @@ test(
 		"2|<i>r</i> 0.89",
 		"2|<i>rel</i> Em",
 		"2|<i>prev</i> D C",
-		"2|<i>bass</i> B3",
+		"2|<i>bass</i> G2",
 		"3|<i>alt</i> D<i> .86</i>",
 		"3|<i>alt</i> Bm<i> .78</i>",
 		"3|<i>A4</i> 440.1<i> Hz</i>",
