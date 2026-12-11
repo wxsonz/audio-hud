@@ -3,7 +3,7 @@
 export
 {
 	DR_BLOCKS_MAX, LOUD_VALUES_MAX, engine_create, engine_reset,
-	engine_set_gain_db, engine_set_smooth, SMOOTH_DEFAULT,
+	engine_set_align, engine_set_gain_db, engine_set_smooth, SMOOTH_DEFAULT,
 } from "./engine_state.ts";
 export type
 {

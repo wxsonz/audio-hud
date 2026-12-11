@@ -19,6 +19,14 @@ import { engine_tonal_span } from "./engine_tonal.ts";
 
 /* FFT sizes of the three tiers: lows, mids, highs */
 export const TIER_N = [8192, 2048, 512];
+/* How many hops back the column reads each tier when the tiers are aligned
+ * (engine_set_align). A window shows an event when its centre is on it:
+ * 4096 frames after it for the longest tier, whose rows then hold for 4
+ * hops, 1024 and 256 frames for the two shorter ones. An impulse is loudest
+ * 104, 19 and 8 ms after it (tests/dsp/engine/reference_spectrogram): 8 and
+ * 9 hops of 10.7 ms apart. Held back so, the three are within half a
+ * column of each other */
+export const ALIGN_HOPS = [0, 8, 9];
 export const RING = 1 << 15;
 /* the place of `x` on a ring of `n`: x modulo n, never negative */
 export function engine_mod(x: number, n: number): number
@@ -130,6 +138,14 @@ export type t_engine =
 	rHi: number[];
 	/* per tier: row L, R, M, S */
 	tr: Float64Array[];
+	/* the column reads each tier as it was ALIGN_HOPS ago */
+	align: boolean;
+	/* per tier: its rows of the last ALIGN_HOPS + 1 hops, and the oldest */
+	trPast: Float64Array[][];
+	trOld: Float64Array[];
+	/* rowL, rowR, rowM, rowS; and the same of the aligned tiers */
+	rows: Float64Array[];
+	shown: Float64Array[];
 	rowL: Float64Array;
 	rowR: Float64Array;
 	rowM: Float64Array;
@@ -300,6 +316,12 @@ export type t_engine =
 };
 
 /* the engine before the tables of its rows are filled */
+/* n arrays of len zeros */
+function engine_blank_rows(n: number, len: number): Float64Array[]
+{
+	return Array.from({ length: n }, () => new Float64Array(len));
+}
+
 function engine_blank(spectral: boolean): t_engine
 {
 	/* 1. every field at its start value */
@@ -361,6 +383,11 @@ function engine_blank(spectral: boolean): t_engine
 		rLo: [0, 0, 0],
 		rHi: [0, 0, 0],
 		tr: TIER_N.map(() => new Float64Array(4 * ROWS)),
+		align: false,
+		trPast: ALIGN_HOPS.map((n) => engine_blank_rows(n + 1, 4 * ROWS)),
+		trOld: [],
+		rows: [],
+		shown: engine_blank_rows(4, ROWS),
 		rowL: new Float64Array(ROWS),
 		rowR: new Float64Array(ROWS),
 		rowM: new Float64Array(ROWS),
@@ -496,6 +523,9 @@ export function engine_create(opts: t_engine_opts): t_engine
 {
 	const e = engine_blank(opts.spectral ?? true);
 
+	e.rows = [e.rowL, e.rowR, e.rowM, e.rowS];
+	e.trOld = [...e.tr];
+
 	/* 1. tier weights per row (lows below 250 Hz, highs above 3 kHz) and
 	 * the radar band of each row */
 	for (let r = 0; r < ROWS; r++)
@@ -533,6 +563,15 @@ export function engine_create(opts: t_engine_opts): t_engine
 	e.widthRows = WIDTH_BANDS.map(([, f0, f1]) => fft_rows_in(f0, f1));
 	engine_retune(e, 0);
 	return e;
+}
+
+/* Whether the spectrogram's column shows the three tiers at one moment: the
+ * two shorter ones are held back until the longest window's centre is where
+ * theirs was, so a hit is one upright stroke about 100 ms after it, not a
+ * slanted one from 8 ms on. Radar, lanes and features stay as they are. */
+export function engine_set_align(e: t_engine, on: boolean): void
+{
+	e.align = on;
 }
 
 /* how fast the long-term spectrum, the balance bands and centroid, rolloff

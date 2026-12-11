@@ -4,11 +4,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import
 {
-	engine_create, engine_push, engine_snapshot,
+	engine_create, engine_push, engine_radar, engine_set_align,
+	engine_snapshot, engine_take_cols,
 } from "../../../dsp/engine/index.ts";
 import type { t_engine } from "../../../dsp/engine/index.ts";
 import { fft_row_freq, fft_row_of_freq } from "../../../dsp/fft/index.ts";
-import { ROWS } from "../../../shared/index.ts";
+import { HOP, RATE, ROWS } from "../../../shared/index.ts";
 import { lib_pdb } from "../../../lib/index.ts";
 import { concat, feed, pink, sine } from "../../support/signals.ts";
 
@@ -179,4 +180,78 @@ test(
 	assert.ok(bal[0] < -15, `sub ${bal[0].toFixed(1)}`);
 	for (let b = 2; b < 8; b++)
 		near(bal[b], 0, 1, `band ${b}`);
+});
+
+/* the column (hop index, by its centre of power) where the rows from lo to
+ * hi Hz show a click, of an engine with its tiers aligned or not */
+function click_columns(on: boolean, sig: Float32Array): number[]
+{
+	/* 1. the columns of the engine that heard it */
+	const e = engine_create({});
+
+	engine_set_align(e, on);
+	feed((p) => engine_push(e, p), sig);
+	const cols = engine_take_cols(e)!;
+
+	/* 2. per band of rows: the mean column, weighted by power */
+	return [[30, 180], [400, 2000], [5000, 16000]].map(([lo, hi]) =>
+	{
+		const r0 = Math.ceil(fft_row_of_freq(lo));
+		const r1 = Math.floor(fft_row_of_freq(hi));
+		let sum = 0, at = 0;
+
+		for (let c = 0; c < cols.n; c++)
+		{
+			for (let r = r0; r <= r1; r++)
+			{
+				const p = 10 ** (cols.db[c * ROWS + r] / 10);
+
+				sum += p;
+				at += p * (cols.first_hop + c);
+			}
+		}
+		return at / sum;
+	});
+}
+
+test(
+	"B4 When the tiers are aligned, then a click is in one column, give or " +
+	"take one, in the lows, the mids and the highs, where the lows show it " +
+	"anyway; not aligned its highs lead its lows by 8 columns or more",
+	() =>
+{
+	/* 1. one click 30 hops in, then quiet shorter than the silence gate */
+	const sig = new Float32Array(2 * 100 * HOP);
+
+	sig.fill(0.5, 2 * (30 * HOP + 128), 2 * (30 * HOP + 129));
+	const [lo, mid, hi] = click_columns(false, sig);
+	const [a_lo, a_mid, a_hi] = click_columns(true, sig);
+
+	/* 2. slanted as it comes, upright when aligned, the lows where they
+	 * were: about 100 ms after the click */
+	assert.ok(lo - hi >= 8 && lo - mid >= 7, `slanted: ${lo} ${mid} ${hi}`);
+	near(a_lo, lo, 1e-9, "the lows' column");
+	near(a_mid, a_lo, 1, "the mids' column");
+	near(a_hi, a_lo, 1, "the highs' column");
+	near(((a_lo + 1) * HOP - (30 * HOP + 128)) / RATE, 0.1, 0.01, "delay");
+});
+
+test(
+	"B4 When the tiers are aligned, then the radar and every number are " +
+	"what they are without it: only the column waits",
+	() =>
+{
+	const sig = concat(pink(1.5, 0.1), sine(1000, -20, 0.5));
+	const [a, b] = [false, true].map((on) =>
+	{
+		const e = engine_create({});
+
+		engine_set_align(e, on);
+		feed((p) => engine_push(e, p), sig);
+		return e;
+	});
+
+	assert.deepEqual(engine_snapshot(b), engine_snapshot(a));
+	assert.deepEqual(engine_radar(b), engine_radar(a));
+	assert.notDeepEqual(engine_take_cols(b)!.db, engine_take_cols(a)!.db);
 });

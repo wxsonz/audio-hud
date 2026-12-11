@@ -97,41 +97,75 @@ function engine_column_room(e: t_engine): void
 		e.colFirstHop = e.hops - 1;
 }
 
-/* combine the tiers into one column and the radar bands */
-function engine_column(e: t_engine): void
+/* each row's L, R, M, S: the three tiers by their weights */
+function engine_mix(e: t_engine, t: Float64Array[], out: Float64Array[]): void
+{
+	const tw = e.tierW, [t0, t1, t2] = t, [o_l, o_r, o_m, o_s] = out;
+
+	for (let r = 0; r < ROWS; r++)
+	{
+		const w0 = tw[r], w1 = tw[ROWS + r], w2 = tw[2 * ROWS + r], q = r * 4;
+
+		o_l[r] = w0 * t0[q] + w1 * t1[q] + w2 * t2[q];
+		o_r[r] = w0 * t0[q + 1] + w1 * t1[q + 1] + w2 * t2[q + 1];
+		o_m[r] = w0 * t0[q + 2] + w1 * t1[q + 2] + w2 * t2[q + 2];
+		o_s[r] = w0 * t0[q + 3] + w1 * t1[q + 3] + w2 * t2[q + 3];
+	}
+}
+
+/* keep this hop's rows of each tier; trOld is each tier ALIGN_HOPS ago */
+function engine_tier_keep(e: t_engine): void
+{
+	for (let t = 0; t < 3; t++)
+	{
+		const past = e.trPast[t], len = past.length;
+
+		past[e.hops % len].set(e.tr[t]);
+		e.trOld[t] = past[(e.hops + 1) % len];
+	}
+}
+
+/* one column of the spectrogram from the rows' L, R, M, S */
+function engine_column_put(e: t_engine, rows: Float64Array[]): void
 {
 	/* 1. where the column goes */
-	const tw = e.tierW, [t0, t1, t2] = e.tr;
-	let lo = 0, mid = 0, hi = 0;
+	const [row_l, row_r, row_m, row_s] = rows;
 
 	engine_column_room(e);
 	const o = e.colN++ * ROWS;
 
-	e.bL.fill(0);
-	e.bR.fill(0);
-	e.bM.fill(0);
-	e.bS.fill(0);
-	/* 2. each row: tier-weighted L, R, M, S, then its column values */
+	/* 2. each row: level, and direction as two signed bytes */
 	for (let r = 0; r < ROWS; r++)
 	{
-		const w0 = tw[r], w1 = tw[ROWS + r], w2 = tw[2 * ROWS + r], q = r * 4;
-		const L = w0 * t0[q] + w1 * t1[q] + w2 * t2[q];
-		const R = w0 * t0[q + 1] + w1 * t1[q + 1] + w2 * t2[q + 1];
-		const M = w0 * t0[q + 2] + w1 * t1[q + 2] + w2 * t2[q + 2];
-		const S = w0 * t0[q + 3] + w1 * t1[q + 3] + w2 * t2[q + 3];
-
-		e.rowL[r] = L;
-		e.rowR[r] = R;
-		e.rowM[r] = M;
-		e.rowS[r] = S;
-		const p = (L + R) / 2, d = lib_pdb(p);
+		const L = row_l[r], R = row_r[r], M = row_m[r], S = row_s[r];
+		const d = lib_pdb((L + R) / 2);
 
 		e.lastCol[r] = d;
 		e.colDb[o + r] = d;
 		e.colDx[o + r] = Math.round(((R - L) / (R + L + 1e-20)) * 127);
 		e.colDy[o + r] = Math.round(((M - S) / (M + S + 1e-20)) * 127);
-		/* 3. lane power below 250 Hz, up to 4 kHz, above; radar sums */
-		const f = fft_row_freq(r);
+	}
+}
+
+/* combine the tiers into one column and the radar bands */
+function engine_column(e: t_engine): void
+{
+	/* 1. the rows now, and the column: of the tiers at one moment when
+	 * they are aligned */
+	let lo = 0, mid = 0, hi = 0;
+
+	engine_mix(e, e.tr, e.rows);
+	if (e.align)
+		engine_mix(e, e.trOld, e.shown);
+	engine_column_put(e, e.align ? e.shown : e.rows);
+	e.bL.fill(0);
+	e.bR.fill(0);
+	e.bM.fill(0);
+	e.bS.fill(0);
+	/* 2. lane power below 250 Hz, up to 4 kHz, above; radar sums */
+	for (let r = 0; r < ROWS; r++)
+	{
+		const p = (e.rowL[r] + e.rowR[r]) / 2, f = fft_row_freq(r);
 
 		if (f < 250)
 			lo += p;
@@ -141,10 +175,10 @@ function engine_column(e: t_engine): void
 			hi += p;
 		const b = e.bandOf[r];
 
-		e.bL[b] += L;
-		e.bR[b] += R;
-		e.bM[b] += M;
-		e.bS[b] += S;
+		e.bL[b] += e.rowL[r];
+		e.bR[b] += e.rowR[r];
+		e.bM[b] += e.rowM[r];
+		e.bS[b] += e.rowS[r];
 	}
 	e.laneLo += lo;
 	e.laneMid += mid;
@@ -229,6 +263,7 @@ export function engine_hop(e: t_engine): void
 	engine_tier_rows(e, 1, f2);
 	fft_analyse(f5, e.ring, end, mask);
 	engine_tier_rows(e, 2, f5);
+	engine_tier_keep(e);
 	/* 3. column and radar */
 	engine_column(e);
 	/* 4. level from the 2048 spectrum; silence keeps the last readings */
