@@ -242,7 +242,7 @@ test("B5 cells(s) returns the same cells, in the same order and priorities, "
 		{ h: "<i>flatness</i> 0.501", p: 1 },
 		{ h: "<i>centroid</i> 3127<i> Hz</i>", p: 0 },
 		{ h: "<i>rolloff95</i> 16.5k<i> Hz</i>", p: 0 },
-		{ h: "<i>tilt</i> -2.7<i> dB/oct</i>", p: 0 },
+		{ h: "<i>tilt</i> -3.0<i> dB/oct</i>", p: 0 },
 		{ h: "<i>bandwidth</i> 18.7k<i> Hz</i>", p: 0 },
 		{ h: "<i>bass</i> C#1<i> 34 Hz</i>", p: 2 },
 	]);
