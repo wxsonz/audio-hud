@@ -1,5 +1,5 @@
 // The beat grid's long memory, the moment a beat is reported at, the meter
-// and the exact tempo (B21-B23, B26), on synthetic drums.
+// and the exact tempo (B21-B23, B26, B33), on synthetic drums.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import
@@ -150,6 +150,43 @@ test(
 
 		assert.ok(meters.every((m) => m === 4),
 			`a bar of 4 read ${meters.join("")}`);
+	}
+});
+
+test(
+	"B33 When nine bars of 3 come between bars of 4, then the meter is 3 " +
+	"from 18 beats into them to their end and 4 again 5.5 s after (over " +
+	"the whole 8 s the run at 136 BPM was never found)",
+	() =>
+{
+	/* 1. seven bars of rock, nine of a waltz, seven of rock: no gap */
+	const rock: t_drum[] = [
+		[0, "kick"], [2, "kick"], ...BACKBEAT,
+		...hats([0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]),
+	];
+	const waltz: t_drum[] = [
+		[0, "kick"], [1, "snare"], [2, "snare"],
+		...hats([0, 0.5, 1, 1.5, 2, 2.5]),
+	];
+
+	for (const bpm of [120, 136, 160])
+	{
+		const beat = 60 / bpm, from = 28 * beat, to = from + 27 * beat;
+		const sig = concat(drums(bpm, from, rock),
+			drums(bpm, to - from, waltz, 3), drums(bpm, from, rock));
+		const e = engine_create({});
+
+		/* 2. a view every half second: what the meter has to be there */
+		for (let i = 0; i + RATE <= sig.length; i += RATE)
+		{
+			engine_push(e, sig.subarray(i, i + RATE));
+			const t = (i + RATE) / 2 / RATE, m = engine_snapshot(e).meter;
+
+			if (t <= from || t >= to + 5.5)
+				assert.equal(m, 4, `${bpm} BPM at ${t} s, bars of 4`);
+			else if (t >= from + 18 * beat && t <= to)
+				assert.equal(m, 3, `${bpm} BPM at ${t} s, bars of 3`);
+		}
 	}
 });
 

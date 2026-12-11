@@ -26,12 +26,22 @@ const SWITCH_MARGIN = 1.15;
  * between two frames read by a straight line, which halves a sharp peak)
  * called 4-beat bars a 3 in 24 % of the views of the 52 charted songs
  * (docs/TRUTH-SET.md) and read a plain waltz as 4.
- * `hold`: the guess (every 0.5 s) must hold this many updates before the
- * meter changes. */
+ * `spans`: the guess is read over the last 9 and the last 14 beats, and is
+ * 3 when both say so. Read over the whole 8 s ring it found a run of 3-beat
+ * bars only after 8 s of it; the runs of the charted songs last 11 to 15 s.
+ * Once such a run is 4 s old the meter is 3 in 74 % of the views (8 s ring,
+ * hold 6: 60 %), and 4-beat bars are called 3 in 114 views of 9955 (151).
+ * Tried in the engine: holds of 3 to 6, ratios of 1.3 to 1.5, a third span
+ * of 24 beats. A hold of 4 finds 81 % and calls 181 views a 3; a ratio of
+ * 1.4 calls 120 but reads a plain waltz at 150 BPM as 4 for seconds.
+ * `hold_3`, `hold_4`: the guess (every 0.5 s) must hold this many updates
+ * before the meter becomes 3, or 4 again. */
 export const METER_TUNE =
 {
 	ratio: 1.3,
-	hold: 6,
+	spans: [9, 14],
+	hold_3: 5,
+	hold_4: 6,
 } as const;
 
 /* Spectral flux of the 2048 log spectrum (bins up to 11 kHz): the onset
@@ -461,15 +471,15 @@ function engine_swing(e: t_engine, P: number): void
 	e.swing = ((ob + 0.5 + d) / 24) * 100;
 }
 
-/* How well the 8 s of the onset ring `ring` repeat every `beats` beats of
- * `P` frames: its autocorrelation per sample of the overlap (a longer lag has
+/* How well the detrended frames `x` repeat every `beats` beats of `P`
+ * frames: their autocorrelation per sample of the overlap (a longer lag has
  * fewer samples to add up), the larger of the two whole lags around the
- * fractional one (a straight line between them halves a sharp peak). */
-function engine_repeat(
-	e: t_engine, ring: Float64Array, P: number, beats: number[]): number
+ * fractional one (a straight line between them halves a sharp peak). A lag
+ * that leaves under 20 frames of overlap adds nothing. */
+function engine_repeat(x: Float64Array, P: number, beats: number[]): number
 {
-	/* 1. the detrended frames, zero mean */
-	const len = OLEN, x = engine_odf_window(e, len, ring), m = lib_mean(x);
+	/* 1. zero mean */
+	const len = x.length, m = lib_mean(x);
 	let e0 = 0, sum = 0;
 
 	for (let i = 0; i < len; i++)
@@ -484,6 +494,8 @@ function engine_repeat(
 	{
 		let s = 0;
 
+		if (lag > len - 20)
+			return 0;
 		for (let i = 0; i + lag < len; i++)
 			s += x[i] * x[i + lag];
 		return (s / e0) * (len / (len - lag));
@@ -494,24 +506,35 @@ function engine_repeat(
 	return sum;
 }
 
+/* the last `span` beats repeat like a bar of 3: the autocorrelations at 3
+ * and 6 beats against those at 2 and 4, in the onset function and in the
+ * kick band */
+function engine_meter_three(e: t_engine, P: number, span: number): boolean
+{
+	const len = Math.min(OLEN, Math.round(span * P));
+	const all = engine_odf_window(e, len);
+	const low = engine_odf_window(e, len, e.onsetLow);
+	const three = engine_repeat(all, P, [3, 6]) + engine_repeat(low, P, [3, 6]);
+	const four = engine_repeat(all, P, [2, 4]) + engine_repeat(low, P, [2, 4]);
+
+	return three > 0 && three > Math.max(0, four) * METER_TUNE.ratio;
+}
+
 /* meter: do the onsets repeat like a bar of 3 or like a bar of 4? */
 function engine_meter(e: t_engine, P: number): void
 {
-	/* 1. the two bars, in the onset function and in the kick band */
+	/* 1. the two bars over each span */
 	if (6 * P >= OLEN - 50)
 		return;
-	const three = engine_repeat(e, e.onset, P, [3, 6])
-		+ engine_repeat(e, e.onsetLow, P, [3, 6]);
-	const four = engine_repeat(e, e.onset, P, [2, 4])
-		+ engine_repeat(e, e.onsetLow, P, [2, 4]);
-	/* 2. most music is 4/4: 3 has to win clearly, and the other meter has
-	 * to win METER_TUNE.hold updates in a row (a change restarts the
+	const is_3 = METER_TUNE.spans.every((n) => engine_meter_three(e, P, n));
+	/* 2. most music is 4/4: 3 has to win clearly in every span, and the
+	 * other meter has to win some updates in a row (a change restarts the
 	 * necklace) */
-	const guess = three > 0 && three > Math.max(0, four) * METER_TUNE.ratio
-		? 3 : 4;
+	const guess = is_3 ? 3 : 4;
+	const hold = guess === 3 ? METER_TUNE.hold_3 : METER_TUNE.hold_4;
 
 	e.meterCandN = guess === e.meter ? 0 : e.meterCandN + 1;
-	if (e.meterCandN >= METER_TUNE.hold)
+	if (e.meterCandN >= hold)
 	{
 		e.meter = guess;
 		e.meterCandN = 0;

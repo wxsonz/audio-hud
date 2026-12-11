@@ -64,7 +64,7 @@ Invariants are at the end.
 | `challenger`, `challengeN` | number | BPM, updates | eng | tiles | tempo trying to take over and how many updates it has won |
 | `stability` | number | BPM | eng | tiles | std-dev of recent raw tempos |
 | `swing` | number | % | eng | tiles, playlog | off-beat position, 50 = straight; NaN = unknown |
-| `meter` | number | beats/bar | eng | tiles | 3 or 4: 3 when the onsets and the kick band repeat every 3 and 6 beats 1.3 times better than every 2 and 4 |
+| `meter` | number | beats/bar | eng | tiles | 3 or 4: 3 when the onsets and the kick band repeat every 3 and 6 beats 1.3 times better than every 2 and 4, over the last 9 and the last 14 beats |
 | `onsetRate` | number | per s | eng | tiles, playlog | onsets per second, last 4 s |
 | `onsetPeak` | number | per s | eng | tiles, playlog | highest onset density in one second |
 | `chroma` | number[12] | 0..1 | eng | tiles | fast pitch-class profile, C first |

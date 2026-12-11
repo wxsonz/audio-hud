@@ -94,7 +94,8 @@ The folders and what each owns are in [AGENTS.md](AGENTS.md). The ones this page
     alone sat up to 1 % off: 185 for 186). Beat phase: the last 4 s place it to the frame, 120 s of squared flux
     folded on one beat say where in the period it is (beat or off-beat); the fold starts with the 8 s already heard.
     A beat is reported at the moment of its sound, 2 hops before the end of its frame. Swing (offbeat peak position in the folded ODF, as %), meter (3 when the flux and
-    the kick band repeat every 3 and 6 beats 1.3 times better than every 2 and 4), onsets/s (peak picking) and peak 1 s
+    the kick band repeat every 3 and 6 beats 1.3 times better than every 2 and 4, over the last 9 and the last 14
+    beats), onsets/s (peak picking) and peak 1 s
     density.
   - Key (Krumhansl, slow chroma) with Camelot code, relative key, r and top 3.
   - Chord (11 templates, ranked with the held bass note) plus the last 4 distinct chords.
@@ -226,7 +227,7 @@ Rules:
     on 52 charted songs beat 1 right went from 24 % to 73 %, [docs/TRUTH-SET.md](docs/TRUTH-SET.md)).
   - What is shown is voted: each 100 ms answer (groove, downbeat) adds a vote that fades over 1.5 s, and the shown
     answer changes only when another has 1.5 times its votes. The downbeat lives in bins of the ring and moves with it.
-    The meter changes only after its guess held 3 s (a change restarts the ring).
+    The meter changes only after its guess held 2.5 s for a 3, 3 s for a 4 (a change restarts the ring).
   - On the quick set of labelled loops the groove is right in 55 % of the views (the old necklace 8 %). On two real
     tracks the shown groove changes 3-10 times a minute (before the votes about 32) and 80 % of the lit steps stay lit
     from one second to the next (before about 50 %). Open: the tempo tracker locks dembow at 152.
@@ -246,7 +247,7 @@ Measured: worker DSP ≈ 0.4 ms per hop ≈ 3.7 % of one core while music plays;
 2026-11-17 (240 Hz panel, playing, % of one core): on screen at every vsync (~120 fps reached) GPU process 100, main 50, kwin 16,
 worker 13, server 5; with 60/30 fps tiers GPU 46, main 30, kwin 12;
 with dirty drawing + those caps GPU 29, main 18, kwin 5 (HUD total ≈ 73 vs 203). Off screen: main 1.3, worker 12, server 4.5.
-Open: the 8192 FFT is the main cost (radix-4 would save ~30 %); swing is rough on dense metal; the meter follows a change of bar length only after about 15 s.
+Open: the 8192 FFT is the main cost (radix-4 would save ~30 %); swing is rough on dense metal; the meter follows a change of bar length after about 5 to 8 s (18 beats).
 
 ## Performance backlog (2026-11-17)
 
