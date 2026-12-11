@@ -31,7 +31,7 @@ or a standard (`tests/dsp/engine/reference_*.test.ts`, `tests/dsp/transfer/refer
 | Spectrogram | resolution | two sines 4 bins and 1 bin apart in each tier | resolved, not resolved, as the window predicts |
 | Spectrogram | time of an event | an impulse | the column whose window is centred on it; the three tiers are 8, 19 and 104 ms late, so a hit is drawn slanted over about 80 ms (**the owner's open question**, measured, not changed) |
 | Chain | transfer curve, delay, coherence | a gain, a delay, a one-pole low-pass, a peak filter, unrelated noise | within 0.06 dB, 0 samples, coherence 1 or near 0 |
-| Rhythm | tempo, the whole BPM | charts | right tempo 83 % of views; of those the chart's BPM in 99 % (66 % before) |
+| Rhythm | tempo, the whole BPM | charts | right tempo 83 % of views, half of it 13.8 % (the songs of 200 BPM and over: the tempo prior is centred on 140 BPM, so above 198 the half wins on equal evidence; the tile shows the double beside it; **the owner's convention to decide**); of the right ones the chart's BPM in 99 % (66 % before) |
 | Rhythm | beat | charts | within 40 ms 89 % (69 % at c6b396a); on the off-beat 11 % |
 | Rhythm | meter | charts; a waltz between bars of 4 on synthetic drums | 98 % (76 % at c6b396a); a run of 3-beat bars is read as 3 in 74 % of its views once it is 4 s old, and 1.1 % of the 4-beat views read 3 (24 % at c6b396a) |
 | Rhythm | beat 1 | charts | 73 % (24 % at c6b396a) |
