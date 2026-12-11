@@ -4,6 +4,46 @@ Real songs with the exact time of every bar and beat, and the bass alone, to sco
 beat, meter, the bar's beat 1, the bass note and the chord root. The audio and the charts are other people's work:
 they stay outside git (SHAPE-7). The tools rebuild everything from a folder of charts.
 
+## The ledger: what each shown value is checked against
+A value is true when it has been scored against something that is not the engine itself, the score is written
+down, and what is still wrong is named. "Reference" rows are tests on signals whose answer is known from the maths
+or a standard (`tests/dsp/engine/reference_*.test.ts`, `tests/dsp/transfer/reference_transfer.test.ts`; they run in
+`npm test`). "Charts" rows are the scores of this file's truth set (`npm run truth:score`, `truth:bass`).
+
+| Module | Value | Source of truth | Reads |
+|---|---|---|---|
+| Loudness | M, S, I | BS.1770 (997 Hz one channel: -3.01), EBU Tech 3341 cases 1-5, the K curve at 50 Hz-10 kHz | within 0.02 LU (tolerance 0.1) |
+| Loudness | Mmax, Smax | 200 ms and 1.5 s bursts against the 400 ms and 3 s windows | within 0.01 LU |
+| Loudness | true peak, sample peak | sines at fs/4, fs/6, fs/8 with a known phase (true peak = sample peak / sin(phase)) | within 0.3 dB (tolerance +0.2 / -0.4) |
+| Loudness | overs, clips, hits | the share of a sine past the threshold | within 12 of 28767 |
+| Dynamics | LRA and its edges | EBU Tech 3342 cases 1-3 | 10.0, 5.0, 20.0 (tolerance 1) |
+| Dynamics | PLR, PSR, DR | a sine and a square wave | within 0.01 dB |
+| Dynamics | crest | a sine (3.01 dB), a square (0), a sine in one channel only (3.01) | right; **was 6.02 for one channel**, fixed 2026-12-11 |
+| Stereo | corr, side, monoLoss, lr | L = R, L = -R, independent noise, a pan of 0.5 | within 0.01 (noise: within its spread) |
+| Stereo | widthBands, lowSide | mono below 400 Hz, independent above 600 Hz | [0, 0, 0.50, 0.50], 0 |
+| Stereo | radar place | a panned sine | exact |
+| Stereo | radar level (`lev`) | none: a peak-hold meter with no outside definition | not measured |
+| Tone | centroid, rolloff, flatness | sines; white noise cut at 8 kHz; white noise and a sine | within 0.001 Hz, 7 Hz of 7600, 0.001 |
+| Tone | slope | white, pink and brown noise (0, -3.01, -6.02 dB per octave) | within 0.03; **was 0.08 off for 10 s after a start**, fixed 2026-12-11 |
+| Tone | cutoff, steep | pink noise cut at 12 kHz | the right row |
+| Balance | the 8 bands | pink (all 0) and white noise (the density summed over the rows) | within 0.2 dB |
+| Spectrogram | row and level | sines on bin centres, 59 Hz to 16 kHz, -20 dBFS; white noise | the right row, within 0.02 dB |
+| Spectrogram | resolution | two sines 4 bins and 1 bin apart in each tier | resolved, not resolved, as the window predicts |
+| Spectrogram | time of an event | an impulse | the column whose window is centred on it; the three tiers are 8, 19 and 104 ms late, so a hit is drawn slanted over about 80 ms (**the owner's open question**, measured, not changed) |
+| Chain | transfer curve, delay, coherence | a gain, a delay, a one-pole low-pass, a peak filter, unrelated noise | within 0.06 dB, 0 samples, coherence 1 or near 0 |
+| Rhythm | tempo, the whole BPM | charts | right tempo 83 % of views; of those the chart's BPM in 99 % (66 % before) |
+| Rhythm | beat | charts | within 40 ms 89 % (69 % at c6b396a); on the off-beat 11 % |
+| Rhythm | meter | charts | 97 %; a run of 3-beat bars is found in 29 % of its views |
+| Rhythm | beat 1 | charts | 73 % (24 % at c6b396a) |
+| Rhythm | the necklace's lit steps, groove name | synthetic loops only (`npm run necklace:quick`): the charts have no drum lanes | not measured on music |
+| Rhythm | swing | a beat with a quieter hit at 50 to 72 % of the way to the next, 100 and 126 BPM | within 1 point; **read 50 for 58 % and 39 for 62 %**, fixed 2026-12-11 |
+| Rhythm | onset rate, onset peak | bursts of noise 1 to 10 a second, out of silence and over a noise floor | the rate, within one count; **read 1.5 for 1 a second**, fixed 2026-12-11 |
+| Harmony | bass note | the isolated bass stem of 39 charted songs | 89.0 % (75.8 % at c6b396a) |
+| Harmony | chord root | the note the bass stem holds (a stand-in) | 71.8 % (53.6 % at c6b396a) |
+| Harmony | tuning, the A4 it implies | a chord 0, 10, 20, 40, 49, -15 and -30 cents from 440 Hz | within 0.7 cents, 0.2 Hz |
+| Harmony | chord quality, key, mode | synthetic tones only: no labels in this set | not measured on music |
+| Harmony | a chord where there are no notes | white, pink and brown noise, drums alone | **untrue: a chord is named on all of them** (see Not solved) |
+
 ## What it is made from
 DTX charts of a rhythm game's guitar / bass songs: each song is a backing track, one small sound file per played
 note, and a chart that gives the tempo, every tempo change, the length of every bar and the time of every note. The
@@ -28,9 +68,10 @@ and write files.
 
 ## What is counted
 - **tempo**: the locked BPM within 2 % of the chart's tempo at that moment; a wrong one is named by its ratio (half,
-  double, 2:3, ...).
+  double, 2:3, ...). Among the right ones: the whole BPM is the chart's, rounded, and the period's error in percent.
 - **beat**: among the views with the right tempo, the engine's beat within 40 ms of a chart beat; "off-beat" when it
-  is within 40 ms of the middle between two beats.
+  is within 40 ms of the middle between two beats. A view in a bar that is not a whole number of beats, or in the bar
+  after one, is not counted here or in beat 1.
 - **meter**: 3 or 4, among the views with the right tempo whose chart bar has 3 or 4 beats.
 - **beat 1**: among the views with the right tempo in a 4-beat bar where a necklace shows, its bar start within a
   quarter beat of the chart's.
@@ -40,25 +81,56 @@ and write files.
   chord's root is that note. This is a stand-in: the bass mostly plays the root, not always.
 
 ## Measured, 52 songs, 12494 views; 39 songs with a bass stem (2026-12-11)
-| | before | now |
-|---|---|---|
-| tempo right | 82.9 % | 82.9 % |
-| tempo at half | 13.8 % | 13.8 % |
-| beat within 40 ms (tempo right) | 68 % | 80 % |
-| beat on the off-beat | 26 % | 18 % |
-| beat elsewhere | 5 % | 2 % |
-| median beat error | 18.3 ms late | 0.8 ms |
-| tempo and beat both right, of all views | 57 % | 66 % |
-| meter | 76 % | 98 % |
-| bars of 4 called 3 | 2422 views | 86 views |
-| beat 1 (necklace shown) | 24 % | 60 % |
-| beat 1, of all views | 14 % | 47 % |
-| bass note | 75.8 % | 89.0 % |
-| bass note a fifth up | 11.4 % | 2.3 % |
-| chord root is the held bass note | 53.6 % | 71.8 % |
+| | c6b396a | 29e4ccb | now |
+|---|---|---|---|
+| tempo right (within 2 %) | 82.9 % | 82.9 % | 83.3 % |
+| tempo at half | 13.8 % | 13.8 % | 13.8 % |
+| the whole BPM is the chart's (tempo right) | 66 % | 66 % | 99 % |
+| period error, median / 90th percentile | 0.00 / 0.71 % | 0.00 / 0.71 % | 0.00 / 0.05 % |
+| beat within 40 ms (tempo right) | 69 % | 81 % | 89 % |
+| beat on the off-beat | 26 % | 18 % | 11 % |
+| median beat error | 18.3 ms late | 0.8 ms | 1.8 ms |
+| tempo and beat both right, of all views | 56 % | 66 % | 73 % |
+| meter | 76 % | 98 % | 97 % |
+| runs of 3-beat bars found (154 views) | 79 % | 6 % | 29 % |
+| bars of 4 called 3 | 2422 views | 86 views | 151 views |
+| beat 1 (necklace shown) | 24 % | 60 % | 73 % |
+| beat 1, of all views | 14 % | 47 % | 57 % |
+| bass note | 75.8 % | 89.0 % | 89.0 % |
+| bass note a fifth up | 11.4 % | 2.3 % | 2.3 % |
+| chord root is the held bass note | 53.6 % | 71.8 % | 71.8 % |
 
-"Before" is commit c6b396a. Each row's change has a behaviour and a test in `dsp/engine/CONTRACT.md` (B20-B25) and
-`dsp/theory/CONTRACT.md` (B12, B13).
+c6b396a is the engine before any of this; 29e4ccb has B17-B25 (the first round); "now" adds the exact period, the
+beat memory that starts with what was heard and lasts 120 s, the bar that starts on a beat, and the beat placed from
+the onsets around it (which cost beat 1 half a point here and made the swing true). All three columns are
+from the same scorer. Since 2026-12-11 it also counts the whole BPM and the period, and it leaves out of the beat and
+beat 1 the 171 views in or just after a bar that is not a whole number of beats (3.5, 4.75: the chart's beat moves by
+a part of a beat there, and there is no steady beat to be right about), so the first two columns differ by a point
+from the ones first written here. Each change has a behaviour and a test in `dsp/engine/CONTRACT.md` and
+`dsp/theory/CONTRACT.md`.
+
+### What the second round found
+- **The lock is a whole BPM read from whole-frame lags.** At 186 BPM the nearest lags of the 93.75 Hz onset
+  function are 187.5 and 181.5 BPM, so the lock sat on a neighbour (185 for 186, 180 for 178, 165 for 166) in a third
+  of the views, and the beats of the last 4 s, laid out at that period, sat 30 to 50 ms off. A comb at the exact
+  period over the same 8 s reads the tempo to 0.02 % (median; measured offline on the cached onset functions before
+  it was built).
+- **The beat's memory started empty and was short.** With 30 s remembered and the chart's own beats, the on-beat is
+  the louder place in 89 % of the views; with 120 s, 92 %. The engine reached 81 %, not 89: its fold began at the
+  lock with nothing in it, the first off-beat burst flipped it, and in many songs the off-beat is then the louder
+  place for 30 to 40 s while the opening had made the beat plain. Starting the fold with the 8 s already heard and
+  remembering 120 s brought 10 songs from 50-65 % to 100 %.
+- **The bar could start on the tempo's off-beat.** The namer tried the bar start on all 16 steps; in 22 % of the
+  views whose beat was right the necklace's bar began half a beat away from it. The two readings are shown on the
+  same tile and contradicted each other. Tried on the beats only, beat 1 went from 62 % to 74 %.
+- **The beat was read from the off-beat.** The beat shown was the strongest place of the last 4 s, taken as the
+  beat or, when it sat in the other half, as "the off-beat minus half a period". A swung off-beat is not half a
+  period after the beat: with the quieter hit at 54 to 62 % the beat sat up to an eighth of a beat late, and the
+  swing, measured from that beat, read 48 to 51. The charts could not show this (their songs are straight); bursts
+  of noise at known times did (`tests/dsp/engine/reference_rhythm.test.ts`). The beat is now placed from the onsets
+  within an eighth of a period of the remembered beat.
+- **A hit out of silence was two onsets.** The onset value is cut at a ceiling, a hit out of silence reaches it in
+  two frames running, and both counted as the local maximum: 1 burst a second read 1.5, 2 read 2.75.
 
 ## What the charts say about the cues
 Measured with throwaway scripts on the chart's own beats (features cached per song, so no song was decoded twice).
@@ -94,27 +166,47 @@ Measured with throwaway scripts on the chart's own beats (features cached per so
 - **Kick and snare in opposite halves of the beat as a sign of half tempo:** no contrast in these mixes (guitars fill
   both bands).
 - **Averaging the meter's autocorrelations over 20 s:** no better than 8 s; the old statistic was the problem.
+- **More cues for beat or off-beat** (second round, on the chart's own beats, 120 s remembered). The squared flux
+  alone is right in 92.3 % of the views. Each of the kick band, snare band, hat band, chord change (over 4 and 8
+  chroma frames) and bass note change is right less often alone (68-88 %), and no sum or vote of them does better
+  than 89.7 %: each fixes some songs and breaks others. "The flux decides unless its two places are within 1.22 of
+  each other, then the kick band does" reads 96.1 % on all songs but 92.4 % when tuned on half of them and tested on
+  the other, and 91.9 % leaving one song out: it mends the 4 songs below and breaks 2 others.
+- **"Low on the beat, high off it"** (the kick band's ratio minus the hat band's): 45.5 %, worse than a coin.
+- **A beat memory longer than 120 s:** 240 s the same, 600 s half a point more; 120 s still follows a song that
+  moves its beat.
+- **A gate that hides the chord where there are no notes**, by how much of the chroma stands above its median: the
+  share is 0.04 on pink noise, 0.06 on white noise, 0.06-0.09 on drums alone and 0.04-0.18 on the songs (median per
+  song), so the densest songs are as flat as pink noise. By the share of the spectrum in peaks that last 3 frames:
+  0.47 on white noise, 0.46-0.52 on the songs. Neither can hide the one without hiding the other.
 
 ## Not solved
 - **Half tempo, 13.8 %.** All of it is the 8 songs of 200 BPM and over (two are over the engine's 260 BPM limit) and
   one of 178. At the chart's tempo and at half of it the engine's evidence is within 5 % at 200 BPM; half is also how
-  most people tap these. A prior that prefers the fast reading would double slower songs.
-- **The beat on the off-beat, 18 %.** About 11 points are the 4 songs above, where the onsets are stronger between the
-  beats for the whole song.
-- **Beat 1, 60 %.** It cannot be right where the beat is not (20 %), and on the chart's own beats the two cues reach
-  83 %.
+  most people tap these. A prior that prefers the fast reading would double slower songs. A question of convention
+  for the owner.
+- **The beat on the off-beat, 11 %.** Nearly all of it is 4 songs (their names are in the cache's `studies/NOTES.md`)
+  whose onsets are a little stronger between the beats for the whole song (on / off 0.8 to 0.98), while their kick
+  band and chord changes sit on the beat; and the songs whose bars change length. In two other songs it is the other
+  way round: the kick band and the chord changes sit on the chart's off-beat and the onsets on its beat. What the engine hears does not settle these six; the oracle of the cue it uses is 92 %.
+- **Beat 1, 73 %.** It cannot be right where the beat is not (11 %), and on the chart's own beats the two cues of
+  harmony reach 83 %: 0.89 x 0.83 is what is measured.
+- **A song that moves its beat by half** (a bar of 3.5 beats) keeps the old beat for up to two minutes: the long
+  memory that steadies every other song. 5 of the 52 songs have such bars.
+- **Runs of 3-beat bars, found in 29 % of their views.** The meter needs 8 s of the new bar and 3 s of agreement;
+  the runs last 9 to 13 s. Making it faster brings back the false 3s.
 - **Beat 1 on drums alone.** The two changes of harmony count only above a floor (`DOWN_TUNE.floor`). The floor
   silences them on 3 of the 5 drums-only loops of `tests/support`; the sparse ones (half-time) pass it, and their
-  beat 1 can move. No measure tried tells drums from a dense mix: the chroma of these rock songs is flatter than a
-  drum kit's.
-
-## Found on the way, not fixed
-- **A chord is named on drums alone** (92-100 % of the time on the drums-only loops, score 0.74-0.81): the chord
-  score is a contrast within the chroma and says nothing about whether there are notes at all.
+  beat 1 can move.
+- **A chord is named where there are no notes**: on white, pink and brown noise (score 0.56-0.70) and on drums alone
+  (0.70-0.85), against 0.68-0.86 on the songs. The chord score is a contrast within the chroma, and the chroma (the
+  amplitude of every bin from 100 Hz to 5 kHz added by note name) is as flat on a dense song as on noise, so nothing
+  read from it tells the two apart (see Tried). It needs a chroma made of the spectrum's peaks alone, and chord
+  labels to check that against: this set has none.
 - **A chord over its third reads as the bass note's chord** (E over G♯ reads G♯m, with or without the bass rule): the
   bass's own harmonics fill that chord's notes in the chroma.
-- **The meter follows a change of bar length only after about 15 s**, so the short runs of 3-beat bars in these songs
-  (9 to 13 s) are read as 4.
+- **The spectrogram's three tiers show one event at three times** (8, 19 and 104 ms after it): the owner's open
+  question about window alignment, now measured.
 
 ## Not covered
 The charts are guitar and bass, so there are no drum steps, chord names or keys: the necklace's lit steps and groove

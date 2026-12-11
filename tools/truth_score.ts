@@ -46,7 +46,15 @@ export type t_song_score =
 	views: number;
 	/* views per tempo class: right, double, half, ..., other, none */
 	tempo: Record<string, number>;
-	/* among views with the right tempo */
+	/* views with the right tempo whose whole BPM is the chart's, rounded,
+	 * and the period's error in percent in each of those views */
+	bpm_exact: number;
+	period_err: number[];
+	/* right-tempo views in or just after a bar that is not a whole number of
+	 * beats (3.5, 4.75): the chart's beat moves by a part of a beat there,
+	 * so no beat or beat 1 is counted */
+	uneven: number;
+	/* among views with the right tempo, in even bars */
 	beat_ok: number;
 	beat_off: number;
 	beat_n: number;
@@ -90,6 +98,12 @@ function score_wrap(x: number, period: number): number
 	return y > period / 2 ? y - period : y;
 }
 
+/* a bar whose length is not a whole number of beats (none: even) */
+function score_uneven(bar: { beats: number } | undefined): boolean
+{
+	return !!bar && Math.abs(bar.beats - Math.round(bar.beats)) > 1e-6;
+}
+
 function score_tempo_class(bpm: number, truth: number): string
 {
 	if (!Number.isFinite(bpm))
@@ -112,7 +126,8 @@ function score_song(dir: string): t_song_score
 		raw.byteLength >> 2);
 	const e = engine_create({});
 	const s: t_song_score = {
-		id: lab.id, views: 0, tempo: {}, beat_ok: 0, beat_off: 0, beat_n: 0,
+		id: lab.id, views: 0, tempo: {}, bpm_exact: 0, period_err: [],
+		uneven: 0, beat_ok: 0, beat_off: 0, beat_n: 0,
 		beat_err_ms: [], meter_ok: 0, meter_n: 0, meter3_ok: 0, meter3_n: 0,
 		meter3_false: 0, bar_ok: 0, bar_n: 0,
 		first_right_s: NaN,
@@ -133,7 +148,7 @@ function score_song(dir: string): t_song_score
 			break;
 		/* 2. the truth here: tempo from the beat we are in, its bar */
 		const beat_s = lab.beats[bi + 1].t_s - lab.beats[bi].t_s;
-		const bar = lab.bars[score_index(lab.bars, t)];
+		const bar_i = score_index(lab.bars, t), bar = lab.bars[bar_i];
 		const tv = engine_tempo_view(e), st = engine_snapshot(e);
 		const cls = score_tempo_class(tv.locked, 60 / beat_s);
 
@@ -161,7 +176,16 @@ function score_song(dir: string): t_song_score
 			else if (st.meter === 3)
 				s.meter3_false++;
 		}
-		/* 4. the beat: the engine's time since its beat against the truth's */
+		/* 4. the tempo to the BPM, and the period */
+		if (tv.locked === Math.round(60 / beat_s))
+			s.bpm_exact++;
+		s.period_err.push(100 * (tv.period / beat_s - 1));
+		if (score_uneven(bar) || score_uneven(lab.bars[bar_i - 1]))
+		{
+			s.uneven++;
+			continue;
+		}
+		/* 5. the beat: the engine's time since its beat against the truth's */
 		const err = score_wrap(tv.sinceBeat - (t - lab.beats[bi].t_s),
 			beat_s) * 1000 - LATENCY_MS;
 
@@ -171,7 +195,7 @@ function score_song(dir: string): t_song_score
 			s.beat_ok++;
 		else if (Math.abs(Math.abs(err) - beat_s * 500) <= BEAT_TOL_MS)
 			s.beat_off++;
-		/* 5. beat 1: the necklace's time since its bar against the truth's */
+		/* 6. beat 1: the necklace's time since its bar against the truth's */
 		if (bar.beats === 4 && st.neck && st.neck.steps === 16)
 		{
 			const bar_s = 4 * beat_s;
@@ -196,6 +220,14 @@ function score_median(a: number[]): number
 	return s.length ? s[s.length >> 1] : NaN;
 }
 
+function score_quantile(a: number[], q: number): number
+{
+	const s = [...a].sort((x, y) => x - y);
+
+	return s.length ? s[Math.min(s.length - 1, Math.floor(q * s.length))]
+		: NaN;
+}
+
 function score_line(s: t_song_score): string
 {
 	const wrong = Object.entries(s.tempo).filter(([k]) => k !== "right")
@@ -218,6 +250,8 @@ function score_totals(all: t_song_score[]): string
 		all.reduce((a, s) => a + f(s), 0);
 	const views = sum((s) => s.views);
 	const errs = all.flatMap((s) => s.beat_err_ms);
+	const right = sum((s) => s.tempo.right ?? 0);
+	const perr = all.flatMap((s) => s.period_err.map(Math.abs));
 	const cls = new Map<string, number>();
 
 	for (const s of all)
@@ -236,6 +270,12 @@ function score_totals(all: t_song_score[]): string
 		`tempo: ${classes}`,
 		`songs with the tempo right in over 80% of views: ${songs_right}`
 			+ ` of ${all.length}`,
+		`tempo to the BPM (tempo right): `
+			+ `${pct(sum((s) => s.bpm_exact), right)}; period error, median `
+			+ `${score_median(perr).toFixed(2)}%, 90th percentile `
+			+ `${score_quantile(perr, 0.9).toFixed(2)}%`,
+		`views in or after an uneven bar, not counted below: `
+			+ `${sum((s) => s.uneven)}`,
 		`beat (tempo right): within ${BEAT_TOL_MS} ms `
 			+ `${pct(sum((s) => s.beat_ok), sum((s) => s.beat_n))}, on the `
 			+ `off-beat ${pct(sum((s) => s.beat_off), sum((s) => s.beat_n))}`

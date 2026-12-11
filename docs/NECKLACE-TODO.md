@@ -23,8 +23,9 @@ quick set (`npm run necklace:quick`, 55 % share with the steadying change in the
   quick set stays at 55 %.
 - **Beat 1 came from the drum templates alone.** A pattern that fits from two different starts was settled by
   whichever template won. Since 2026-12-11 the chord and bass note changes move it by whole beats (B20): on the 52 charted
-  songs of [TRUTH-SET.md](TRUTH-SET.md) beat 1 is right in 60 % of the views (before 24 %, chance 25 %). Still open: the
-  beat itself sits on the off-beat in 18 % of the views (before 26 %), and no beat 1 can be right there.
+  songs of [TRUTH-SET.md](TRUTH-SET.md) beat 1 was right in 60 % of the views (before 24 %, chance 25 %), and in 73 %
+  once the bar could start only on a beat of the tempo (B27). Still open: the beat itself sits on the off-beat in
+  11 % of the views (before 26 %), and no beat 1 can be right there.
 - **The rings are frequency bands, not drums.**
   - The rock beat with drums alone reads as "four on the floor + backbeat". The snare leaks into the 40-150 Hz ring
     on 2 and 4: the flux is a dB ratio, so a small leak rises as much as a kick.

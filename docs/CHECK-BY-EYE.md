@@ -84,3 +84,8 @@ The numbers are in [TRUTH-SET.md](TRUTH-SET.md); these are what only eyes and ea
 | Rhythm necklace `neck` | the bar playhead on a song with clear chord changes | the playhead is at the top when the chord changes; a 4/4 song shows 16 steps and does not fall to 12 |
 | Harmony `harm` | the chord name on distorted guitars | `E5`, `A5` where the guitars play root and fifth (before: a major chord); the two notes are outlined, not three |
 | Tone `tone` | the bass note under a busy mix | the note the bass plays, not the one a fifth above it |
+| Rhythm `rhythm` | the BPM on a song whose tempo you know | the song's own number (186, not 185); the beat grid does not creep against the music over a minute |
+| Rhythm `rhythm` | the flash through a verse where the off-beat is louder | it stays on the beat: no jump to the off-beat and back |
+| Rhythm necklace `neck` | the bar playhead against the beat flash | the playhead passes a quarter mark exactly when the beat flashes; it never runs half a beat apart from it |
+| Loudness `loud` | `crest` on a track with one channel much louder | the same as that channel alone would read (before: up to 3 dB more) |
+| Tone `tone` | the tilt in the first seconds of a track | it reads the track's tilt from the first second, not too bright for 10 s |
