@@ -30,10 +30,16 @@ export const NECK_TUNE =
 	peak_delta: 0.05,
 	/* memory of the ring, s */
 	decay_s: 8,
-	/* a step is lit when its 0..1 energy is above act_level and above the
-	 * layer's mean by act_over */
-	act_level: 0.55,
-	act_over: 0.15,
+	/* a step is lit when its 0..1 energy is above its layer's act_level
+	 * and above the layer's mean by its act_over (low, mid, high). Hats
+	 * are played on more steps than they are accented on, so the high
+	 * layer lights lower: on 23 annotated drum recordings
+	 * (docs/TRUTH-SET.md) 0.55 and 0.15 lit 3.7 of its steps where 6.5
+	 * are played, F1 65 % alone and 66 % with the band; 0.4 and 0 read 71 %
+	 * and 74 %. For the low and the mid layer 0.55 and 0.15 are the best
+	 * of 0.2 to 0.7 and 0 to 0.2 */
+	act_level: [0.55, 0.55, 0.4],
+	act_over: [0.15, 0.15, 0],
 	/* the namer's answers (once per 100 ms) vote for what is shown; a vote
 	 * fades over vote_n updates. A different groove or downbeat is shown
 	 * once its votes are switch_ratio times the shown one's and at least
@@ -313,13 +319,13 @@ function engine_neck_scale(a: number[]): number[]
 	return a.map((x) => (hi > lo ? (x - lo) / (hi - lo) : 0));
 }
 
-/* the steps of a 0..1 layer that are lit */
-function engine_neck_lit(a: number[]): number[]
+/* the steps of the 0..1 layer `band` that are lit */
+function engine_neck_lit(a: number[], band: number): number[]
 {
 	const mu = a.reduce((x, y) => x + y, 0) / a.length;
+	const level = NECK_TUNE.act_level[band], over = NECK_TUNE.act_over[band];
 
-	return a.map((x, k) =>
-		(x >= NECK_TUNE.act_level && x > mu + NECK_TUNE.act_over ? k : -1))
+	return a.map((x, k) => (x >= level && x > mu + over ? k : -1))
 		.filter((k) => k >= 0);
 }
 

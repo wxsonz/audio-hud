@@ -12,6 +12,7 @@
 // that of the wrong tempo, 151 BPM, and wobbles up to 0.37 beats from the bar).
 // The 3 old misses here were the beat's, not the namer's: with the stride
 // alone taken back every scene still passes (necklace.test.ts has the one).
+// With the high layer lit from 0.4 (B36, 2026-12-12): step F1 65 % (61 %).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loops_scene_name } from "../../support/necklace_loops.ts";

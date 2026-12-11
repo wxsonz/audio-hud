@@ -82,7 +82,7 @@ Invariants are at the end.
 | `prof` | number[12] | share | eng | tiles | pitch-class profile of the whole track, sums to 1 |
 | `neck` | `t_neck` or null | - | eng | tiles | rhythm necklace; null until the tempo is locked |
 | `t_neck` `steps`, `bands` | number, number[3][steps] | steps, 0..1 | eng | tiles | 16 steps per 4/4 bar (12 in 3/4), and the low, mid, high layer (40-150 Hz, 150-5000 Hz, 5-16 kHz) scaled to 0..1, step 0 = the downbeat |
-| `t_neck` `active` | number[3][] | step | eng | tiles | the lit steps of each layer: 0..1 energy above 0.55 and 0.15 above the layer mean |
+| `t_neck` `active` | number[3][] | step | eng | tiles | the lit steps of each layer: 0..1 energy above 0.55 and 0.15 above the layer mean (low, mid); above 0.4 for the high layer, whose hats between the accents are quieter |
 | `t_neck` `names`, `groove` | string[3], string | - | eng | tiles | each layer's own pattern (a kit name, a shape or E(k,n), or empty) and the groove the layers form, from `theory_name_groove`; empty when nothing is sure. There is no `euclid` field any more: Euclid names are in `names` |
 
 ## Other engine outputs

@@ -1,4 +1,4 @@
-// Tests of the rhythm necklace in dsp/engine (B8, B9, B11, B15, B20, B27),
+// Tests of the rhythm necklace in dsp/engine (B8, B9, B11, B15, B20, B27, B36),
 // on the labelled loops of tests/support. The quick set (B10, and B27 on it)
 // is necklace_quick.ts.
 import { test } from "node:test";
@@ -210,4 +210,34 @@ test(
 	for (const sc of [ALONE, DENSE])
 		assert.ok(sc.bar_off <= 0.125, `breakbeat: the bar starts `
 			+ `${sc.bar_off.toFixed(2)} beats from the beat`);
+});
+
+/* the eighths the high layer lights at the end of 24 s of the rock beat (a
+ * hat on every eighth), read from the necklace's own beat 1 or beat 3 */
+function hat_eighths(mask: 0 | 1, hard: boolean): number
+{
+	const { audio } = loops_render({
+		groove: GROOVES[1], bpm: 113.4, seconds: 24, mask,
+		accent3: hard ? 1.6 : 1, ghosts: hard ? 2 : 0, click: hard ? 0.6 : 0,
+		seed: hard ? 2 : 1,
+	});
+	const e = engine_create({});
+
+	for (let i = 0; i < audio.length; i += 24000)
+		engine_push(e, audio.subarray(i, Math.min(audio.length, i + 24000)));
+	const lit = engine_snapshot(e).neck?.active[2] ?? [];
+
+	return lit.filter((k) => k % 2 === 0).length;
+}
+
+test(
+	"B36 When a hat plays on every eighth, then the high layer lights at "
+	+ "least 6 of the 8 on drums alone and 5 under a mix: the hats between "
+	+ "the accents count",
+	() =>
+{
+	const alone = hat_eighths(0, false), under = hat_eighths(1, true);
+
+	assert.ok(alone >= 6, `drums alone: ${alone} of 8 (4 before)`);
+	assert.ok(under >= 5, `under a mix: ${under} of 8 (2 before)`);
 });
