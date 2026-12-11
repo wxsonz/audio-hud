@@ -41,12 +41,26 @@ export const TONAL_TUNE =
 	grid: 0.04,
 	grid_flat: 0.4,
 	grid_s: 4,
+	/* A kit that rings near a note passes that line; it still has no bass
+	 * that holds. `e.bassShare` is the share of the last `bass_s` seconds
+	 * whose frame held a bass note: 0.53 on the drum recordings in the
+	 * middle (a kick is one for a moment), 0.92 on the songs, 0.69 at their
+	 * 5th centile. Under `bass` of it the grid has to reach `grid_wide`:
+	 * together 75 % of the drum frames read as drums (56 % by `grid`
+	 * alone), 0.3 % of the songs' (5 % of the worst), none of the
+	 * recordings with their band */
+	grid_wide: 0.1,
+	bass: 0.6,
+	bass_s: 6,
 	/* seconds the tuning's mean is smoothed over (engine_harmony.ts) */
 	grid_tau_s: 6,
 	/* seconds the share of frames with notes is smoothed over; under
 	 * `mostly` of them the harmony has nothing to say about the bar */
 	share_s: 10,
 	mostly: 0.5,
+	/* under this share of them no key is named either: 14 s without
+	 * notes. A break of drums or noise shorter than that keeps the key */
+	key_share: 0.25,
 } as const;
 
 /* the first bin of band b of the 8192 spectrum */
@@ -159,8 +173,10 @@ export function engine_tonal_judge(e: t_engine): void
  * not known (false) until the first block is read */
 export function engine_has_notes(e: t_engine): boolean
 {
-	const drums = engine_tonal_grid(e) < TONAL_TUNE.grid
-		&& e.tonalFlat > TONAL_TUNE.grid_flat;
+	const grid = engine_tonal_grid(e);
+	const no_grid = grid < TONAL_TUNE.grid
+		|| (grid < TONAL_TUNE.grid_wide && e.bassShare < TONAL_TUNE.bass);
+	const drums = no_grid && e.tonalFlat > TONAL_TUNE.grid_flat;
 
 	return e.tonalFlat <= TONAL_TUNE.noise && e.tonalRun < TONAL_TUNE.run
 		&& !drums;

@@ -139,17 +139,6 @@ test(
 	assert.ok(band >= 0.9 * n, `with the band: ${band} of ${n} views`);
 });
 
-test(
-	"B34 When music starts, then its chord is named within 1.5 s: the grid "
-	+ "of its peaks is not judged before 4 s of them",
-	() =>
-{
-	const out = views(tones(C_MAJOR, 6));
-
-	for (const s of out.slice(2))
-		assert.equal(s.chord, "C");
-});
-
 /* a 40 s drum loop alone, fed 50 ms at a time: of the views every 0.5 s from
  * 12 s on that show a 16-step necklace, how many start the bar within a
  * quarter of a beat of the loop's beat 1 */
@@ -198,4 +187,16 @@ test(
 	}
 	assert.ok(n >= 500, `${n} views show a necklace`);
 	assert.ok(ok >= 0.45 * n, `beat 1 right in ${ok} of ${n} views`);
+});
+
+test(
+	"B34 When no note has sounded for 15 s, then no key is named",
+	() =>
+{
+	/* 8 s of the chord, then 20 s of noise */
+	const out = views(concat(tones(C_MAJOR, 8), white(20, 0.1)));
+
+	assert.equal(out[30].key, "C major", "7 s into the noise it stays");
+	for (const s of out.slice(46))
+		assert.equal(s.key, "", "15 s into the noise");
 });

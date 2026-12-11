@@ -274,6 +274,8 @@ export function engine_pitch(e: t_engine, f8: t_fft): void
 	engine_pitch_tuning(e, p, dt);
 	engine_tonal_judge(e);
 	engine_pitch_bass(e, p);
+	e.bassShare += ((e.bassGap === 0 ? 1 : 0) - e.bassShare)
+		* lib_ease(dt, TONAL_TUNE.bass_s);
 	/* 4. how much the harmony just changed, for the bar's beat 1 */
 	engine_pitch_change(e, ct);
 }
@@ -451,8 +453,9 @@ function engine_best_key(e: t_engine): t_key_now
 {
 	const all: t_key_now[] = [];
 
-	/* 1. nothing to read */
-	if (!e.chromaSlow.some((v) => v > 0))
+	/* 1. nothing to read, or hardly a note in the last seconds */
+	if (!e.chromaSlow.some((v) => v > 0)
+		|| e.tonalShare < TONAL_TUNE.key_share)
 	{
 		e.keyTop = [];
 		return ["", 0, 0, false];
