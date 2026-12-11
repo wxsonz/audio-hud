@@ -11,7 +11,31 @@ const CHORD_T: [t_quality, string, number[], number][] = [
 	["m7", "m7", [0, 3, 7, 10], 0.97], ["m7b5", "m7♭5", [0, 3, 6, 10], 0.94],
 	["dim", "dim", [0, 3, 6], 0.93], ["sus4", "sus4", [0, 5, 7], 0.93],
 	["sus2", "sus2", [0, 2, 7], 0.93], ["aug", "aug", [0, 4, 8], 0.9],
+	/* the power chord: root and fifth, no third (weight: CHORD_TUNE.power) */
+	["5", "5", [0, 7], 1],
 ];
+
+/* Tunables of the chord (FLOW-4).
+ * `bass`: a chord whose root is the bass note ranks this many times higher.
+ * Two chords can be the same notes (Esus2 and Bsus4) or share all but one
+ * (E and C#m): the bass says which is meant. A chord over another of its
+ * notes (C over E) still reads as itself, since the E-rooted chords lack a
+ * third of their notes. Measured on 39 charted songs where the isolated bass
+ * holds a note (docs/TRUTH-SET.md): the chord's root is that note in 53.6 %
+ * of the frames without this, 71.8 % with it and the power chord.
+ * `power`: the weight of the power chord (root and fifth). The fifth
+ * harmonic of a root is its major third, so without this template a power
+ * chord reads as major, and so does a minor chord with a quiet third. 0.93
+ * is the lowest weight that names a synthetic power chord (8 harmonics at
+ * 1/h, and 12 at 1/sqrt(h)) while a major chord with its third at half the
+ * level of the root still reads as major. */
+export const CHORD_TUNE =
+{
+	bass: 1.15,
+	power: 0.93,
+	/* the weaker of the power chord's two notes, against the stronger */
+	power_both: 0.25,
+} as const;
 
 /* with a key, a borrowed or chromatic chord scores a little less */
 const KEY_WEIGHT: ReadonlyMap<string, number> = new Map([
@@ -33,7 +57,7 @@ const FUNC_MIN = [
 export const NUMS = ["I", "II", "III", "IV", "V", "VI", "VII"];
 const SUFFIX: Record<t_quality, string> = {
 	maj: "", min: "", "7": "7", maj7: "maj7", m7: "7", m7b5: "ø7", dim: "°",
-	sus4: "sus4", sus2: "sus2", aug: "+",
+	sus4: "sus4", sus2: "sus2", aug: "+", "5": "5",
 };
 
 /* triad class of a chord quality: M, m or d */
@@ -102,7 +126,14 @@ function theory_sum_tones(chroma: number[], r: number, iv: number[]): number
  * a weak root or 7th means it is really the triad inside (Bm, not Gmaj7) */
 function theory_stands_out(chroma: number[], r: number, iv: number[]): boolean
 {
-	/* 1. triads always pass; a 4-note template needs its notes above the
+	/* 1. the power chord needs both its notes: one note alone is no chord */
+	if (iv.length === 2)
+	{
+		const a = chroma[r], b = chroma[(r + iv[1]) % 12];
+
+		return Math.min(a, b) >= CHORD_TUNE.power_both * Math.max(a, b);
+	}
+	/* 2. triads always pass; a 4-note template needs its notes above the
 	 * rest of the chroma */
 	if (iv.length !== 4)
 		return true;
@@ -126,7 +157,8 @@ function theory_stands_out(chroma: number[], r: number, iv: number[]): boolean
  * (diatonic, secondary dominants) are preferred a little over borrowed ones,
  * and those over chromatic misreads. */
 export function theory_best_chord(
-	chroma: ArrayLike<number>, key?: [number, boolean]): t_chord_hit
+	chroma: ArrayLike<number>, key?: [number, boolean], bass?: number,
+): t_chord_hit
 {
 	/* 1. contrast: in a dense mix every pitch class is somewhat present, so
 	 * only what rises above the median counts */
@@ -134,11 +166,13 @@ export function theory_best_chord(
 	const flat = Array.from(chroma, (x) => Math.max(0, x - med));
 	const norm = theory_norm(flat);
 
-	/* 2. every root and template, keep the best score */
+	/* 2. every root and template, keep the best: the bass moves a chord up
+	 * the ranking, the score it reports stays its own */
 	let best: t_chord_hit =
 	{
 		name: "", score: -1, tones: [], root: 0, q: "maj",
 	};
+	let best_rank = -1;
 
 	for (let r = 0; r < 12; r++)
 	{
@@ -147,7 +181,8 @@ export function theory_best_chord(
 			if (!theory_stands_out(flat, r, iv))
 				continue;
 			const x = theory_sum_tones(flat, r, iv);
-			let sc = (x / (Math.sqrt(iv.length) * norm)) * w;
+			let sc = (x / (Math.sqrt(iv.length) * norm))
+				* (q === "5" ? CHORD_TUNE.power : w);
 
 			if (key)
 			{
@@ -155,8 +190,11 @@ export function theory_best_chord(
 
 				sc *= KEY_WEIGHT.get(kind) ?? 1;
 			}
-			if (sc > best.score)
+			const rank = r === bass ? sc * CHORD_TUNE.bass : sc;
+
+			if (rank > best_rank)
 			{
+				best_rank = rank;
 				best = {
 					name: NOTES[r] + suf, score: sc,
 					tones: iv.map((v) => (r + v) % 12), root: r, q,
@@ -167,6 +205,20 @@ export function theory_best_chord(
 	return best;
 }
 
+/* The triad class a chord reads as in a key: its own, but a power chord has
+ * no third and takes the class of the key's triad on its degree (major when
+ * that one is diminished or the root is outside the key). */
+function theory_class_in_key(
+	minor: boolean, off: number, q: t_quality): string
+{
+	if (q !== "5")
+		return theory_triad_class(q);
+	const d = (minor ? MIN : MAJ).indexOf(off);
+	const tri = minor ? TRI_MIN : TRI_MAJ;
+
+	return d < 0 || tri[d] === "d" ? "M" : tri[d];
+}
+
 /* roman numeral of a chord in a key (mode-relative: minor keys read i, ii°,
  * III, iv, v, VI, VII) and its harmonic function */
 export function theory_roman_of(
@@ -175,8 +227,8 @@ export function theory_roman_of(
 	/* 1. the scale degree of the chord and its accidental */
 	const scale = minor ? MIN : MAJ;
 	const off = (((root - key_root) % 12) + 12) % 12;
-	const c = theory_triad_class(q);
 	const [deg, acc] = theory_degree(scale, off);
+	const c = theory_class_in_key(minor, off, q);
 	const roman = acc + theory_numeral(deg, c) + SUFFIX[q];
 
 	/* 2. a diatonic chord has the function of its degree */

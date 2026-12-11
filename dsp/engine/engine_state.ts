@@ -19,6 +19,17 @@ import { NECK_BINS, engine_neck_clear } from "./engine_necklace.ts";
 /* FFT sizes of the three tiers: lows, mids, highs */
 export const TIER_N = [8192, 2048, 512];
 export const RING = 1 << 15;
+/* the place of `x` on a ring of `n`: x modulo n, never negative */
+export function engine_mod(x: number, n: number): number
+{
+	return ((x % n) + n) % n;
+}
+
+/* An onset frame is the flux of a 2048-point window that ends with its hop:
+ * the sound it is about is at the window's centre, this many frames (hops)
+ * before that end. Measured on the 52 charted songs of docs/TRUTH-SET.md:
+ * without it the beat reads a median 18.3 ms late (2 hops are 21.3 ms). */
+export const ONSET_BACK = 2;
 /* frames in one block of the DR meter: 3 s */
 export const DR_BLOCK = RATE * 3;
 /* I, LRA and DR are measured over at most the last hour (FLOW-3): a longer
@@ -154,6 +165,12 @@ export type t_engine =
 	totS: number;
 	lowSide: number;
 	widthB: Float64Array;
+	/* smoothed mid and side power of each width band: widthB is their ratio */
+	widthM: Float64Array;
+	widthS: Float64Array;
+	/* the 2048 power spectrum, smoothed by featTau: centroid, flatness and
+	 * rolloff are read from it */
+	featP: Float64Array;
 	balP: Float64Array;
 	balDev: number[];
 	balRows: number[][];
@@ -208,12 +225,33 @@ export type t_engine =
 	neckPrev: Float64Array;
 	neckPrevOk: boolean;
 	neckHist: number[][];
+	/* how much the harmony changes at each place of the bar, folded onto the
+	 * ring's bins like the drum onsets: [the chord change, the bass change] */
+	neckHarm: Float64Array[];
+	/* how many changes each of the two holds, faded like them: the ring's
+	 * sum over this is the mean change */
+	neckHarmN: [number, number];
+	/* the last 32 chroma frames (12 values each), the bass note's pitch class
+	 * at the last 16 (-1: none) and how many frames were written */
+	chromaRing: Float64Array;
+	bassRing: Int8Array;
+	chromaRingN: number;
 	keyNow: t_key_now;
 	keyTop: [string, number][];
 	/* onsets and tempo */
 	prevLog: Float64Array;
 	prevLogOk: boolean;
 	onset: Float64Array;
+	/* the kick band's flux of the same frames (the necklace's first band) */
+	onsetLow: Float64Array;
+	/* The beat's long memory: squared onset values folded onto one beat
+	 * (BEAT_TUNE.bins bins from beatAnchor, a frame index on a beat), the
+	 * fractional period they were folded at, and the locked tempo the fold
+	 * belongs to */
+	beatFold: Float64Array;
+	beatAnchor: number;
+	beatP: number;
+	beatFoldBpm: number;
 	oCount: number;
 	odfOut: number[];
 	votes: Float64Array;
@@ -333,6 +371,9 @@ function engine_blank(spectral: boolean): t_engine
 		totS: 0,
 		lowSide: 0,
 		widthB: new Float64Array(4),
+		widthM: new Float64Array(4),
+		widthS: new Float64Array(4),
+		featP: new Float64Array(1025),
 		balP: new Float64Array(BAL.length),
 		balDev: new Array<number>(BAL.length).fill(0),
 		balRows: [],
@@ -378,11 +419,21 @@ function engine_blank(spectral: boolean): t_engine
 		neckPrev: new Float64Array(NECK_BINS),
 		neckPrevOk: false,
 		neckHist: [[], [], []],
+		neckHarm: [],
+		neckHarmN: [0, 0],
+		chromaRing: new Float64Array(32 * 12),
+		bassRing: new Int8Array(16),
+		chromaRingN: 0,
 		keyNow: ["", 0, 0, false],
 		keyTop: [],
 		prevLog: new Float64Array(1025),
 		prevLogOk: false,
 		onset: new Float64Array(OLEN),
+		onsetLow: new Float64Array(OLEN),
+		beatFold: new Float64Array(24),
+		beatAnchor: NaN,
+		beatP: NaN,
+		beatFoldBpm: NaN,
 		oCount: 0,
 		odfOut: [],
 		votes: new Float64Array(NB),

@@ -34,6 +34,8 @@ Name musical things from numbers: notes, keys, chords, roman numerals, progressi
 - **B9** When a band is flat, random or empty, then no groove is named (at least 88 % of 60 negative controls), and a lone clave or tresillo with one stray hit is still named.
 - **B10** When the bands are scaled or offset by any amount, then the answer is the same; a 0.5x-tempo rock bar still reads rock, a 12-step bar reads waltz (3/4).
 - **B11** When `prev` holds a groove and rotation, then a symmetric accent does not move the rotation, and a real change of groove still wins.
+- **B12** When two chords are the same notes (Esus2, Bsus4) or share all but one (E, C#m7), then `theory_best_chord`'s third argument, the bass note, ranks the chord on it first (`CHORD_TUNE.bass`, 1.15 times). The score a chord reports stays its own, and a chord over another of its notes (C over E) still reads as itself.
+- **B13** When a root and its fifth stand alone, then the chord is the power chord: quality `5`, name `E5`, tones root and fifth (`CHORD_TUNE.power`). One note alone is no power chord: the weaker of the two has to reach a quarter of the stronger (`CHORD_TUNE.power_both`). Its numeral takes the class of the key's chord on its degree (`iii5` in a major key; major when that chord is diminished or the root is outside the key), and in progressions it stands for either triad, like a sus chord. A third at half the root's level still makes a triad.
 
 ## Rules here
 - Pure functions of their arguments; tables are `const` and never mutated.

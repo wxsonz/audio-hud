@@ -13,6 +13,7 @@ import { theory_camelot, theory_note_of, theory_roman_of }
 	from "../theory/index.ts";
 import { engine_tune } from "./engine_harmony.ts";
 import { engine_neck_view } from "./engine_necklace.ts";
+import { ONSET_BACK } from "./engine_state.ts";
 import type { t_engine } from "./engine_state.ts";
 
 /* the part of the stats that comes from the theory of the chord and key */
@@ -96,12 +97,18 @@ export function engine_tempo_view(e: t_engine): t_tempo_view
 	for (let i = 0; i < NB; i++)
 		v[i] = (e.votes[i] * PRIOR[i]) / mx;
 	/* 2. the period, and the time since the last aligned beat (the beat grid
-	 * frame is the end of its hop; audio time now = n / RATE) */
+	 * frame ends with its hop and is about a sound ONSET_BACK hops earlier;
+	 * audio time now = n / RATE) */
 	const period = Number.isFinite(e.bpmLocked) ? 60 / e.bpmLocked : NaN;
 	let since = NaN;
 
 	if (Number.isFinite(e.beatFrame))
-		since = e.n / RATE - ((e.beatFrame + 1) * HOP) / RATE;
+	{
+		since = e.n / RATE
+			- ((e.beatFrame + 1 - ONSET_BACK) * HOP) / RATE;
+		if (since >= period)
+			since -= period;
+	}
 	return {
 		votes: v,
 		locked: e.bpmLocked,

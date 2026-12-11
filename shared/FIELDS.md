@@ -51,30 +51,30 @@ Invariants are at the end.
 | `monoLoss` | number | dB | eng | tiles | level lost when summed to mono |
 | `lr` | number | dB | eng | tiles | R minus L level |
 | `lowSide` | number | 0..1 | eng | tiles, playlog | side share below 120 Hz |
-| `widthBands` | number[4] | 0..1 | eng | tiles | side share per `WIDTH_BANDS` |
-| `centroid` | number | Hz | eng | tiles, playlog | spectral centroid (2048) |
+| `widthBands` | number[4] | 0..1 | eng | tiles | side share of the energy of each `WIDTH_BANDS` band (1 s) |
+| `centroid` | number | Hz | eng | tiles, playlog | spectral centroid of the smoothed 2048 spectrum |
 | `rolloff` | number | Hz | eng | tiles | frequency below which 95 % of energy lies |
 | `flatness` | number | 0..1 | eng | tiles, playlog | spectral flatness, 100 Hz - 16 kHz |
 | `slope` | number | dB/oct | eng | tiles, playlog | long-term tilt; pink = -3 |
 | `cutoff` | number | Hz | eng | tiles, playlog | highest row within 35 dB of the 1-8 kHz mean; NaN until measured |
 | `steep` | boolean | - | eng | tiles | the cutoff is a brick wall (>25 dB drop over 12 rows) |
-| `bal` | number[8] | dB | eng | tiles, playlog | deviation of each `BAL` band from the mean of all bands (0 = pink) |
+| `bal` | number[8] | dB | eng | tiles, playlog | deviation of each `BAL` band from the median band (0 = pink) |
 | `bpm` | number | BPM | eng | tiles, playlog, ctrl | locked tempo; NaN = not locked |
 | `bpmRaw`, `bpmConf` | number | BPM, 0..1 | eng | tiles | best raw tempo this half second and its confidence |
 | `challenger`, `challengeN` | number | BPM, updates | eng | tiles | tempo trying to take over and how many updates it has won |
 | `stability` | number | BPM | eng | tiles | std-dev of recent raw tempos |
 | `swing` | number | % | eng | tiles, playlog | off-beat position, 50 = straight; NaN = unknown |
-| `meter` | number | beats/bar | eng | tiles | 3 or 4 |
+| `meter` | number | beats/bar | eng | tiles | 3 or 4: 3 when the onsets and the kick band repeat every 3 and 6 beats 1.3 times better than every 2 and 4 |
 | `onsetRate` | number | per s | eng | tiles, playlog | onsets per second, last 4 s |
 | `onsetPeak` | number | per s | eng | tiles, playlog | highest onset density in one second |
 | `chroma` | number[12] | 0..1 | eng | tiles | fast pitch-class profile, C first |
-| `chord`, `chordScore`, `chordTones`, `chordRoot`, `chordQ` | string, 0..1, pc[], pc, quality | - | eng | tiles | best chord now; shown when score > 0.6 |
+| `chord`, `chordScore`, `chordTones`, `chordRoot`, `chordQ` | string, 0..1, pc[], pc, quality | - | eng | tiles | best chord now; shown when score > 0.6. Quality `5` is the power chord (root and fifth, no third); the bass note ranks chords, it does not change the score |
 | `chords` | string[<=4] | - | eng | tiles | the last distinct held chords |
 | `key`, `keyScore`, `keyRoot`, `keyMinor` | string, 0..1, pc, bool | - | eng | tiles, playlog | estimated key ("" until found) and its correlation |
 | `camelot`, `relKey` | string | - | eng | tiles, playlog | Camelot code and relative key |
 | `keyTop` | [string, number][] | r | eng | tiles | best three keys with scores |
 | `tune`, `a4` | number | cents, Hz | eng | tiles, playlog | tuning offset and the A4 it implies |
-| `bass`, `bassHz` | string, number | note, Hz | eng | tiles | strongest bass note |
+| `bass`, `bassHz` | string, number | note, Hz | eng | tiles | the note of 31-123 Hz whose harmonics together are strongest (a higher bass reads an octave down), and its frequency from its strongest harmonic |
 | `roman`, `func`, `kind` | string | - | eng | tiles | current chord as a roman numeral, its function and kind |
 | `timeline` | `t_chord_step[]` | s | eng | tiles | last 8 held chords with roman numerals and hold time `dur` |
 | `prog` | `t_prog` + `romans` or null | - | eng | tiles | matched named progression or unnamed loop |
@@ -98,8 +98,8 @@ Invariants are at the end.
 | `t_radar` `lev` | Float32Array[RADAR_BANDS] | dB | eng | radar, tiles | band level, decays 30 dB/s |
 | `t_tempo_view` `votes` | Float32Array[NB] | 0..1 | eng | tiles | tempo votes times the prior, scaled to 1 |
 | `t_tempo_view` `locked`,`raw`,`conf` | number | BPM | eng | tiles | as `bpm`, `bpmRaw`, `bpmConf` |
-| `t_tempo_view` `period`,`sinceBeat` | number | s | eng | tiles | beat period and seconds since the last aligned beat; NaN = none |
-| `t_neck` `sinceBar`,`barS` | number | s | eng | tiles | seconds since the bar started, bar length |
+| `t_tempo_view` `period`,`sinceBeat` | number | s | eng | tiles | beat period and seconds since the last aligned beat, counted from the moment of its sound (2 hops before the end of the frame that saw it); NaN = none |
+| `t_neck` `sinceBar`,`barS` | number | s | eng | tiles | seconds since the bar started (from the moment of its sound, like `sinceBeat`), bar length |
 | odf values | number | flux | eng | tiles | onset function, 93.75 per second |
 
 ## Worker messages (shared/worker_messages.ts)

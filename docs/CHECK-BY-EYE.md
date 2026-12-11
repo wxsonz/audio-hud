@@ -74,3 +74,13 @@ These are new behaviour the human approved. Measured numbers are in `decisions/0
 - `POST /` is 404: only `GET /` serves the page. Nothing in the repo or the Spotify theme posts there.
 - The old `/hud.js`, `/dsp.js`, `/worker.js` routes are gone; the page loads its modules from `/ui/`, `/dsp/`, `/shared/`, `/lib/`.
 - `theme.json` is `data/theme.json`.
+
+## After the rhythm and harmony changes of 2026-12-11
+The numbers are in [TRUTH-SET.md](TRUTH-SET.md); these are what only eyes and ears can say.
+
+| Tile | Look at | Right looks like |
+|---|---|---|
+| Rhythm `rhythm` | the beat grid against what you hear, on a fast rock song | the flash is on the beat, not between beats, and stays there through a break; it is about 20 ms earlier than before, so a visual offset (`,` `.`) tuned by eye on the old beat may now be 20 ms too early |
+| Rhythm necklace `neck` | the bar playhead on a song with clear chord changes | the playhead is at the top when the chord changes; a 4/4 song shows 16 steps and does not fall to 12 |
+| Harmony `harm` | the chord name on distorted guitars | `E5`, `A5` where the guitars play root and fifth (before: a major chord); the two notes are outlined, not three |
+| Tone `tone` | the bass note under a busy mix | the note the bass plays, not the one a fifth above it |

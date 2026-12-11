@@ -2,7 +2,7 @@
 // spectral, stereo and balance features.
 import { HOP, OLEN, ORATE, RADAR_BANDS, RADAR_FLOOR, RATE, ROWS }
 	from "../../shared/index.ts";
-import { lib_ease, lib_mean, lib_pdb } from "../../lib/index.ts";
+import { lib_ease, lib_pdb } from "../../lib/index.ts";
 import { fft_analyse, fft_row_freq } from "../fft/index.ts";
 import type { t_fft } from "../fft/index.ts";
 import { engine_pitch, engine_slow_tick, engine_chord_step }
@@ -67,6 +67,14 @@ function engine_radar_update(e: t_engine): void
 		e.radarY[b] += (y - e.radarY[b]) * k;
 		e.radarLev[b] = Math.max(lev, e.radarLev[b] - 30 * dt);
 	}
+}
+
+/* the middle value: of an even count, the mean of the two in the middle */
+function engine_median(a: number[]): number
+{
+	const s = [...a].sort((x, y) => x - y), h = s.length >> 1;
+
+	return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
 }
 
 /* make room for one column: nobody drained, so drop the oldest half */
@@ -246,12 +254,15 @@ function engine_features(e: t_engine, f2: t_fft, f8: t_fft | null): void
 	const af = lib_ease(dt, e.featTau);
 	const df2 = RATE / f2.n;
 
-	/* 2. centroid, flatness, rolloff (2048) */
+	/* 2. centroid, flatness, rolloff of the smoothed 2048 spectrum: a loud
+	 * hop weighs more than a quiet one, as it does in the sound */
+	const fp = e.featP;
 	let sp = 0, sfp = 0, s_log = 0, s_lin = 0, n_log = 0;
 
 	for (let k = 1; k <= f2.half; k++)
 	{
-		const p = f2.pSum[k], f = k * df2;
+		fp[k] += (f2.pSum[k] - fp[k]) * af;
+		const p = fp[k], f = k * df2;
 
 		sp += p;
 		sfp += p * f;
@@ -266,21 +277,21 @@ function engine_features(e: t_engine, f2: t_fft, f8: t_fft | null): void
 
 	for (let k = 1; k <= f2.half; k++)
 	{
-		acc += f2.pSum[k];
+		acc += fp[k];
 		if (acc >= 0.95 * sp)
 		{
 			roll = k * df2;
 			break;
 		}
 	}
-	e.centroid += (sfp / sp - e.centroid) * af;
-	e.flatness += (Math.exp(s_log / n_log) / (s_lin / n_log + 1e-30)
-		- e.flatness) * af;
-	e.rolloff += (roll - e.rolloff) * af;
+	e.centroid = sfp / sp;
+	e.flatness = Math.exp(s_log / n_log) / (s_lin / n_log + 1e-30);
+	e.rolloff = roll;
 	/* 3. stereo totals and per-band width, from the rows */
 	engine_features_stereo(e, a, lib_ease(dt, 1));
 	/* 4. tonal balance vs pink (rows are pink-flat, so a band's mean row
-	 * power is its level per octave) */
+	 * power is its level per octave), against the median band: an empty
+	 * band (no sub, a low-passed top) then moves only its own bar */
 	e.balRows.forEach((rows, b) =>
 	{
 		let s = 0;
@@ -290,7 +301,7 @@ function engine_features(e: t_engine, f2: t_fft, f8: t_fft | null): void
 		e.balP[b] += (s / rows.length - e.balP[b]) * slow;
 	});
 	const bal_db = Array.from(e.balP, (p) => lib_pdb(p));
-	const ref = lib_mean(bal_db);
+	const ref = engine_median(bal_db);
 
 	e.balDev = bal_db.map((v) => v - ref);
 	/* 5. long-term spectrum (cutoff, slope) */
@@ -323,7 +334,8 @@ function engine_features_stereo(e: t_engine, a: number, aw: number): void
 	e.totR += (R - e.totR) * a;
 	e.totM += (M - e.totM) * a;
 	e.totS += (S - e.totS) * a;
-	/* 2. side share of each width band */
+	/* 2. side share of each width band: the ratio of the smoothed powers, so
+	 * a loud hop weighs more than a quiet one */
 	e.widthRows.forEach((rows, i) =>
 	{
 		let m = 0, s = 0;
@@ -333,8 +345,10 @@ function engine_features_stereo(e: t_engine, a: number, aw: number): void
 			m += e.rowM[r];
 			s += e.rowS[r];
 		}
-		if (m + s > 1e-12)
-			e.widthB[i] += (s / (m + s) - e.widthB[i]) * aw;
+		e.widthM[i] += (m - e.widthM[i]) * aw;
+		e.widthS[i] += (s - e.widthS[i]) * aw;
+		if (e.widthM[i] + e.widthS[i] > 1e-12)
+			e.widthB[i] = e.widthS[i] / (e.widthM[i] + e.widthS[i]);
 	});
 	e.lowSide = e.widthB[0];
 }

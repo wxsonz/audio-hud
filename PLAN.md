@@ -79,19 +79,23 @@ The folders and what each owns are in [AGENTS.md](AGENTS.md). The ones this page
     interpolate the bin power.
   - Column out: dB per row plus direction per row (x = (R−L)/(R+L), y = (M−S)/(M+S), as Int8 ×127).
   - Radar: 72 log bands from the same tiers, with the old smoothing (attack 0.05 s, release 30 dB/s).
-  - Features: centroid, flatness, rolloff95 (2048); slope = LSQ fit of row dB vs log2 f over 100 Hz–10 kHz (`slope−3` =
+  - Features: centroid, flatness, rolloff95 (of the smoothed 2048 spectrum); slope = LSQ fit of row dB vs log2 f over 100 Hz–10 kHz (`slope−3` =
     per-Hz dB/oct); cutoff = highest row with long-term level above (mean of 1–8 kHz) − 35 dB, steep if it drops >25 dB
     over ±6 rows.
-  - Balance: the 8 old bands from rows (vs pink).
-  - Stereo: side share, mono loss, L/R balance, side share below 120 Hz, side share in 4 bands (<120, 120–500, 500–4k, >4k).
+  - Balance: the 8 old bands from rows (vs pink), each against the median band.
+  - Stereo: side share, mono loss, L/R balance, side share below 120 Hz, side share in 4 bands (<120, 120–500, 500–4k, >4k), each the ratio of smoothed powers.
   - Chroma from 8192 (100–5000 Hz, tuning-corrected); tuning (cents, from parabolic peaks 200–2000 Hz, circular EMA);
-    bass note (strongest peak 30–250 Hz).
+    bass note (the note of 31–123 Hz whose first 8 harmonics together are strongest).
+  - The change of harmony for the bar's beat 1: the chord change (16 chroma frames each side) and the bass note change.
   - Onset function = spectral flux of the 2048 log power (bins up to 11 kHz), 93.75 Hz, 8 s ring.
 - **Slow (every 0.5 s of audio)**:
-  - Tempo: the old voting/lock on the flux ODF. Beat phase, swing (offbeat peak position in the folded ODF, as %),
-    meter (comb at 3 vs 4 beats), onsets/s (peak picking) and peak 1 s density.
+  - Tempo: the old voting/lock on the flux ODF. Beat phase: the last 4 s place it to the frame, 30 s of squared flux
+    folded on one beat say where in the period it is (beat or off-beat). A beat is reported at the moment of its sound,
+    2 hops before the end of its frame. Swing (offbeat peak position in the folded ODF, as %), meter (3 when the flux and
+    the kick band repeat every 3 and 6 beats 1.3 times better than every 2 and 4), onsets/s (peak picking) and peak 1 s
+    density.
   - Key (Krumhansl, slow chroma) with Camelot code, relative key, r and top 3.
-  - Chord (maj/min triads) plus the last 4 distinct chords.
+  - Chord (11 templates, ranked with the held bass note) plus the last 4 distinct chords.
   - LRA and DR.
 - **Every 100 ms of audio**: a lane sample `{m, lo(<250), mid(250–4k), hi(>4k)}` in dB.
 - `reset()` = new track scope (I, LRA, maxima, DR, key, tempo votes, chord history).
@@ -193,8 +197,10 @@ Rules:
 - Volume compensation applies only when Spotify is playing, included, and no other included app is playing.
 
 ## Theory (dsp/theory/, tested in tests/dsp/theory/)
-- **Chords:** 10 templates (triads, 7, maj7, m7, m7♭5, dim, sus2/4, aug). Scoring is cosine similarity × a weight,
-  so richer chords pay a little.
+- **Chords:** 11 templates (triads, 7, maj7, m7, m7♭5, dim, sus2/4, aug, and the power chord `5`: root and fifth).
+  Scoring is cosine similarity × a weight, so richer chords pay a little. The bass note ranks the chord rooted on it
+  1.15 times higher: it tells Esus2 from Bsus4 and E from C♯m7. A power chord's numeral takes the class of the key's
+  chord on its degree. Measured in [docs/TRUTH-SET.md](docs/TRUTH-SET.md).
 - **Roman numerals:** relative to the mode (minor: i ii° III iv v VI VII). Function kinds: tonic / subdominant / dominant
   (harmonic-minor V counts as dominant) / secondary (V/x) / borrowed / chromatic.
 - **Progressions:** matched in relative-major numerals, so minor songs match the same patterns. Loops match in any
@@ -210,6 +216,9 @@ Rules:
   - Names come from template correlation at every rotation (`theory_name_groove`): groove (four on the floor +
     backbeat, dembow, breakbeat, rock / pop, half-time, waltz, 6/8), then a layer's kit name, a shape (clave,
     tresillo, habanera, bossa) or Euclidean E(k,n). The same call picks step 0, the downbeat.
+  - Beat 1 also listens to the harmony: the chord change and the bass note change are folded onto the bar (20 s), and
+    the namer's beat 1 moves by whole beats to the beat they happen on. Drums alone leave the namer's choice (2026-12-11;
+    on 52 charted songs beat 1 right went from 24 % to 60 %, [docs/TRUTH-SET.md](docs/TRUTH-SET.md)).
   - What is shown is voted: each 100 ms answer (groove, downbeat) adds a vote that fades over 1.5 s, and the shown
     answer changes only when another has 1.5 times its votes. The downbeat lives in bins of the ring and moves with it.
     The meter changes only after its guess held 3 s (a change restarts the ring).
@@ -232,7 +241,7 @@ Measured: worker DSP ≈ 0.4 ms per hop ≈ 3.7 % of one core while music plays;
 2026-11-17 (240 Hz panel, playing, % of one core): on screen at every vsync (~120 fps reached) GPU process 100, main 50, kwin 16,
 worker 13, server 5; with 60/30 fps tiers GPU 46, main 30, kwin 12;
 with dirty drawing + those caps GPU 29, main 18, kwin 5 (HUD total ≈ 73 vs 203). Off screen: main 1.3, worker 12, server 4.5.
-Open: the 8192 FFT is the main cost (radix-4 would save ~30 %); meter (3/4 vs 4/4) and swing are rough on dense metal.
+Open: the 8192 FFT is the main cost (radix-4 would save ~30 %); swing is rough on dense metal; the meter follows a change of bar length only after about 15 s.
 
 ## Performance backlog (2026-11-17)
 

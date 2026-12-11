@@ -5,7 +5,7 @@
 
 export type t_quality =
 	"maj" | "min" | "7" | "maj7" | "m7" | "m7b5" | "dim" | "sus4" | "sus2"
-	| "aug";
+	| "aug" | "5";
 
 export type t_chord_hit =
 {

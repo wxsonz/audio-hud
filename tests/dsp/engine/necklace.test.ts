@@ -9,6 +9,8 @@ import
 import { GROOVES, loops_render } from "../../support/necklace_loops.ts";
 import type { t_scene } from "../../support/necklace_loops.ts";
 import { necklace_run_scene } from "../../support/necklace_score.ts";
+import { concat, drums, mix, silence, tones } from "../../support/signals.ts";
+import type { t_drum } from "../../support/signals.ts";
 
 const BREAKBEAT = GROOVES[2];
 
@@ -126,5 +128,45 @@ test(
 			assert.ok(moved < 1.5, `${sc.groove.name}: the downbeat moved `
 				+ `${moved.toFixed(1)} steps`);
 		}
+	}
+});
+
+test(
+	"B20 When the drums read the same from beat 1 and from beat 3, then " +
+	"beat 1 is the beat the chords change on",
+	() =>
+{
+	/* 1. four on the floor with a backbeat at 120 BPM: the same pattern two
+	 * beats later. One chord per 2 s bar */
+	const kit: t_drum[] = [0, 1, 2, 3].flatMap((b): t_drum[] => [
+		[b, "kick"], [b, "hat"], [b + 0.5, "hat"],
+	]).concat([[1, "snare"], [3, "snare"]]);
+	const chords = [
+		[261.63, 329.63, 392.0], [349.23, 440.0, 523.25],
+		[392.0, 493.88, 587.33], [220.0, 261.63, 329.63],
+	];
+	const bars = 20;
+
+	for (const late_beats of [0, 2])
+	{
+		/* 2. the chords start `late_beats` into the drums' bar */
+		const late_s = late_beats * 0.5, total_s = bars * 2 + late_s;
+		const harmony = concat(silence(late_s), ...Array.from(
+			{ length: bars }, (_, i) => tones(chords[i % 4], 2)));
+		const pcm = mix(drums(120, total_s, kit), harmony);
+		const e = engine_create({});
+
+		for (let i = 0; i < pcm.length; i += 8192)
+			engine_push(e, pcm.subarray(i, i + 8192));
+		/* 3. the shown bar starts where the chords change */
+		const neck = engine_snapshot(e).neck;
+
+		assert.ok(neck, "a necklace is shown");
+		const want = (total_s - late_s) % 2;
+		const d = Math.abs(neck.sinceBar - want) % 2;
+		const off_beats = Math.min(d, 2 - d) / 0.5;
+
+		assert.ok(off_beats < 0.5, `chords ${late_beats} beats late: beat 1 `
+			+ `is ${off_beats.toFixed(2)} beats from the chord change`);
 	}
 });

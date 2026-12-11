@@ -1,11 +1,13 @@
-// Onset function, tempo votes, beat grid, swing and meter. The necklace that
-// the onset frame also feeds is in engine_necklace.ts.
+// Onset function, tempo votes, swing and meter. The beat grid is in
+// engine_beat.ts, the necklace that the onset frame also feeds in
+// engine_necklace.ts.
 import
 {
 	BPM_MAX, BPM_MIN, NB, OLEN, ORATE, PRIOR, RATE,
 } from "../../shared/index.ts";
 import { lib_clamp, lib_lufs, lib_mean } from "../../lib/index.ts";
 import type { t_fft } from "../fft/index.ts";
+import { engine_beat_fold } from "./engine_beat.ts";
 import { engine_neck_clear, engine_neck_frame } from "./engine_necklace.ts";
 import type { t_engine } from "./engine_state.ts";
 
@@ -14,8 +16,22 @@ const VOTE_DECAY = 0.93;
 /* a challenger must win 2 s straight, by 15% */
 const SWITCH_UPDATES = 4;
 const SWITCH_MARGIN = 1.15;
-/* the meter guess (every 0.5 s) must hold 3 s before the meter changes */
-const METER_HOLD = 6;
+/* Tunables of the meter (FLOW-4). A bar of 3 repeats every 3 and every 6
+ * beats, a bar of 4 every 2 (the half bar) and every 4: the guess is 3 when
+ * the autocorrelations at 3 and 6 beats together are `ratio` times those at
+ * 2 and 4, added over the onset function and the kick band's (hats on every
+ * beat make all lags of the first alike; the kick marks the bar).
+ * The old test (3 against 4 beats of the onset function, 1.3 times, lags
+ * between two frames read by a straight line, which halves a sharp peak)
+ * called 4-beat bars a 3 in 24 % of the views of the 52 charted songs
+ * (docs/TRUTH-SET.md) and read a plain waltz as 4.
+ * `hold`: the guess (every 0.5 s) must hold this many updates before the
+ * meter changes. */
+export const METER_TUNE =
+{
+	ratio: 1.3,
+	hold: 6,
+} as const;
 
 /* Spectral flux of the 2048 log spectrum (bins up to 11 kHz): the onset
  * function for tempo and beats, then the necklace's own drum-band flux. The
@@ -45,6 +61,7 @@ export function engine_onset_frame(e: t_engine, f2: t_fft, total: number): void
 
 	e.prevLogOk = true;
 	e.onset[e.oCount++ % OLEN] = v;
+	engine_beat_fold(e, v);
 	engine_neck_frame(e, f2, total);
 	e.odfOut.push(v);
 	if (e.odfOut.length > 1000)
@@ -53,14 +70,15 @@ export function engine_onset_frame(e: t_engine, f2: t_fft, total: number): void
 
 /* detrended onset function of the last `len` frames (local mean removed,
  * half-wave rectified) */
-function engine_odf_window(e: t_engine, len: number): Float64Array
+function engine_odf_window(
+	e: t_engine, len: number, ring: Float64Array = e.onset): Float64Array
 {
 	/* 1. the frames and their running sum */
 	const x = new Float64Array(len), cs = new Float64Array(len + 1);
 
 	for (let i = 0; i < len; i++)
 	{
-		x[i] = e.onset[(e.oCount - len + i) % OLEN];
+		x[i] = ring[(e.oCount - len + i) % OLEN];
 		cs[i + 1] = cs[i] + x[i];
 	}
 	/* 2. minus the mean of 17 frames around each */
@@ -143,6 +161,7 @@ function engine_tempo_quiet(e: t_engine): void
 		return;
 	e.votes.fill(0);
 	e.onset.fill(0);
+	e.onsetLow.fill(0);
 	e.oCount = 0;
 	e.prevLogOk = false;
 	e.pickedTo = 0;
@@ -153,6 +172,7 @@ function engine_tempo_quiet(e: t_engine): void
 	e.challengeN = 0;
 	e.challenger = NaN;
 	e.beatFrame = NaN;
+	e.beatAnchor = NaN;
 	engine_neck_clear(e);
 }
 
@@ -253,36 +273,6 @@ export function engine_update_tempo(e: t_engine): void
 	engine_tempo_lock(e, s);
 }
 
-/* beat grid: where in the period the onsets line up */
-export function engine_update_beat(e: t_engine): void
-{
-	/* 1. needs a tempo and 4 s of onsets */
-	const bpm = e.bpmLocked;
-
-	if (!Number.isFinite(bpm) || e.oCount < ORATE * 4)
-	{
-		e.beatFrame = NaN;
-		return;
-	}
-	/* 2. the phase whose beats collect the most onset energy */
-	const P = (60 * ORATE) / bpm, span = ORATE * 4, o = e.onset;
-	let best = 0, best_s = -1;
-
-	for (let ph = 0; ph < P; ph += 0.5)
-	{
-		let s = 0;
-
-		for (let t = ph; t < span; t += P)
-			s += o[(((e.oCount - 1 - Math.round(t)) % OLEN) + OLEN) % OLEN];
-		if (s > best_s)
-		{
-			best_s = s;
-			best = ph;
-		}
-	}
-	e.beatFrame = e.oCount - 1 - best;
-}
-
 /* onset picking: local max over +-3 frames, above mean + 1 sigma of the
  * surrounding second; then the rate of the last second */
 function engine_pick_onsets(e: t_engine): void
@@ -378,37 +368,57 @@ function engine_swing(e: t_engine, P: number): void
 	e.swing = ((ob + 0.5 + d) / 24) * 100;
 }
 
-/* meter: does the onset function repeat every 3 or every 4 beats? */
-function engine_meter(e: t_engine, P: number): void
+/* How well the 8 s of the onset ring `ring` repeat every `beats` beats of
+ * `P` frames: its autocorrelation per sample of the overlap (a longer lag has
+ * fewer samples to add up), the larger of the two whole lags around the
+ * fractional one (a straight line between them halves a sharp peak). */
+function engine_repeat(
+	e: t_engine, ring: Float64Array, P: number, beats: number[]): number
 {
-	/* 1. the detrended onset function of 8 s, zero mean */
-	const len = OLEN, x = engine_odf_window(e, len), m = lib_mean(x);
-	let e0 = 0;
+	/* 1. the detrended frames, zero mean */
+	const len = OLEN, x = engine_odf_window(e, len, ring), m = lib_mean(x);
+	let e0 = 0, sum = 0;
 
 	for (let i = 0; i < len; i++)
 	{
 		x[i] -= m;
 		e0 += x[i] * x[i];
 	}
-	/* 2. autocorrelation at a fractional lag */
+	if (e0 < 1e-9)
+		return 0;
+	/* 2. each lag */
 	const ac_at = (lag: number): number =>
 	{
 		let s = 0;
-		const l0 = Math.floor(lag), u = lag - l0;
 
-		for (let i = 0; i + l0 + 1 < len; i++)
-			s += x[i] * (x[i + l0] * (1 - u) + x[i + l0 + 1] * u);
-		return s / (e0 || 1);
+		for (let i = 0; i + lag < len; i++)
+			s += x[i] * x[i + lag];
+		return (s / e0) * (len / (len - lag));
 	};
 
-	/* 3. most music is 4/4: 3 has to win clearly, and the other meter has
-	 * to win METER_HOLD updates in a row (a change restarts the necklace) */
-	if (4 * P >= len - 50)
+	for (const b of beats)
+		sum += Math.max(ac_at(Math.floor(b * P)), ac_at(Math.ceil(b * P)));
+	return sum;
+}
+
+/* meter: do the onsets repeat like a bar of 3 or like a bar of 4? */
+function engine_meter(e: t_engine, P: number): void
+{
+	/* 1. the two bars, in the onset function and in the kick band */
+	if (6 * P >= OLEN - 50)
 		return;
-	const guess = ac_at(3 * P) > ac_at(4 * P) * 1.3 ? 3 : 4;
+	const three = engine_repeat(e, e.onset, P, [3, 6])
+		+ engine_repeat(e, e.onsetLow, P, [3, 6]);
+	const four = engine_repeat(e, e.onset, P, [2, 4])
+		+ engine_repeat(e, e.onsetLow, P, [2, 4]);
+	/* 2. most music is 4/4: 3 has to win clearly, and the other meter has
+	 * to win METER_TUNE.hold updates in a row (a change restarts the
+	 * necklace) */
+	const guess = three > 0 && three > Math.max(0, four) * METER_TUNE.ratio
+		? 3 : 4;
 
 	e.meterCandN = guess === e.meter ? 0 : e.meterCandN + 1;
-	if (e.meterCandN >= METER_HOLD)
+	if (e.meterCandN >= METER_TUNE.hold)
 	{
 		e.meter = guess;
 		e.meterCandN = 0;

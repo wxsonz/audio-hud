@@ -21,8 +21,10 @@ quick set (`npm run necklace:quick`, 55 % share with the steadying change in the
 - **One missing row fixes the track.** In a scratch copy, a row with kick [0, 6, 12] and snare [4, 12] names both
   sections in both recordings the same, at the same beat 1, with a score of 0.88-0.96 and a margin of 0.06-0.20. The
   quick set stays at 55 %.
-- **Beat 1 comes from the drum templates alone.** A pattern that fits from two different starts is settled by
-  whichever template wins. The chord changes the harmony stage already times are not used.
+- **Beat 1 came from the drum templates alone.** A pattern that fits from two different starts was settled by
+  whichever template won. Since 2026-12-11 the chord and bass note changes move it by whole beats (B20): on the 52 charted
+  songs of [TRUTH-SET.md](TRUTH-SET.md) beat 1 is right in 60 % of the views (before 24 %, chance 25 %). Still open: the
+  beat itself sits on the off-beat in 18 % of the views (before 26 %), and no beat 1 can be right there.
 - **The rings are frequency bands, not drums.**
   - The rock beat with drums alone reads as "four on the floor + backbeat". The snare leaks into the 40-150 Hz ring
     on 2 and 4: the flux is a dB ratio, so a small leak rises as much as a kick.
@@ -32,7 +34,10 @@ quick set (`npm run necklace:quick`, 55 % share with the steadying change in the
   whenever that passes 0.62, though the tresillo fits it better.
 - **The bar itself can be wrong.** At the start of the track the tempo locked at 216 (neither 104 nor 208) and the
   meter went to 3 for about 25 s. Known before: dembow locks at 152.
-- **It has never been measured against real music.** The tuning is on 15 synthetic loops of 5 grooves. On real
+- **It had never been measured against real music.** Tempo, beat, meter and beat 1 now are, on 52 charted songs
+  ([TRUTH-SET.md](TRUTH-SET.md), `npm run truth:score`); the drum steps and the groove name still are not (the charts
+  are guitar and bass). What follows is the old note.
+- **Before 2026-12-10:** The tuning is on 15 synthetic loops of 5 grooves. On real
   tracks only steadiness was measured, never whether it is right.
 
 ## 0. First
