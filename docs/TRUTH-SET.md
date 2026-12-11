@@ -33,7 +33,7 @@ or a standard (`tests/dsp/engine/reference_*.test.ts`, `tests/dsp/transfer/refer
 | Chain | transfer curve, delay, coherence | a gain, a delay, a one-pole low-pass, a peak filter, unrelated noise | within 0.06 dB, 0 samples, coherence 1 or near 0 |
 | Rhythm | tempo, the whole BPM | charts | right tempo 83 % of views; of those the chart's BPM in 99 % (66 % before) |
 | Rhythm | beat | charts | within 40 ms 89 % (69 % at c6b396a); on the off-beat 11 % |
-| Rhythm | meter | charts | 97 %; a run of 3-beat bars is found in 29 % of its views |
+| Rhythm | meter | charts; a waltz between bars of 4 on synthetic drums | 98 % (76 % at c6b396a); a run of 3-beat bars is read as 3 in 74 % of its views once it is 4 s old, and 1.1 % of the 4-beat views read 3 (24 % at c6b396a) |
 | Rhythm | beat 1 | charts | 73 % (24 % at c6b396a) |
 | Rhythm | the necklace's lit steps, groove name | synthetic loops only (`npm run necklace:quick`): the charts have no drum lanes | not measured on music |
 | Rhythm | swing | a beat with a quieter hit at 50 to 72 % of the way to the next, 100 and 126 BPM | within 1 point; **read 50 for 58 % and 39 for 62 %**, fixed 2026-12-11 |
@@ -72,7 +72,10 @@ and write files.
 - **beat**: among the views with the right tempo, the engine's beat within 40 ms of a chart beat; "off-beat" when it
   is within 40 ms of the middle between two beats. A view in a bar that is not a whole number of beats, or in the bar
   after one, is not counted here or in beat 1.
-- **meter**: 3 or 4, among the views with the right tempo whose chart bar has 3 or 4 beats.
+- **meter**: 3 or 4, among the views with the right tempo whose chart bar has 3 or 4 beats. The bars of 3 are also
+  counted alone, and again where the run of 3-beat bars is 4 s old or older (3 bars at 135 BPM): 45 of the 154
+  views in a bar of 3 are in a single such bar among bars of 4, or in the first 2 s of a run, where no meter can be
+  known yet.
 - **beat 1**: among the views with the right tempo in a 4-beat bar where a necklace shows, its bar start within a
   quarter beat of the chart's.
 - **bass note**: among the frames (every 4 hops) where the stem sounds and its pitch is clear, the engine's note has
@@ -91,9 +94,10 @@ and write files.
 | beat on the off-beat | 26 % | 18 % | 11 % |
 | median beat error | 18.3 ms late | 0.8 ms | 1.8 ms |
 | tempo and beat both right, of all views | 56 % | 66 % | 73 % |
-| meter | 76 % | 98 % | 97 % |
-| runs of 3-beat bars found (154 views) | 79 % | 6 % | 29 % |
-| bars of 4 called 3 | 2422 views | 86 views | 151 views |
+| meter | 76 % | 98 % | 98 % |
+| bars of 3 read as 3 (154 views) | 79 % | 6 % | 35 % |
+| the same once the run of 3-beat bars is 4 s old (73 views) | 100 % | 14 % | 74 % |
+| bars of 4 read as 3 (9955 views) | 2422 (24 %) | 86 (0.9 %) | 114 (1.1 %) |
 | beat 1 (necklace shown) | 24 % | 60 % | 73 % |
 | beat 1, of all views | 14 % | 47 % | 57 % |
 | bass note | 75.8 % | 89.0 % | 89.0 % |
@@ -120,6 +124,10 @@ from the ones first written here. Each change has a behaviour and a test in `dsp
   lock with nothing in it, the first off-beat burst flipped it, and in many songs the off-beat is then the louder
   place for 30 to 40 s while the opening had made the beat plain. Starting the fold with the 8 s already heard and
   remembering 120 s brought 10 songs from 50-65 % to 100 %.
+- **The meter read the whole 8 s.** A run of 3-beat bars (11 to 15 s in these songs) had to fill the ring before it
+  showed, and then 3 s of agreement: 14 % of the views of runs 4 s old or older were read as 3 after the first
+  round. Read over the last 9 and 14 beats, both agreeing, with 2.5 s of agreement for a 3: 74 %, and fewer
+  4-beat bars called 3 than with the whole ring and the same wait (114 views against 151).
 - **The bar could start on the tempo's off-beat.** The namer tried the bar start on all 16 steps; in 22 % of the
   views whose beat was right the necklace's bar began half a beat away from it. The two readings are shown on the
   same tile and contradicted each other. Tried on the beats only, beat 1 went from 62 % to 74 %.
@@ -194,8 +202,11 @@ Measured with throwaway scripts on the chart's own beats (features cached per so
   harmony reach 83 %: 0.89 x 0.83 is what is measured.
 - **A song that moves its beat by half** (a bar of 3.5 beats) keeps the old beat for up to two minutes: the long
   memory that steadies every other song. 5 of the 52 songs have such bars.
-- **Runs of 3-beat bars, found in 29 % of their views.** The meter needs 8 s of the new bar and 3 s of agreement;
-  the runs last 9 to 13 s. Making it faster brings back the false 3s.
+- **Bars of 3 are read as 3 less often than at c6b396a** (35 % of their views against 79 %; 74 % against 100 % once
+  the run is 4 s old). That engine did not find them: it read 3 in 24 % of all views of 4-beat bars too, a steady
+  synthetic waltz at 120 and at 160 BPM as 4 from end to end, and a rock beat at 136 BPM as 3. The meter now reads
+  the last 9 and 14 beats and waits 2.5 s (engine B33); a run is called from about 5 s in. Settings that call it
+  sooner call more 4-beat bars a 3: 81 % with 181 views, 90 % with 250, 100 % with 350 or more.
 - **Beat 1 on drums alone.** The two changes of harmony count only above a floor (`DOWN_TUNE.floor`). The floor
   silences them on 3 of the 5 drums-only loops of `tests/support`; the sparse ones (half-time) pass it, and their
   beat 1 can move.

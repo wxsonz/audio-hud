@@ -65,6 +65,9 @@ export type t_song_score =
 	meter_n: number;
 	meter3_ok: number;
 	meter3_n: number;
+	/* the same, in runs of 3-beat bars that are RUN_S old or older */
+	meter3_run_ok: number;
+	meter3_run_n: number;
 	meter3_false: number;
 	/* among views with the right tempo in a 4-beat bar, necklace shown */
 	bar_ok: number;
@@ -98,6 +101,22 @@ function score_wrap(x: number, period: number): number
 	return y > period / 2 ? y - period : y;
 }
 
+/* A run of bars of one length has to be this old (s) before its meter can
+ * be known: 4 s are 3 bars of 3 at 135 BPM. A single 3-beat bar among 4-beat
+ * ones, or the first seconds of a run, cannot be called by anything. */
+const RUN_S = 4;
+
+/* seconds the bars have had the length of bar `i`, up to the time `t` */
+function score_run_age(
+	bars: { t_s: number; beats: number }[], i: number, t: number): number
+{
+	let j = i;
+
+	while (j > 0 && bars[j - 1].beats === bars[i].beats)
+		j--;
+	return t - bars[j].t_s;
+}
+
 /* a bar whose length is not a whole number of beats (none: even) */
 function score_uneven(bar: { beats: number } | undefined): boolean
 {
@@ -129,6 +148,7 @@ function score_song(dir: string): t_song_score
 		id: lab.id, views: 0, tempo: {}, bpm_exact: 0, period_err: [],
 		uneven: 0, beat_ok: 0, beat_off: 0, beat_n: 0,
 		beat_err_ms: [], meter_ok: 0, meter_n: 0, meter3_ok: 0, meter3_n: 0,
+		meter3_run_ok: 0, meter3_run_n: 0,
 		meter3_false: 0, bar_ok: 0, bar_n: 0,
 		first_right_s: NaN,
 		bpm_true: [...new Set(lab.tempos.map((t) => t.bpm))].slice(0, 4)
@@ -169,9 +189,12 @@ function score_song(dir: string): t_song_score
 				s.meter_ok++;
 			if (bar.beats === 3)
 			{
+				const old = score_run_age(lab.bars, bar_i, t) >= RUN_S;
+
 				s.meter3_n++;
-				if (st.meter === 3)
-					s.meter3_ok++;
+				s.meter3_ok += st.meter === 3 ? 1 : 0;
+				s.meter3_run_n += old ? 1 : 0;
+				s.meter3_run_ok += old && st.meter === 3 ? 1 : 0;
 			}
 			else if (st.meter === 3)
 				s.meter3_false++;
@@ -286,7 +309,10 @@ function score_totals(all: t_song_score[]): string
 			+ `${pct(sum((s) => s.meter_ok), sum((s) => s.meter_n))}; bars `
 			+ `of 3 found `
 			+ `${pct(sum((s) => s.meter3_ok), sum((s) => s.meter3_n))} of `
-			+ `${sum((s) => s.meter3_n)} views; bars of 4 called 3 in `
+			+ `${sum((s) => s.meter3_n)} views, once the run is ${RUN_S} s `
+			+ `old ${pct(sum((s) => s.meter3_run_ok),
+				sum((s) => s.meter3_run_n))} of `
+			+ `${sum((s) => s.meter3_run_n)}; bars of 4 called 3 in `
 			+ `${sum((s) => s.meter3_false)} views`,
 		`beat 1 (tempo right, 4-beat bar, necklace shown): `
 			+ `${pct(sum((s) => s.bar_ok), sum((s) => s.bar_n))}; of all `
