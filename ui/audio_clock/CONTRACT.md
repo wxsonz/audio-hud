@@ -23,6 +23,7 @@ Run the engine on the audio clock inside a Web Worker: pump the PCM streams in, 
 - **B6** When the engine is silent (`engine_is_silent`) and `stats`, `radar`, `tempo` equal what was posted last, then nothing is posted and no timer is armed: the first sound re-arms them within one chunk (decision 007).
 - **B7** The posted values equal the old worker's for the same chunks: the schedule of `tests/golden/engine_run.ts` (every 100 ms: cols, radar, odf, lane, stats, tempo) is what the engine goldens already pin.
 - **B8** When `smooth` arrives with a name of `TONE_SMOOTH`, then the engine takes that row's time constants (`engine_set_smooth`); a name not in the table is the first row (`fast`). Before any `smooth`, the engine has its own `SMOOTH_DEFAULT`.
+- **B9** When `align` arrives on, then the track engine shows the spectrogram's tiers at one moment (`engine_set_align`): a click's mids and highs are drawn about 90 ms later and its lows do not move; off, or before any `align`, they are as the engine makes them. The heard engine has no spectrogram and is not told.
 
 ## Rules here
 - Only `worker_entry.ts` may use `self`; everything else takes its world as `deps` so tests run under Node. `deps.every(ms, fn)` returns a cancel function: the clock never calls `setInterval` itself.

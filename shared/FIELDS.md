@@ -114,6 +114,7 @@ Invariants are at the end.
 | `start.q` | string | - | feed | clock | the `/pcm` query to open |
 | `gain.db` | number | dB | ctrl via nowplaying | clock | volume compensation |
 | `smooth.name` | string | - | ctrl, main (at start) | clock | a name of `TONE_SMOOTH` (`fast` `off`): the time constants of the long-term spectrum, the balance bands and centroid / rolloff / flatness (off: none, the latest hop as it is); the page saves it as `smooth` |
+| `align.on` | boolean | - | ctrl, main (at start) | clock | the spectrogram's bands aligned in time (`engine_set_align`): mids and highs held back about 90 ms so a hit is one upright stroke about 100 ms after it; only the columns change; off by default; the page saves it as `align` (`on` / `off`) |
 | idle | - | - | clock | feed | while the engine is silent and nothing differs from the last post, the worker sends nothing (decision 007) |
 
 ## Server events (shared/sse_events.ts)
@@ -136,7 +137,7 @@ Invariants are at the end.
 | `update` | `t_update_info` | - | update | ui/update, lane | a release newer than this build: `version` (no v) and the releases page `url`; sent only when newer, at most once per 24 h, only while a page is connected |
 | `vis.on` | boolean | - | kwin | schedule | the window is on screen; false = draw nothing |
 | `theme` | `{}` | - | theme | theme (ui) | colour files changed: fetch `/theme` |
-| `look` | `t_look_event` | - | look (server) | ui look | every place's look settings, `{ <place>: t_look_file }`; a page reads its own place. `t_look_file` is a string per key of `LOOK_KEYS` (`palette.ghostty` `palette.app` `palette.even` `tilt` `gain` `smooth`, spelled and valued as the page's store has them); sent when a look file exists and after each `PUT /look` |
+| `look` | `t_look_event` | - | look (server) | ui look | every place's look settings, `{ <place>: t_look_file }`; a page reads its own place. `t_look_file` is a string per key of `LOOK_KEYS` (`palette.ghostty` `palette.app` `palette.even` `tilt` `gain` `smooth` `align`, spelled and valued as the page's store has them); sent when a look file exists and after each `PUT /look` |
 | `boot` | `t_boot` | - | main (server) | ui update | `{id}`, new at every start of the server; a page that sees a different id from its first reloads (decision 015) |
 
 ## HTTP (shared/http_routes.ts)

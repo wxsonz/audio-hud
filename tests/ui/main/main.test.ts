@@ -63,11 +63,13 @@ test("start-up: the layout file is read before the capture starts and the "
 	assert.ok(at("post start") < at("listen now"));
 	assert.ok(at("listen now") < at("fetch GET /library"));
 	assert.ok(at("fetch GET /theme") >= 0);
-	/* the saved smoothing goes first, before any sound reaches the engine */
+	/* the saved smoothing and alignment go first, before any sound reaches
+	 * the engine */
 	assert.deepEqual(h.posts.map((m) => m.t),
-		["smooth", "reset", "start", "gain"]);
+		["smooth", "align", "reset", "start", "gain"]);
 	assert.deepEqual(h.posts[0], { t: "smooth", name: "fast" });
-	assert.deepEqual(h.posts[2], { t: "start", q: "tap=track" });
+	assert.deepEqual(h.posts[1], { t: "align", on: false });
+	assert.deepEqual(h.posts[3], { t: "start", q: "tap=track" });
 	assert.ok(h.pending_frames() > 0, "mark_all asked for the first frame");
 });
 
@@ -275,6 +277,17 @@ test("places: a window in ?place=desk2 reads and saves desk2's layout and "
 
 	assert.ok(bad.urls.includes("GET /layout"));
 });
+
+test("look: smoothing and alignment from another window reach the worker",
+	async () =>
+	{
+		const h = await started({ storage: {} });
+
+		h.event("look", { main: { smooth: "off", align: "on" } });
+		assert.deepEqual(h.posts.slice(-2), [
+			{ t: "smooth", name: "off" }, { t: "align", on: true },
+		]);
+	});
 
 test("boot: the first boot id is this page's server; a new one reloads",
 	async () =>

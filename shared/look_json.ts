@@ -6,7 +6,7 @@
 /* the shared keys, spelled as the page's store has them */
 export const LOOK_KEYS: readonly string[] = [
 	"palette.ghostty", "palette.app", "palette.even", "tilt", "gain",
-	"smooth",
+	"smooth", "align",
 ];
 
 /* a value longer than this is not a setting and is dropped */

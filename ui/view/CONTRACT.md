@@ -1,14 +1,14 @@
 # CONTRACT: ui/view/
 
 ## Job
-Hold the user's view choices (nerd level, depth per module, focus, pause, spectrogram tilt and gain, beat offset, help) and remember them.
+Hold the user's view choices (nerd level, depth per module, focus, pause, spectrogram tilt, gain and band alignment, beat offset, help) and remember them.
 
 ## Owns
-- `view.ts`; the localStorage keys `nerd`, `tilt`, `gain`, `offset`
+- `view.ts`; the localStorage keys `nerd`, `tilt`, `gain`, `offset`, `smooth`, `align`
 
 ## Publishes (others may use this, and only this)
 - `view_create(store) -> t_view`: `t_view` = `t_view_view` plus the requests below
-- requests: `set_nerd_level(n)`, `next_nerd_level()`, `set_depth(id, d)`, `reset_depths()`, `set_paused(b)`, `toggle_tilt()`, `tone_smooth()` / `set_tone_smooth(name)`, `reload_look()` (tilt, gain and smoothing read from the store again), `add_spec_gain_db(d)`, `shift_offset_ms(d)`, `set_fps(n)`, `focus()` / `set_focus(i)`, `help_on()` / `toggle_help()` / `close_help()`
+- requests: `set_nerd_level(n)`, `next_nerd_level()`, `set_depth(id, d)`, `reset_depths()`, `set_paused(b)`, `toggle_tilt()`, `tone_smooth()` / `set_tone_smooth(name)`, `spec_align()` / `set_spec_align(on)`, `reload_look()` (tilt, gain, smoothing and alignment read from the store again), `add_spec_gain_db(d)`, `shift_offset_ms(d)`, `set_fps(n)`, `focus()` / `set_focus(i)`, `help_on()` / `toggle_help()` / `close_help()`
 - `hint_seen() -> boolean`, `mark_hint_seen()`: the first-run tip was shown (the `hint` key, saved as `1`)
 - `view_max_depth(id) -> number`: 0 for `radar track chain`, else 2
 
@@ -26,7 +26,8 @@ Hold the user's view choices (nerd level, depth per module, focus, pause, spectr
 - **B6** `paused`, `focus`, `help_on`, `fps` start as false, -1, false, 0 and are not saved.
 - **B7** When `mark_hint_seen()` is called, then `hint_seen()` is true and the store holds `hint=1`; before, it is false.
 - **B8** When `set_tone_smooth(name)` is called, then `tone_smooth()` is that name and the store holds `smooth=<name>`; a name not in `TONE_SMOOTH`, stored or given, reads as the first row (`fast`), the default.
-- **B9** When the store's `tilt`, `gain` and `smooth` change underneath (another window, ui/look) and `reload_look()` is called, then `tilt()`, `spec_gain_db()` and `tone_smooth()` read the new values, by the same rules as at start; nothing is written.
+- **B9** When the store's `tilt`, `gain`, `smooth` and `align` change underneath (another window, ui/look) and `reload_look()` is called, then `tilt()`, `spec_gain_db()`, `tone_smooth()` and `spec_align()` read the new values, by the same rules as at start; nothing is written.
+- **B10** When `set_spec_align(on)` is called, then `spec_align()` is `on` and the store holds `align=on` or `align=off`; a stored value other than `on`, or none, reads as off, the default.
 
 ## Rules here
 - FLOW-1: nobody else writes these. Callers ask (`controls`), this folder applies.

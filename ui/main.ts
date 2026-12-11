@@ -414,6 +414,15 @@ export function main_start(env: t_main_env): t_main
 		view.set_tone_smooth(name);
 		apply_tone_smooth();
 	};
+	/* the spectrogram's bands aligned in time: the engine told; the menu's
+	 * choice is saved (and shared), then in force */
+	const apply_spec_align = (): void =>
+		worker.post({ t: "align", on: view.spec_align() });
+	const set_spec_align = (on: boolean): void =>
+	{
+		view.set_spec_align(on);
+		apply_spec_align();
+	};
 	const controls = controls_create({
 		dom, view, layout, nowplaying, hover, feed, library: playlog,
 		player: nowplaying,
@@ -432,6 +441,7 @@ export function main_start(env: t_main_env): t_main
 			refresh_text();
 		},
 		set_tone_smooth,
+		set_spec_align,
 		place: () => place,
 		places: look.places,
 		go_place,
@@ -608,6 +618,7 @@ export function main_start(env: t_main_env): t_main
 		theme.reload_look();
 		view.reload_look();
 		apply_tone_smooth();
+		apply_spec_align();
 		spectrogram.redraw();
 		schedule.mark_all();
 		refresh_text();
@@ -650,6 +661,7 @@ export function main_start(env: t_main_env): t_main
 	if (view.nerd_level() > 0)
 		worker.post({ t: "heard", on: true });
 	apply_tone_smooth();
+	apply_spec_align();
 
 	/* 7. the data: window bar, theme, the layout file, the capture, events */
 	void winbar_start({

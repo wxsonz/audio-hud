@@ -3,8 +3,8 @@
 import
 {
 	engine_create, engine_hops, engine_is_silent, engine_push, engine_reset,
-	engine_set_gain_db, engine_set_smooth, engine_take_cols, engine_take_lanes,
-	engine_take_odf,
+	engine_set_align, engine_set_gain_db, engine_set_smooth, engine_take_cols,
+	engine_take_lanes, engine_take_odf,
 } from "../../dsp/engine/index.ts";
 import
 {
@@ -141,6 +141,9 @@ function clock_handle(c: t_clock_state, msg: t_to_worker): void
 			break;
 		case "smooth":
 			clock_set_smooth(c, msg.name);
+			break;
+		case "align":
+			engine_set_align(c.eng, msg.on);
 			break;
 	}
 	/* 2. answer */

@@ -494,3 +494,53 @@ test(
 		assert.equal(await lt_after("nonsense"), await lt_after(
 			TONE_SMOOTH[0][0]));
 	});
+
+/* the hop of the loudest column of the row nearest `hz` (the first, if it
+ * holds) */
+function loudest_hop(h: t_harness, hz: number): number
+{
+	const row = Math.floor((ROWS * Math.log(hz / 20)) / Math.log(1000));
+	let best = -Infinity;
+	let at = -1;
+
+	for (const m of h.of("cols") as t_cols_msg[])
+		for (let i = 0; i < m.n; i++)
+			if (m.db[i * ROWS + row] > best)
+			{
+				best = m.db[i * ROWS + row];
+				at = m.first_hop + i;
+			}
+	return at;
+}
+
+test(
+	"B9 When align arrives on, then the spectrogram's mids and highs show a "
+	+ "click about 90 ms later and its lows do not move; off is the default",
+	async () =>
+	{
+		/* 1. a 1 ms click after 1 s of silence, with align not told, on and
+		 * off: the loudest hop of a low, a mid and a high row */
+		const sig = concat(silence(1), new Float32Array(96).fill(0.9),
+			silence(1));
+		const hops_of = async (on: boolean | null): Promise<number[]> =>
+		{
+			const h = await started();
+
+			if (on !== null)
+				h.clock.handle({ t: "align", on });
+			await feed_chunks(h, sig);
+			return [100, 1000, 10000].map((hz) => loudest_hop(h, hz));
+		};
+		const plain = await hops_of(null);
+		const on = await hops_of(true);
+
+		/* 2. the lows stay, mids and highs wait 7..10 hops of 10.7 ms */
+		assert.equal(on[0], plain[0]);
+		for (const k of [1, 2])
+		{
+			assert.ok(on[k] - plain[k] >= 7, `${on[k]} vs ${plain[k]}`);
+			assert.ok(on[k] - plain[k] <= 10, `${on[k]} vs ${plain[k]}`);
+		}
+		/* 3. off is the default again */
+		assert.deepEqual(await hops_of(false), plain);
+	});

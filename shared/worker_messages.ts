@@ -14,7 +14,9 @@ export type t_to_worker =
 	/* open or close the second stream (the `heard` tap) */
 	| { t: "heard"; on: boolean }
 	/* how much tone and balance smooth: a name of TONE_SMOOTH */
-	| { t: "smooth"; name: string };
+	| { t: "smooth"; name: string }
+	/* the spectrogram's three tiers shown at one moment (engine_set_align) */
+	| { t: "align"; on: boolean };
 
 export type t_stream_status =
 {

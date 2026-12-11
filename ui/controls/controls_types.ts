@@ -43,6 +43,9 @@ export type t_controls_deps =
 	/* the smoothing of tone and balance, by its TONE_SMOOTH name: the page
 		saves it and tells the feed and the worker */
 	set_tone_smooth: (name: string) => void;
+	/* the spectrogram's bands aligned in time: the page saves it and tells
+		the worker */
+	set_spec_align: (on: boolean) => void;
 	/* the window's place, the places known, and the requests to open this
 		window in another place or a new copy of this one (ui/main) */
 	place: () => string;

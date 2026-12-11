@@ -651,6 +651,36 @@ test("B12 The tone and balance module columns choose the smoothing, fast "
 	assert.match(w.dom.ctx.html(), /○ smoothing: fast</);
 });
 
+test("B16 The spectrogram's module column has bands aligned in time, the "
+	+ "page's setting marked; a click asks set_spec_align for the other", () =>
+{
+	const { w, win } = make();
+	const open = (id: string) => win.fire("contextmenu",
+		event_on({ dataset: { m: id } }, { clientX: 30, clientY: 20 }));
+	const click = (label: string) =>
+	{
+		const m = new RegExp(`data-c="(\\d+)">[●○] ${label}<`)
+			.exec(w.dom.ctx.html());
+
+		assert.ok(m, label);
+		w.dom.ctx.fire("mousedown", event_on({ dataset: { c: m[1] } }));
+	};
+
+	/* 1. off by default; other modules have no such item */
+	open("spec");
+	assert.match(w.dom.ctx.html(), /○ bands aligned in time</);
+	open("tone");
+	assert.doesNotMatch(w.dom.ctx.html(), /aligned/);
+	/* 2. on, marked next time; a second click turns it off */
+	open("spec");
+	click("bands aligned in time");
+	assert.ok(w.log.includes("spec_align true"));
+	open("spec");
+	assert.match(w.dom.ctx.html(), /● bands aligned in time</);
+	click("bands aligned in time");
+	assert.ok(w.log.includes("spec_align false"));
+});
+
 test("B13 The audio column's contrast item says even or as the theme; a "
 	+ "click asks for the other and repaints the spectrogram", () =>
 {

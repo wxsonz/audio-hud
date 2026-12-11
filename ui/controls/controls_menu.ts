@@ -138,6 +138,19 @@ function smooth_items(deps: t_controls_deps, id: string): t_menu_item[]
 	}));
 }
 
+/* the spectrogram's bands aligned in time, on or off: one item */
+function align_items(deps: t_controls_deps, id: string): t_menu_item[]
+{
+	if (id !== "spec")
+		return [];
+	const on = deps.view.spec_align();
+
+	return [{
+		label: "bands aligned in time", on,
+		act: () => deps.set_spec_align(!on),
+	}];
+}
+
 /* glance, numbers and wide of one module (the spectrogram has no numbers) */
 function depth_items(deps: t_controls_deps, id: string): t_menu_item[]
 {
@@ -189,6 +202,7 @@ function column_module(
 	}
 	items.push(...depth_items(deps, id));
 	items.push(...smooth_items(deps, id));
+	items.push(...align_items(deps, id));
 	items.push({
 		label: "only in nerd mode", key: "o", on: !!sl?.nerd, act: act("o"),
 	});

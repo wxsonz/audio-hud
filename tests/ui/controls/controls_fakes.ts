@@ -326,6 +326,11 @@ export function fake_world(): t_fake_world
 			view.set_tone_smooth(name);
 			log.push(`tone_smooth ${name}`);
 		},
+		set_spec_align: (on: boolean) =>
+		{
+			view.set_spec_align(on);
+			log.push(`spec_align ${on}`);
+		},
 		viewport: () => ({ w: 1000, h: 600 }),
 		later: (ms: number, fn: () => void) => void timers.push({ ms, fn }),
 		page: () => ({

@@ -15,8 +15,11 @@ export type t_view = t_view_view &
 	/* how much tone and balance smooth: a name of TONE_SMOOTH (saved) */
 	tone_smooth: () => string;
 	set_tone_smooth: (name: string) => void;
-	/* read tilt, gain and smoothing from the store again (another window
-	 * changed them, ui/look) */
+	/* the spectrogram's bands aligned in time (saved; off by default) */
+	spec_align: () => boolean;
+	set_spec_align: (on: boolean) => void;
+	/* read tilt, gain, smoothing and alignment from the store again (another
+	 * window changed them, ui/look) */
 	reload_look: () => void;
 	add_spec_gain_db: (d: number) => void;
 	shift_offset_ms: (d: number) => void;
@@ -39,6 +42,7 @@ type t_view_state =
 	paused: boolean;
 	tilt: boolean;
 	smooth: string;
+	align: boolean;
 	gain: number;
 	offset: number;
 	fps: number;
@@ -91,6 +95,7 @@ export function view_create(store: t_store): t_view
 		paused: false,
 		tilt: store.get("tilt") !== "0",
 		smooth: view_smooth_of(store.get("smooth")),
+		align: store.get("align") === "on",
 		gain: view_read_number(store, "gain"),
 		offset: view_read_number(store, "offset"),
 		fps: 0,
@@ -98,13 +103,14 @@ export function view_create(store: t_store): t_view
 		help: false,
 	};
 
-	/* 2. the reads and the requests; five values are saved */
+	/* 2. the reads and the requests; six values are saved */
 	return {
 		nerd_level: () => s.nerd,
 		depth: (id) => s.depth[id] ?? 0,
 		paused: () => s.paused,
 		tilt: () => s.tilt,
 		tone_smooth: () => s.smooth,
+		spec_align: () => s.align,
 		spec_gain_db: () => s.gain,
 		offset_ms: () => s.offset,
 		fps: () => s.fps,
@@ -142,11 +148,17 @@ export function view_create(store: t_store): t_view
 			s.tilt = store.get("tilt") !== "0";
 			s.gain = view_read_number(store, "gain");
 			s.smooth = view_smooth_of(store.get("smooth"));
+			s.align = store.get("align") === "on";
 		},
 		set_tone_smooth: (name) =>
 		{
 			s.smooth = view_smooth_of(name);
 			store.set("smooth", s.smooth);
+		},
+		set_spec_align: (on) =>
+		{
+			s.align = on;
+			store.set("align", on ? "on" : "off");
 		},
 		add_spec_gain_db: (d) =>
 		{

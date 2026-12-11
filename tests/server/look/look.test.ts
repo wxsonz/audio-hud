@@ -66,16 +66,16 @@ test("B2 PUT merges the known short settings over the place's saved ones, "
 	const look = start(dir);
 	const first = await look.put(JSON.stringify({
 		"palette.ghostty": "flame", tilt: "0", other: "x", gain: 6,
-		smooth: "y".repeat(65),
+		smooth: "y".repeat(65), align: "on",
 	}));
 
 	assert.equal(first.status, 200);
 	assert.equal(first.body, "{\"ok\":true}");
 	assert.deepEqual(JSON.parse(readFileSync(join(dir, "look.json"), "utf8")),
-		{ "palette.ghostty": "flame", tilt: "0" });
+		{ "palette.ghostty": "flame", tilt: "0", align: "on" });
 	/* 2. a second PUT keeps the keys it does not carry */
 	await look.put(JSON.stringify({ tilt: "1", "palette.even": "0" }));
-	const merged = { "palette.ghostty": "flame", tilt: "1",
+	const merged = { "palette.ghostty": "flame", tilt: "1", align: "on",
 		"palette.even": "0" };
 
 	assert.deepEqual(JSON.parse(readFileSync(join(dir, "look.json"), "utf8")),
@@ -87,7 +87,7 @@ test("B2 PUT merges the known short settings over the place's saved ones, "
 		{ gain: "6" });
 	assert.deepEqual(look.sent.map((s) => JSON.parse(s)), [
 		{},
-		{ main: { "palette.ghostty": "flame", tilt: "0" } },
+		{ main: { "palette.ghostty": "flame", tilt: "0", align: "on" } },
 		{ main: merged },
 		{ main: merged, desk2: { gain: "6" } },
 	]);
