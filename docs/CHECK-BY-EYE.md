@@ -87,6 +87,7 @@ The numbers are in [TRUTH-SET.md](TRUTH-SET.md); these are what only eyes and ea
 | Rhythm `rhythm` | the BPM on a song whose tempo you know | the song's own number (186, not 185); the beat grid does not creep against the music over a minute |
 | Rhythm `rhythm` | the flash through a verse where the off-beat is louder | it stays on the beat: no jump to the off-beat and back |
 | Rhythm necklace `neck` | the bar playhead against the beat flash | the playhead passes a quarter mark exactly when the beat flashes; it never runs half a beat apart from it |
+| Rhythm necklace `neck` | a beat with a hat on every eighth | the high layer lights most of the eighths (6 of 8 or so), not only the accented ones |
 | Rhythm necklace `neck` | a song that goes into bars of 3 for a passage | the ring goes to 12 steps about 5 s into the passage and back to 16 about 5 s after it |
 | Loudness `loud` | `crest` on a track with one channel much louder | the same as that channel alone would read (before: up to 3 dB more) |
 | Harmony `harm` | rain, applause or static, and the gap between two tracks | no chord and no key; a song's chord is back within a second or two of its first notes |

@@ -35,7 +35,8 @@ or a standard (`tests/dsp/engine/reference_*.test.ts`, `tests/dsp/transfer/refer
 | Rhythm | beat | charts; the annotated beats of 23 drum recordings | within 40 ms 89 % (69 % at c6b396a); on the off-beat 11 %. The recordings, within 50 ms: drums alone 94 % (76 %), with the band 81 % (69 %) |
 | Rhythm | meter | charts; a waltz between bars of 4 on synthetic drums | 98 % (76 % at c6b396a); a run of 3-beat bars is read as 3 in 74 % of its views once it is 4 s old, and 1.1 % of the 4-beat views read 3 (24 % at c6b396a) |
 | Rhythm | beat 1 | charts; the annotated bars of 23 drum recordings | 73 % (24 % at c6b396a). The recordings with their band 64 % (40 %); drums alone 39 % of the views shown, 30 % of all (52 % and 33 % at c6b396a, which showed a necklace less often: see Not solved) |
-| Rhythm | the necklace's lit steps, groove name | synthetic loops only (`npm run necklace:quick`): the charts have no drum lanes | not measured on music |
+| Rhythm | the necklace's lit steps | the drum hits annotated in 23 recordings; synthetic loops (`npm run necklace:quick`) | F1 at the best rotation 71 % on drums alone, 66 % with the band (69 % and 62 % at c6b396a); kick 79 / 65 %, snare 63 / 60 %, hat 71 / 74 % (**the hats lit 3.7 steps where 6.5 are played**, now 5.0, fixed 2026-12-12). Synthetic loops 65 % |
+| Rhythm | the groove's name | synthetic loops only: no recording here has its groove named | not measured on music |
 | Rhythm | swing | a beat with a quieter hit at 50 to 72 % of the way to the next, 100 and 126 BPM | within 1 point; **read 50 for 58 % and 39 for 62 %**, fixed 2026-12-11 |
 | Rhythm | onset rate, onset peak | bursts of noise 1 to 10 a second, out of silence and over a noise floor | the rate, within one count; **read 1.5 for 1 a second**, fixed 2026-12-11 |
 | Harmony | bass note | the isolated bass stem of 39 charted songs | 89.0 % (75.8 % at c6b396a) |
@@ -78,7 +79,8 @@ git -C <folder>/repo sparse-checkout set "MDB Drums/annotations" "MDB Drums/audi
 npm run truth:drums -- <folder>                           # about half a minute
 ```
 `tools/truth_drums.ts` runs the engine over both kinds and compares a view every 0.5 s (from 8 s on) with the
-annotated beats and bars; it also counts the views that show a chord or name a key. The drum hits are not used yet.
+annotated beats and bars; it counts the views that show a chord or name a key; and it compares the necklace's lit
+steps with the annotated hits (kick, snare, hats and cymbals) of the last 8 s, folded on the annotated bar.
 
 ## What is counted
 - **tempo**: the locked BPM within 2 % of the chart's tempo at that moment; a wrong one is named by its ratio (half,
@@ -139,6 +141,13 @@ from the ones first written here. Each change has a behaviour and a test in `dsp
 | beat 1, of all views | 32.5 % | 29.6 % | 24.7 % | 49.5 % |
 | a chord shows | 80.4 % | 37.0 % | 92.3 % | 91.9 % |
 | a key is named | 99.8 % | 79.3 % | 100 % | 100 % |
+| lit steps, F1 at the best rotation | 69 % of 1256 | 71 % of 1532 | 62 % of 1240 | 66 % of 1561 |
+| the same as shown (beat 1 has to be right too) | 65 % | 59 % | 53 % | 58 % |
+| kick / snare / hat layer | 82 / 66 / 60 % | 79 / 63 / 71 % | 67 / 59 / 60 % | 65 / 60 / 74 % |
+
+A step counts as played when a hit falls on it in at least half of the bars of the last 8 s. The lit steps are read
+from 12 s on, in the views with the right tempo and a necklace of 16. The c6b396a column counts fewer views: that
+engine showed a 16-step necklace less often.
 
 Where the necklace's beat 1 is not the annotated one on drums alone, it is on beat 3 in 34 % of the shown views (38 %
 at c6b396a) and on beat 2 or 4 in 21 % (5 %): see Not solved.
@@ -275,7 +284,7 @@ Measured with throwaway scripts on the chart's own beats (features cached per so
 
 ## Not covered
 The charts are guitar and bass, so there are no drum steps, chord names or keys: the necklace's lit steps and groove
-names are measured on synthetic loops only (`npm run necklace:quick`; the drum recordings have every hit annotated,
-and no scorer reads them yet), and the chord's quality, the key and the mode on
+names are measured on synthetic loops only (`npm run necklace:quick`; the necklace's lit steps since 2026-12-12 on
+the drum recordings too), and the chord's quality, the key and the mode on
 nothing but synthetic tones. That a power chord reads as major without its own template, and a minor chord with a
 quiet third too, is shown on synthetic tones (`tests/dsp/engine/bass.test.ts`), not counted on songs.
