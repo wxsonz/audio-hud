@@ -151,3 +151,61 @@ test("B7 When mark_hint_seen() is called, then hint_seen() is true and the "
 	assert.equal(view.hint_seen(), true);
 	assert.equal(data.get("hint"), "1");
 });
+
+test("B8 When set_tone_smooth(name) is called, then it is saved; a name "
+	+ "not in TONE_SMOOTH reads as fast", () =>
+{
+	const st = fake_store({});
+	const v = view_create(st);
+
+	assert.equal(v.tone_smooth(), "fast");
+	v.set_tone_smooth("off");
+	assert.equal(v.tone_smooth(), "off");
+	assert.equal(st.data.get("smooth"), "off");
+	v.set_tone_smooth("warp");
+	assert.equal(v.tone_smooth(), "fast");
+	assert.equal(view_create(fake_store({ smooth: "off" })).tone_smooth(),
+		"off");
+	assert.equal(view_create(fake_store({ smooth: "medium" })).tone_smooth(),
+		"fast");
+});
+
+test("B9 reload_look() reads tilt, gain, smoothing and alignment from the "
+	+ "store again and writes nothing", () =>
+{
+	const st = fake_store({});
+	const v = view_create(st);
+
+	st.data.set("tilt", "0");
+	st.data.set("gain", "12");
+	st.data.set("smooth", "off");
+	st.data.set("align", "on");
+	v.reload_look();
+	assert.equal(v.tilt(), false);
+	assert.equal(v.spec_gain_db(), 12);
+	assert.equal(v.tone_smooth(), "off");
+	assert.equal(v.spec_align(), true);
+	st.data.set("smooth", "warp");
+	st.data.set("align", "yes");
+	v.reload_look();
+	assert.equal(v.tone_smooth(), "fast");
+	assert.equal(v.spec_align(), false);
+	assert.deepEqual(st.writes, []);
+});
+
+test("B10 When set_spec_align(on) is called, then it is saved as on or off; "
+	+ "anything else stored reads as off", () =>
+{
+	const st = fake_store({});
+	const v = view_create(st);
+
+	assert.equal(v.spec_align(), false);
+	v.set_spec_align(true);
+	assert.equal(v.spec_align(), true);
+	assert.equal(st.data.get("align"), "on");
+	v.set_spec_align(false);
+	assert.equal(v.spec_align(), false);
+	assert.equal(st.data.get("align"), "off");
+	assert.equal(view_create(fake_store({ align: "on" })).spec_align(), true);
+	assert.equal(view_create(fake_store({ align: "1" })).spec_align(), false);
+});

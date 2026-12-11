@@ -239,12 +239,12 @@ test("B5 cells(s) returns the same cells, in the same order and priorities, "
 	const made = make();
 
 	assert.deepEqual(tile(made, "tone").cells(s), [
-		{ h: "<i>flatness</i> 0.292", p: 1 },
-		{ h: "<i>centroid</i> 3221<i> Hz</i>", p: 0 },
-		{ h: "<i>rolloff95</i> 16.4k<i> Hz</i>", p: 0 },
-		{ h: "<i>tilt</i> -2.7<i> dB/oct</i>", p: 0 },
+		{ h: "<i>flatness</i> 0.501", p: 1 },
+		{ h: "<i>centroid</i> 3127<i> Hz</i>", p: 0 },
+		{ h: "<i>rolloff95</i> 16.5k<i> Hz</i>", p: 0 },
+		{ h: "<i>tilt</i> -3.0<i> dB/oct</i>", p: 0 },
 		{ h: "<i>bandwidth</i> 18.7k<i> Hz</i>", p: 0 },
-		{ h: "<i>bass</i> G#2<i> 102 Hz</i>", p: 2 },
+		{ h: "<i>bass</i> C#1<i> 34 Hz</i>", p: 2 },
 	]);
 	/* a steep wall under the top of the plot: the unit is struck through */
 	const wall = tile(made, "tone").cells(
@@ -255,8 +255,8 @@ test("B5 cells(s) returns the same cells, in the same order and priorities, "
 	});
 	/* the balance cells, no library median yet */
 	assert.deepEqual(tile(made, "bal").cells(s).map((c) => c.h), [
-		"<i>sub</i> +0.1", "<i>bass</i> +0.2", "<i>mud</i> -0.2",
-		"<i>box</i> -0.1", "<i>honk</i> -0.0", "<i>pres</i> +0.0",
+		"<i>sub</i> +0.1", "<i>bass</i> +0.2", "<i>mud</i> -0.1",
+		"<i>box</i> -0.1", "<i>honk</i> +0.0", "<i>pres</i> +0.0",
 		"<i>sib</i> -0.0", "<i>air</i> -0.0",
 	]);
 	/* with a median: the unit is the median, signed and rounded */

@@ -6,7 +6,7 @@ import type { t_event_name } from "../../shared/index.ts";
 
 /* the replay on connect: the latest of each name that exists, in this order */
 const REPLAY_ORDER: readonly t_event_name[] =
-	["now", "chain", "vis", "theme", "update"];
+	["boot", "now", "chain", "vis", "theme", "update", "look"];
 /* a comment every 15 s keeps the streams open through idle proxies */
 const PING_MS = 15000;
 

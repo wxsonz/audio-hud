@@ -360,10 +360,10 @@ test("B7 cells equal the old faceRhythm and faceNeck", () =>
 		"<i>conf</i> 0.89",
 		"<i>feels</i> 1×",
 		"<i>raw</i> 128.0",
-		"<i>swing</i> 50%",
+		"<i>swing</i> 52%",
 		"<i>meter</i> 4/4",
-		"<i>onsets</i> 6.5<i> /s</i>",
-		"<i>peak</i> 9<i> /s</i>",
+		"<i>onsets</i> 4.3<i> /s</i>",
+		"<i>peak</i> 5<i> /s</i>",
 		"<i>±</i> 0.01",
 		"<i>½/2×</i> 64/256",
 		"<i>period</i> 469<i> ms</i>",
@@ -391,13 +391,13 @@ test("B7 cells equal the old faceRhythm and faceNeck", () =>
 		["<i>low</i> E(8,8)", 1],
 		["<i>mid</i> E(8,8)", 1],
 		["<i>high</i> E(8,8)", 1],
-		["<i>swing</i> 50%", 2],
+		["<i>swing</i> 52%", 2],
 		["<i>bar</i> 16 steps<i> @128</i>", 3],
 	]);
 	assert.deepEqual(
 		t.neck.cells({ ...stats, neck: null }).map((c) => c.h),
 		["<i>groove</i> –", "<i>low</i> –", "<i>mid</i> –", "<i>high</i> –",
-			"<i>swing</i> 50%", "<i>bar</i> –<i> @128</i>"]);
+			"<i>swing</i> 52%", "<i>bar</i> –<i> @128</i>"]);
 });
 
 test("B8 readout equals the old readout branches", () =>
@@ -423,4 +423,42 @@ test("B8 readout equals the old readout branches", () =>
 	/* the create call hands one tile per id, in order */
 	assert.deepEqual(folder.tile_rhythm_create((id) =>
 		({ ...fake_tile_deps(id) })).map((x) => x.id), ["rhythm", "neck"]);
+});
+
+test("B9 the hand passing a lit dot swells it and sends out a ring", () =>
+{
+	const { stats, tempo } = drums();
+	/* the low ring is 0.42 * 42 out; step 4 sits at angle 0 (to the right);
+	 * its band is 0.746, so its dot is 1 + 2.2 * 0.746 px */
+	const x = 100 + 0.42 * 42;
+	const dot = 1 + 2.2 * 0.746;
+	const at_step4 = (log: string[]): number[][] =>
+		calls(log, "arc").filter((a) => near(a[0], x) && near(a[1], 50));
+
+	/* 1. at the pass (5500 ms, a quarter of the bar): glow, ring at the dot,
+	 * the dot itself 1.9 times its size */
+	const now = make({ feed: locked_feed(stats, tempo) });
+
+	now.neck.draw(5500, 0.016);
+	assert.deepEqual(at_step4(now.log).map((a) => a[2]).filter(
+		(r) => near(r, dot * 3.2) || near(r, dot) || near(r, dot * 1.9)).length,
+	3);
+	assert.ok(now.log.includes("strokeStyle = rgba(#ff0000,0.75)"));
+	/* 2. half the ring's time later: the ring is 3/4 of the way out and a
+	 * quarter as bright */
+	const later = make({ feed: locked_feed(stats, tempo) });
+
+	later.neck.draw(5670, 0.016);
+	assert.ok(at_step4(later.log).some((a) => near(a[2], dot + 0.75 * 9)));
+	const red = "strokeStyle = rgba(#ff0000,";
+	const alphas = later.log.filter((l) => l.startsWith(red))
+		.map((l) => Number(l.slice(red.length, -1)));
+
+	assert.ok(alphas.some((a) => near(a, 0.1875)));
+	/* 3. without a bar clock nothing swells and no ring is drawn */
+	const still = make({ feed: { ...locked_feed(stats, tempo),
+		bar_ms: () => NaN } });
+
+	still.neck.draw(5500, 0.016);
+	assert.deepEqual(at_step4(still.log).map((a) => a[2]), [dot]);
 });

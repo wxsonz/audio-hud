@@ -1,10 +1,14 @@
 // The rhythm necklace: the drum bands' onset energy, folded onto the steps of
 // one bar on a phase grid that follows the beat tracker, and named. The
 // design and its numbers are ported from the necklace lab's front.ts.
-import { NECK_SUB, ORATE, RATE } from "../../shared/index.ts";
+import { NECK_SUB, OLEN, ORATE, RATE } from "../../shared/index.ts";
 import type { t_neck } from "../../shared/index.ts";
 import type { t_fft } from "../fft/index.ts";
 import { theory_name_groove } from "../theory/index.ts";
+import { engine_down_alloc, engine_down_rot, engine_down_rotate }
+	from "./engine_downbeat.ts";
+import { engine_bpm_exact, engine_mod, ONSET_BACK }
+	from "./engine_state.ts";
 import type { t_engine, t_neck_vote } from "./engine_state.ts";
 
 /* Tunables (FLOW-4, decision 006). Frequencies in Hz, times in frames of the
@@ -26,14 +30,16 @@ export const NECK_TUNE =
 	peak_delta: 0.05,
 	/* memory of the ring, s */
 	decay_s: 8,
-	/* the fractional tempo: the median of the raw tempos within this many
-	 * BPM of the locked one, once there are bpm_min_raw of them */
-	bpm_window: 1.5,
-	bpm_min_raw: 4,
-	/* a step is lit when its 0..1 energy is above act_level and above the
-	 * layer's mean by act_over */
-	act_level: 0.55,
-	act_over: 0.15,
+	/* a step is lit when its 0..1 energy is above its layer's act_level
+	 * and above the layer's mean by its act_over (low, mid, high). Hats
+	 * are played on more steps than they are accented on, so the high
+	 * layer lights lower: on 23 annotated drum recordings
+	 * (docs/TRUTH-SET.md) 0.55 and 0.15 lit 3.7 of its steps where 6.5
+	 * are played, F1 65 % alone and 66 % with the band; 0.4 and 0 read 71 %
+	 * and 74 %. For the low and the mid layer 0.55 and 0.15 are the best
+	 * of 0.2 to 0.7 and 0 to 0.2 */
+	act_level: [0.55, 0.55, 0.4],
+	act_over: [0.15, 0.15, 0],
 	/* the namer's answers (once per 100 ms) vote for what is shown; a vote
 	 * fades over vote_n updates. A different groove or downbeat is shown
 	 * once its votes are switch_ratio times the shown one's and at least
@@ -41,6 +47,11 @@ export const NECK_TUNE =
 	vote_n: 15,
 	switch_ratio: 1.5,
 	switch_min: 3,
+	/* steps in a beat: a bar starts on a beat of the tempo. Before
+	 * 2026-12-11 it could start on any step, and on the 52 charted songs of
+	 * docs/TRUTH-SET.md it started on the tempo's off-beat in 22 % of the
+	 * views whose beat was right */
+	beat: 4,
 } as const;
 
 /* power bins kept from the 2048-point spectrum: 0..683, up to 16 kHz */
@@ -68,6 +79,7 @@ export function engine_neck_clear(e: t_engine): void
 	e.neckShown = null;
 	e.neckPrevOk = false;
 	e.neckHist = [[], [], []];
+	engine_down_alloc(e, 0);
 }
 
 /* Per band, the mean positive log-power jump since the previous frame. Both
@@ -138,15 +150,11 @@ function engine_neck_peaks(e: t_engine, o: number[]): number[]
 	return v;
 }
 
-function engine_mod(x: number, n: number): number
-{
-	return ((x % n) + n) % n;
-}
-
 /* the ring moves by `k` bins: what was at i + k is now at i, and so do the
  * downbeat and the candidate one, which are positions on it */
 function engine_neck_rotate(e: t_engine, k: number): void
 {
+	/* 1. the three drum rings */
 	for (const a of e.neck)
 	{
 		const old = Float64Array.from(a);
@@ -155,8 +163,10 @@ function engine_neck_rotate(e: t_engine, k: number): void
 		for (let i = 0; i < n; i++)
 			a[i] = old[engine_mod(i + k, n)];
 	}
+	/* 2. the harmony ring, the downbeat and the votes */
 	const R = e.neckSteps * NECK_SUB;
 
+	engine_down_rotate(e, k);
 	e.neckDown = engine_mod(e.neckDown - k, R);
 	for (const c of e.neckVotes)
 		c.down = engine_mod(c.down - k, R);
@@ -171,13 +181,9 @@ function engine_neck_rotate(e: t_engine, k: number): void
  * when the bar length changes, and the stored hits move with the anchor. */
 function engine_neck_grid(e: t_engine, steps: number, at: number): number
 {
-	/* 1. the period: median of the raw tempos near the lock */
-	const bpm = e.bpmLocked, R = steps * NECK_SUB;
-	const near = e.rawHist.filter((b) =>
-		Math.abs(b - bpm) < NECK_TUNE.bpm_window);
-	const bpm_f = near.length >= NECK_TUNE.bpm_min_raw
-		? engine_median(near) : bpm;
-	const P = (60 * ORATE) / bpm_f;
+	/* 1. the period: the exact tempo */
+	const R = steps * NECK_SUB;
+	const P = (60 * ORATE) / engine_bpm_exact(e);
 
 	/* 2. a new bar length starts a ring; a new period keeps the bar phase */
 	if (steps !== e.neckSteps || !e.neck.length)
@@ -188,6 +194,7 @@ function engine_neck_grid(e: t_engine, steps: number, at: number): number
 		e.neckRotRem = 0;
 		e.neckOff = 0;
 		e.neck = [0, 1, 2].map(() => new Float64Array(R));
+		engine_down_alloc(e, R);
 		e.neckDown = NaN;
 		e.neckVotes = [];
 	}
@@ -249,6 +256,7 @@ export function engine_neck_frame(
 {
 	const o = engine_neck_flux(e, f2, total);
 
+	e.onsetLow[(e.oCount - 1) % OLEN] = o ? o[0] : 0;
 	if (o)
 		engine_neck_add(e, engine_neck_peaks(e, o),
 			e.oCount - 1 - NECK_TUNE.peak_half);
@@ -311,13 +319,13 @@ function engine_neck_scale(a: number[]): number[]
 	return a.map((x) => (hi > lo ? (x - lo) / (hi - lo) : 0));
 }
 
-/* the steps of a 0..1 layer that are lit */
-function engine_neck_lit(a: number[]): number[]
+/* the steps of the 0..1 layer `band` that are lit */
+function engine_neck_lit(a: number[], band: number): number[]
 {
 	const mu = a.reduce((x, y) => x + y, 0) / a.length;
+	const level = NECK_TUNE.act_level[band], over = NECK_TUNE.act_over[band];
 
-	return a.map((x, k) =>
-		(x >= NECK_TUNE.act_level && x > mu + NECK_TUNE.act_over ? k : -1))
+	return a.map((x, k) => (x >= level && x > mu + over ? k : -1))
 		.filter((k) => k >= 0);
 }
 
@@ -409,11 +417,14 @@ export function engine_neck_update(e: t_engine): void
 			rot: engine_neck_step(e.neckDown, off, steps),
 		}
 		: undefined;
-	/* 3. the groove and the downbeat, shown once they hold */
-	const named = theory_name_groove(energy, steps, prev);
+	/* 3. the groove and the downbeat, shown once they hold. The grid's
+	 * step 0 is a beat of the tempo (engine_neck_grid), so the bar is
+	 * tried from the beats only: the hand and the beat agree */
+	const named = theory_name_groove(energy, steps, prev, NECK_TUNE.beat);
+	const rot = engine_down_rot(e, named.rot, off);
 
 	engine_neck_vote(e, named.groove,
-		engine_mod(named.rot * NECK_SUB - off, R), named.names);
+		engine_mod(rot * NECK_SUB - off, R), named.names);
 	const r = engine_neck_step(e.neckDown, off, steps);
 	/* 4. each layer 0..1 from the downbeat, with its lit steps */
 	const bands = energy.map((a) =>
@@ -448,7 +459,8 @@ export function engine_neck_view(e: t_engine): t_neck | null
 	const bar = (steps / 4) * e.neckP;
 	const pos0 = e.neckAnchor
 		+ ((shown.rot - e.neckOff / NECK_SUB) * bar) / steps;
-	const since_bar = ((((e.oCount - 1 - pos0) % bar) + bar) % bar) / ORATE;
+	const since_bar = engine_mod(e.oCount - 1 + ONSET_BACK - pos0, bar)
+		/ ORATE;
 
 	return {
 		steps,

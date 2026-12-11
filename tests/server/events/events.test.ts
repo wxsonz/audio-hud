@@ -62,27 +62,31 @@ function frame(name: string, data: string): string
 
 test(
 	"B1 When a client connects, then it gets : hi, then the latest " +
-	"now, chain, vis, theme, update that exist, in that order, then " +
-	"on_connect runs",
+	"boot, now, chain, vis, theme, update, look that exist, in that " +
+	"order, then on_connect runs",
 	() =>
 {
 	const events = events_create();
 	const client = make_client();
 	const seen: number[] = [];
 
+	events.publish("look", '{"main":{}}');
 	events.publish("update", '{"version":"1.2.0"}');
 	events.publish("vis", '{"on":true}');
 	events.publish("now", '{"title":"a"}');
+	events.publish("boot", '{"id":"x"}');
 	events.on_connect(() => seen.push(client.sent.length));
 	connect(events, client);
 	assert.deepEqual(client.sent, [
 		": hi\n\n",
+		frame("boot", '{"id":"x"}'),
 		frame("now", '{"title":"a"}'),
 		frame("vis", '{"on":true}'),
 		frame("update", '{"version":"1.2.0"}'),
+		frame("look", '{"main":{}}'),
 	]);
-	/* the hook ran after the four writes of the replay */
-	assert.deepEqual(seen, [4]);
+	/* the hook ran after the six writes of the replay */
+	assert.deepEqual(seen, [6]);
 });
 
 test("B2 When publish is called, then every connected client gets it", () =>

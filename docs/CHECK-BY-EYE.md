@@ -14,12 +14,12 @@ Same song, same position, same size. Differences of a pixel in text are fine; a 
 | Tile (key to see it) | Look at | Right looks like |
 |---|---|---|
 | Lane (top strip; card 27) | the whole-track waveform, the played part and the unplayed part, the playhead, the dim "ghost" of your last play of this track, the text on top | height = loudness (M), colour = low/mid/high mix of theme colours; the played part is brighter than the unplayed; the playhead moves smoothly with the song; the ghost only shows for a track you have played before (play one twice, 30 s or more each); text reads `title · artist` then `I TP LRA PLR BPM key`, then the tap and volume compensation. Colours, ghost, played/unplayed and playhead have no golden: compare with the old by eye |
-| Spectrogram (card 28) | colours, scrolling speed, the frequency chips on the left axis, pause | newest column at the right, smooth scroll with no seams or gaps while playing; same palette as old (`p` cycles palettes, `t` tilt, `[` `]` gain); the axis chips (20, 100, 1k, 10k) are in the same places; `space` pauses the picture, `space` again resumes it with no jump (the columns that arrived meanwhile are painted) |
+| Spectrogram (card 28) | colours, scrolling speed, the frequency chips on the left axis, pause | newest column at the right, smooth scroll with no seams or gaps while playing; same palettes as old (`p` cycles palettes, `t` tilt, `[` `]` gain); with `contrast: even` (the default, in the menu) every palette goes from the background to its top colour with no band that looks flat and no part that gets darker as it gets louder, on a dark and a light theme; flame's loudest parts are white-hot (near black on a light theme), not the theme's text colour; `contrast: as the theme` gives the old colours back; the axis chips (20, 100, 1k, 10k) are in the same places; `space` pauses the picture, `space` again resumes it with no jump (the columns that arrived meanwhile are painted); with "bands aligned in time" on (right-click the spectrogram), a snare hit is one upright stroke; off, its top leads its bottom by about 9 columns |
 | Stereo radar (card 29) | the square, the arcs, the trail | still a square, and the same size as in old (it is sized from its canvas height now, not from the main area: resize the window narrow and tall, and wide and short, and compare); mono music is a thin line straight up, wide music spreads left and right; the trail fades over about a second |
 | Loudness `loud` | the 20 s history of M, S and peak; the I line; the LRA band | same curves and rules (-14, -28, -42); numbers under it match old within the normal jitter |
 | Rhythm `rhythm` | onset function, beat grid, tempo votes, the pulse | the beat grid sits on the beats you hear and runs smoothly; BPM in the pulse (nerd full) is the same as old |
-| Rhythm necklace `neck` | circle with low/mid/high layers, the bar playhead | the playhead goes round once per bar; the groove name appears when it is sure and stays while the same beat plays; on a real track with a clear beat the kick, snare and hat layers (inner to outer) light their own steps and step 0 (top) is beat 1 |
-| Tone `tone` | long-term spectrum against pink, tilt/centroid/rolloff/bandwidth markers | same shape; the markers glide, they do not jump |
+| Rhythm necklace `neck` | circle with low/mid/high layers, the bar playhead | the playhead goes round once per bar; the groove name appears when it is sure and stays while the same beat plays; on a real track with a clear beat the kick, snare and hat layers (inner to outer) light their own steps and step 0 (top) is beat 1; each lit dot pops (swells, glows, throws a fading ring) just as the hand reaches it, in time with the hit, and the pop never smears into a trail at 60 fps |
+| Tone `tone` | long-term spectrum against pink, tilt/centroid/rolloff/bandwidth markers | same shape; the markers glide, they do not jump; with `smoothing: fast` (right-click) the curve and the balance bars follow a breakdown within about 2 s; with `smoothing: off` they jump with every update (10 a second) and hold nothing of what came before; the choice is still there after a reload |
 | Balance `bal` | 8 bands against pink, dB printed on the bars in full mode | same bars and labels |
 | Stereo width `stereo` | side share per band coloured by pan, the mono-bass zone | same four bands and colours; words "narrow / wide / very wide / mono" in the same places |
 | Harmony `harm` | circle of fifths with chroma and key, the live chord | key shown in the circle; the chord highlights follow the song |
@@ -74,3 +74,22 @@ These are new behaviour the human approved. Measured numbers are in `decisions/0
 - `POST /` is 404: only `GET /` serves the page. Nothing in the repo or the Spotify theme posts there.
 - The old `/hud.js`, `/dsp.js`, `/worker.js` routes are gone; the page loads its modules from `/ui/`, `/dsp/`, `/shared/`, `/lib/`.
 - `theme.json` is `data/theme.json`.
+
+## After the rhythm and harmony changes of 2026-12-11
+The numbers are in [TRUTH-SET.md](TRUTH-SET.md); these are what only eyes and ears can say.
+
+| Tile | Look at | Right looks like |
+|---|---|---|
+| Rhythm `rhythm` | the beat grid against what you hear, on a fast rock song | the flash is on the beat, not between beats, and stays there through a break; it is about 20 ms earlier than before, so a visual offset (`,` `.`) tuned by eye on the old beat may now be 20 ms too early |
+| Rhythm necklace `neck` | the bar playhead on a song with clear chord changes | the playhead is at the top when the chord changes; a 4/4 song shows 16 steps and does not fall to 12 |
+| Harmony `harm` | the chord name on distorted guitars | `E5`, `A5` where the guitars play root and fifth (before: a major chord); the two notes are outlined, not three |
+| Tone `tone` | the bass note under a busy mix | the note the bass plays, not the one a fifth above it |
+| Rhythm `rhythm` | the BPM on a song whose tempo you know | the song's own number (186, not 185); the beat grid does not creep against the music over a minute |
+| Rhythm `rhythm` | the flash through a verse where the off-beat is louder | it stays on the beat: no jump to the off-beat and back |
+| Rhythm necklace `neck` | the bar playhead against the beat flash | the playhead passes a quarter mark exactly when the beat flashes; it never runs half a beat apart from it |
+| Rhythm necklace `neck` | a beat with a hat on every eighth | the high layer lights most of the eighths (6 of 8 or so), not only the accented ones |
+| Rhythm necklace `neck` | a song that goes into bars of 3 for a passage | the ring goes to 12 steps about 5 s into the passage and back to 16 about 5 s after it |
+| Loudness `loud` | `crest` on a track with one channel much louder | the same as that channel alone would read (before: up to 3 dB more) |
+| Harmony `harm` | rain, applause or static, and the gap between two tracks | no chord and no key; a song's chord is back within a second or two of its first notes |
+| Harmony `harm` | a track of drums alone (a drum solo, a count-in of some bars) | the chord goes after about 4 s on most kits (a kit that rings near a note keeps one); with the band back it returns within a second or two |
+| Tone `tone` | the tilt in the first seconds of a track | it reads the track's tilt from the first second, not too bright for 10 s |

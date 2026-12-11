@@ -1,6 +1,6 @@
-// Tests of theory_name_groove (dsp/theory B8-B11): perturbed grooves, noise
-// controls, scale, 12-step bars and hysteresis. The suite is the necklace
-// lab's name.test.ts; the old binary naming got 85/165 and 51/60 on it.
+// Tests of theory_name_groove (dsp/theory B8-B11, B14): perturbed grooves,
+// noise controls, scale, 12-step bars, hysteresis, the downbeat's stride. The
+// suite is the lab's name.test.ts; the old naming got 85/165 and 51/60 on it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { theory_name_groove } from "../../../dsp/theory/index.ts";
@@ -262,4 +262,38 @@ test(
 
 	assert.equal(theory_name_groove(dembow, 16, r2.state).groove,
 		"dembow (reggaeton)");
+});
+
+test(
+	"B14 When stride is 4, then the downbeat is tried on every 4th step " +
+	"only: a groove a whole number of beats round reads as with 1, one an " +
+	"eighth round gets a rotation on a beat where 1 gives the eighth (the " +
+	"old namer ignored the stride and gave the eighth)",
+	() =>
+{
+	/* 1. every groove, every eighth round, named with every step and from
+	 * the beats only */
+	for (const g of GROOVES)
+	{
+		const clean = [hit_vec(g.kick), hit_vec(g.snare), hit_vec(g.hat)];
+
+		for (let r = 0; r < 16; r += 2)
+		{
+			const bands = clean.map((a) => rot_arr(a, r));
+			const one = theory_name_groove(bands, 16);
+			const four = theory_name_groove(bands, 16, undefined, 4);
+			const at = `${g.name} ${r} steps round`;
+
+			assert.equal(one.groove, g.name, at);
+			assert.equal(one.rot % 4, r % 4, at);
+			/* whole beats: the same answer; an eighth: a beat */
+			if (r % 4 === 0)
+			{
+				assert.equal(four.groove, one.groove, at);
+				assert.equal(four.rot, one.rot, at);
+			}
+			else
+				assert.equal(four.rot % 4, 0, `${at}: rotation ${four.rot}`);
+		}
+	}
 });

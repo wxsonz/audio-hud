@@ -3,15 +3,30 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import type { t_reply, t_request, t_route_entry } from "../http/index.ts";
 import { http_json } from "../http/index.ts";
+import { PLACE_MAIN, PLACE_PATTERN } from "../../shared/index.ts";
 
-const LAYOUT_NAME = "layout.json";
+/* the file of a place: layout.json for main, layout.<place>.json else */
+function layout_name(place: string): string
+{
+	return place === PLACE_MAIN ? "layout.json" : `layout.${place}.json`;
+}
+
+/* the place a request asks for: ?place=, main when absent; null when the
+ * name is not a place name (it names a file: checked here, CODE-6) */
+function layout_place(req: t_request): string | null
+{
+	const place = req.query.get("place") ?? PLACE_MAIN;
+
+	return PLACE_PATTERN.test(place) ? place : null;
+}
 
 /* the parsed file, or null when there is none or it is not JSON */
-function layout_read(conf_dir: string): unknown
+function layout_read(conf_dir: string, place: string): unknown
 {
 	try
 	{
-		return JSON.parse(readFileSync(`${conf_dir}/${LAYOUT_NAME}`, "utf8"));
+		return JSON.parse(
+			readFileSync(`${conf_dir}/${layout_name(place)}`, "utf8"));
 	}
 	catch
 	{
@@ -41,10 +56,10 @@ function layout_is_valid(body: unknown): boolean
 }
 
 /* the temp file sits in the same folder, so the rename is atomic (TS-9) */
-function layout_write(conf_dir: string, text: string): void
+function layout_write(conf_dir: string, place: string, text: string): void
 {
 	/* 1. the folder, then the temp file */
-	const file = `${conf_dir}/${LAYOUT_NAME}`;
+	const file = `${conf_dir}/${layout_name(place)}`;
 	const temp = `${file}.tmp`;
 
 	mkdirSync(conf_dir, { recursive: true });
@@ -53,22 +68,27 @@ function layout_write(conf_dir: string, text: string): void
 	renameSync(temp, file);
 }
 
-function layout_get(conf_dir: string): t_reply
+function layout_get(conf_dir: string, req: t_request): t_reply
 {
-	return http_json(200, layout_read(conf_dir) ?? {});
+	const place = layout_place(req);
+
+	if (place === null)
+		return http_json(400, { ok: false });
+	return http_json(200, layout_read(conf_dir, place) ?? {});
 }
 
 async function layout_put(conf_dir: string, req: t_request): Promise<t_reply>
 {
 	/* 1. check the body at the edge: anything else is a 400 */
+	const place = layout_place(req);
 	const body = layout_parse(await req.body());
 
-	if (!layout_is_valid(body))
+	if (place === null || !layout_is_valid(body))
 		return http_json(400, { ok: false });
 	/* 2. a failed write is a 500; the old file was not touched */
 	try
 	{
-		layout_write(conf_dir, JSON.stringify(body, null, 1));
+		layout_write(conf_dir, place, JSON.stringify(body, null, 1));
 	}
 	catch
 	{
@@ -83,7 +103,7 @@ export function layout_routes(conf_dir: string): t_route_entry[]
 		{
 			method: "GET",
 			path: "/layout",
-			handler: () => layout_get(conf_dir),
+			handler: (req) => layout_get(conf_dir, req),
 		},
 		{
 			method: "PUT",

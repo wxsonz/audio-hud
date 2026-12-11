@@ -3,7 +3,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as folder from "../../../ui/controls/index.ts";
 import type { t_stats } from "../../../shared/index.ts";
-import { OLD_HELP } from "./controls_help_old.ts";
 import
 {
 	event_on, fake_el, fake_win, fake_world,
@@ -457,25 +456,6 @@ test("B5 controls_track_card gives Title — Artist | I …"
 	}),
 	"Song — Band | I – LUFS (track) | TP – dBTP | LRA – LU | PLR – | PSR –"
 	+ " | DR – | – BPM | – (–) | – Hz centroid | side –%");
-	/* the help text is the old one, with the menu hint on its last line and
-		the v key after the layout keys */
-	assert.equal(folder.controls_help_html(), OLD_HELP.replace(
-		"hover anything for its value and what it means",
-		"hover anything for its value and what it means"
-		+ " · right-click for every control").replace(
-		"R      reset this layout",
-		"v      stack: auto (window shape) → side → top to bottom\n"
-		+ "g      lines 1–4: rows (columns when top to bottom);\n"
-		+ "       a dragged layout is dealt into lines again\n"
-		+ "R      reset this layout").replace(
-		"H / L  move it left / right (or drag it onto another)",
-		"H / L  move it left / right (it trades places)\n"
-		+ "drag   a module's middle: centre swaps, edge splits\n"
-		+ "       a module's edge: resize it (24 × 24 grid)")
-		.replace(
-		"p · t · [ ]  palette · tilt · gain     r  reset stats",
-		"p · t · [ ]  palette · tilt · gain     r  reset stats\n"
-		+ "D      copy diagnostics for a bug report (no titles)"));
 });
 
 test("B6 Double-click on a module opens the swap picker on its slot; a "
@@ -639,3 +619,140 @@ test("B11 The audio column's check for updates item says on or off, and a "
 	click("check for updates: off");
 	assert.ok(w.log.includes("update_check true"));
 });
+
+test("B12 The tone and balance module columns choose the smoothing, fast "
+	+ "or off, through set_tone_smooth; other modules have none", () =>
+{
+	const { w, win } = make();
+	const open = (id: string) => win.fire("contextmenu",
+		event_on({ dataset: { m: id } }, { clientX: 30, clientY: 20 }));
+	const click = (label: string) =>
+	{
+		const m = new RegExp(`data-c="(\\d+)">[●○] ${label}<`)
+			.exec(w.dom.ctx.html());
+
+		assert.ok(m, label);
+		w.dom.ctx.fire("mousedown", event_on({ dataset: { c: m[1] } }));
+	};
+
+	/* 1. tone lists the two, fast marked; loud has none */
+	open("tone");
+	assert.equal(w.dom.ctx.html().match(/smoothing/g)?.length, 2);
+	assert.match(w.dom.ctx.html(), /● smoothing: fast</);
+	assert.match(w.dom.ctx.html(), /○ smoothing: off</);
+	open("loud");
+	assert.doesNotMatch(w.dom.ctx.html(), /smoothing/);
+	/* 2. off from the balance module: asked for, marked next time */
+	open("bal");
+	click("smoothing: off");
+	assert.ok(w.log.includes("tone_smooth off"));
+	open("tone");
+	assert.match(w.dom.ctx.html(), /● smoothing: off</);
+	assert.match(w.dom.ctx.html(), /○ smoothing: fast</);
+});
+
+test("B16 The spectrogram's module column has bands aligned in time, the "
+	+ "page's setting marked; a click asks set_spec_align for the other", () =>
+{
+	const { w, win } = make();
+	const open = (id: string) => win.fire("contextmenu",
+		event_on({ dataset: { m: id } }, { clientX: 30, clientY: 20 }));
+	const click = (label: string) =>
+	{
+		const m = new RegExp(`data-c="(\\d+)">[●○] ${label}<`)
+			.exec(w.dom.ctx.html());
+
+		assert.ok(m, label);
+		w.dom.ctx.fire("mousedown", event_on({ dataset: { c: m[1] } }));
+	};
+
+	/* 1. off by default; other modules have no such item */
+	open("spec");
+	assert.match(w.dom.ctx.html(), /○ bands aligned in time</);
+	open("tone");
+	assert.doesNotMatch(w.dom.ctx.html(), /aligned/);
+	/* 2. on, marked next time; a second click turns it off */
+	open("spec");
+	click("bands aligned in time");
+	assert.ok(w.log.includes("spec_align true"));
+	open("spec");
+	assert.match(w.dom.ctx.html(), /● bands aligned in time</);
+	click("bands aligned in time");
+	assert.ok(w.log.includes("spec_align false"));
+});
+
+test("B13 The audio column's contrast item says even or as the theme; a "
+	+ "click asks for the other and repaints the spectrogram", () =>
+{
+	const { w, win } = make();
+	const open = () =>
+		win.fire("contextmenu", event_on(null, { clientX: 30, clientY: 20 }));
+	const click = (label: string) =>
+	{
+		const m = new RegExp(`data-c="(\\d+)">${label}<`)
+			.exec(w.dom.ctx.html());
+
+		assert.ok(m, label);
+		w.dom.ctx.fire("mousedown", event_on({ dataset: { c: m[1] } }));
+	};
+
+	open();
+	click("contrast: even");
+	assert.ok(w.log.includes("even_contrast false"));
+	assert.equal(w.log[w.log.length - 1], "redraw_spectrogram");
+	open();
+	click("contrast: as the theme");
+	assert.ok(w.log.includes("even_contrast true"));
+});
+
+test("B14 The layout column lists the places, this window's marked, and a "
+	+ "new place; a click asks to go there, or for a new one", () =>
+{
+	const { w, win } = make();
+	const open = () =>
+		win.fire("contextmenu", event_on(null, { clientX: 30, clientY: 20 }));
+	const click = (label: string) =>
+	{
+		const m = new RegExp(`data-c="(\\d+)">(?:[●○] )?${label}<`)
+			.exec(w.dom.ctx.html());
+
+		assert.ok(m, label);
+		w.dom.ctx.fire("mousedown", event_on({ dataset: { c: m[1] } }));
+	};
+
+	open();
+	assert.match(w.dom.ctx.html(), /○ place: desk2</);
+	assert.match(w.dom.ctx.html(), /● place: main</);
+	click("place: main");
+	assert.ok(!w.log.some((l) => l.startsWith("go_place")));
+	open();
+	click("place: desk2");
+	assert.ok(w.log.includes("go_place desk2"));
+	open();
+	click("new place \\(copy of this one\\)");
+	assert.ok(w.log.includes("new_place"));
+});
+
+test("B15 The help is a head line and five cards of key caps and what they "
+	+ "do; every key of the keys list is on it, escaped", () =>
+{
+	/* 1. the head and the cards, in order */
+	const html = folder.controls_help_html();
+	const titles = [...html.matchAll(/<h4>([^<]+)/g)].map((m) => m[1].trim());
+
+	assert.match(html, /^<header><b>audio-hud<\/b>/);
+	assert.match(html, /\? or Esc closes · right-click for every control/);
+	assert.deepEqual(titles,
+		["look around", "sound", "layout", "mouse", "visualizers"]);
+	/* 2. every key of B1 as a cap; < and > escaped */
+	const caps = [...html.matchAll(/<kbd>([^<]+)<\/kbd>/g)].map((m) => m[1]);
+
+	for (const key of ["n", "h", "l", "j", "k", "Esc", "?", "a", "f", ",",
+		".", "space", "p", "t", "[", "]", "r", "c", "D", "1–4", "s", "H", "L",
+		"+", "x", "&#60;", "&#62;", "o", "v", "g", "R", "drag", "hover"])
+		assert.ok(caps.includes(key), key);
+	assert.ok(!/<kbd>[<>]/.test(html));
+	/* 3. the visualizers' terms are words, not caps */
+	assert.match(html, /<i>rhythm necklace<\/i>/);
+});
+

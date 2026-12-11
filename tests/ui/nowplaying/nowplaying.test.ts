@@ -46,6 +46,8 @@ function make_rig(overrides: { embedded?: boolean; launcher_tap?: string;
 		on_chain_change: () => void calls.push("chain_change"),
 		on_theme: () => void calls.push("theme"),
 		on_update: (text) => void calls.push(`update:${text}`),
+		on_look: (text) => void calls.push(`look:${text}`),
+		on_boot: (text) => void calls.push(`boot:${text}`),
 	});
 
 	player.connect();
@@ -298,11 +300,17 @@ test("B8 A repeated now of a paused player marks nothing; a change does",
 	assert.equal(marks(), 4);
 });
 
-test("B9 an update event is handed to on_update as its JSON text", () =>
+test("B9 an update event is handed to on_update as its JSON text, a look "
+	+ "event to on_look, a boot event to on_boot", () =>
 {
 	const { calls, send } = make_rig();
 
 	send("update", '{"version":"1.2.0","url":"u"}');
+	send("look", '{"tilt":"0"}');
+	send("boot", '{"id":"a"}');
+	assert.ok(calls.includes('boot:{"id":"a"}'));
 	assert.deepEqual(calls.filter((c) => c.startsWith("update:")),
 		['update:{"version":"1.2.0","url":"u"}']);
+	assert.deepEqual(calls.filter((c) => c.startsWith("look:")),
+		['look:{"tilt":"0"}']);
 });

@@ -63,8 +63,13 @@ test("start-up: the layout file is read before the capture starts and the "
 	assert.ok(at("post start") < at("listen now"));
 	assert.ok(at("listen now") < at("fetch GET /library"));
 	assert.ok(at("fetch GET /theme") >= 0);
-	assert.deepEqual(h.posts.map((m) => m.t), ["reset", "start", "gain"]);
-	assert.deepEqual(h.posts[1], { t: "start", q: "tap=track" });
+	/* the saved smoothing and alignment go first, before any sound reaches
+	 * the engine */
+	assert.deepEqual(h.posts.map((m) => m.t),
+		["smooth", "align", "reset", "start", "gain"]);
+	assert.deepEqual(h.posts[0], { t: "smooth", name: "fast" });
+	assert.deepEqual(h.posts[1], { t: "align", on: false });
+	assert.deepEqual(h.posts[3], { t: "start", q: "tap=track" });
 	assert.ok(h.pending_frames() > 0, "mark_all asked for the first frame");
 });
 
@@ -254,3 +259,44 @@ async () =>
 	h.flush_later();
 	assert.equal(h.by_id("empty")?.classList.contains("on"), false);
 });
+
+test("places: a window in ?place=desk2 reads and saves desk2's layout and "
+	+ "look, and takes desk2's settings from the look event", async () =>
+{
+	/* 1. desk2's layout file is asked for */
+	const h = await started({ search: "?embed=1&place=desk2", storage: {} });
+
+	assert.ok(h.urls.includes("GET /layout?place=desk2"));
+	/* 2. main's look is not this window's; desk2's is */
+	h.event("look", { main: { tilt: "1" }, desk2: { tilt: "0" } });
+	h.fire("keydown", { key: "t", preventDefault: () => undefined });
+	assert.ok(h.urls.includes("PUT /look?place=desk2"));
+	assert.deepEqual(h.bodies["PUT /look"], { tilt: "1" });
+	/* 3. a bad place name is main; plain paths, as before */
+	const bad = await started({ search: "?place=../x" });
+
+	assert.ok(bad.urls.includes("GET /layout"));
+});
+
+test("look: smoothing and alignment from another window reach the worker",
+	async () =>
+	{
+		const h = await started({ storage: {} });
+
+		h.event("look", { main: { smooth: "off", align: "on" } });
+		assert.deepEqual(h.posts.slice(-2), [
+			{ t: "smooth", name: "off" }, { t: "align", on: true },
+		]);
+	});
+
+test("boot: the first boot id is this page's server; a new one reloads",
+	async () =>
+	{
+		const h = await started();
+
+		h.event("boot", { id: "a" });
+		h.event("boot", { id: "a" });
+		assert.ok(!h.order.includes("reload"));
+		h.event("boot", { id: "b" });
+		assert.ok(h.order.includes("reload"));
+	});

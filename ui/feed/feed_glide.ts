@@ -104,17 +104,21 @@ function glide_field(
 	return moved;
 }
 
+/* tone_glides false: the long-term spectrum, the balance and the tone
+ * numbers jump to their targets (the engine sends them raw) */
 export function glide_step(
-	g: t_glide_state, targets: t_glide_targets, dt_s: number): t_glide_flags
+	g: t_glide_state, targets: t_glide_targets, dt_s: number,
+	tone_glides: boolean): t_glide_flags
 {
 	const k_slow = lib_ease(dt_s, TAU_SLOW_S);
+	const k_tone = tone_glides ? k_slow : 1;
 	const k_radar = lib_ease(dt_s, TAU_RADAR_S);
 	const { radar, stats } = targets;
 	let tone_moved = false;
 
 	/* 1. the long-term spectrum and the radar */
 	const long_term = glide_array(
-		g.long_term, targets.long_term, k_slow, EPS_LONG_TERM);
+		g.long_term, targets.long_term, k_tone, EPS_LONG_TERM);
 	let radar_moved = glide_array(g.radar.x, radar.x, k_radar, EPS_RADAR_XY);
 
 	if (glide_array(g.radar.y, radar.y, k_radar, EPS_RADAR_XY))
@@ -125,11 +129,11 @@ export function glide_step(
 		return { tone: long_term, bal: false, stereo: radar_moved };
 
 	/* 2. the balance bands and the tone numbers (stats exist from here) */
-	const bal = glide_array(g.balance, stats.bal, k_slow, EPS_BALANCE);
+	const bal = glide_array(g.balance, stats.bal, k_tone, EPS_BALANCE);
 
 	for (const [key, eps] of TONE_FIELDS)
 	{
-		if (glide_field(g.tone, key, stats[key], { k: k_slow, eps }))
+		if (glide_field(g.tone, key, stats[key], { k: k_tone, eps }))
 			tone_moved = true;
 	}
 

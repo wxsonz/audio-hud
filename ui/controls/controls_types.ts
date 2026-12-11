@@ -27,6 +27,9 @@ export type t_controls_deps =
 	next_palette: () => string;
 	/* ui/theme: the palette in use, for the menu label */
 	palette_name: () => string;
+	/* ui/theme: even contrast or the palette as the theme has it */
+	even_contrast: () => boolean;
+	set_even_contrast: (on: boolean) => void;
 	reset_means: () => void;
 	post_worker: (msg: t_to_worker) => void;
 	apply_view: () => void;
@@ -37,6 +40,18 @@ export type t_controls_deps =
 		page stores it and tells the server) */
 	update_on: () => boolean;
 	set_update_check: (on: boolean) => void;
+	/* the smoothing of tone and balance, by its TONE_SMOOTH name: the page
+		saves it and tells the feed and the worker */
+	set_tone_smooth: (name: string) => void;
+	/* the spectrogram's bands aligned in time: the page saves it and tells
+		the worker */
+	set_spec_align: (on: boolean) => void;
+	/* the window's place, the places known, and the requests to open this
+		window in another place or a new copy of this one (ui/main) */
+	place: () => string;
+	places: () => string[];
+	go_place: (name: string) => void;
+	new_place: () => void;
 	/* the window's inner size, read at each placement */
 	viewport: () => { w: number; h: number };
 	/* run `fn` once after `ms` (the page's one timer for short tips) */

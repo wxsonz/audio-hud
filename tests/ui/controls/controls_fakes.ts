@@ -246,6 +246,7 @@ export function fake_world(): t_fake_world
 	/* 2. the deps */
 	/* the update check's setting, as the page keeps it */
 	const update = { on: true };
+	const contrast = { even: true };
 	const deps = {
 		dom: {
 			help: dom.help.el, picker: dom.picker.el, ctx_menu: dom.ctx.el,
@@ -304,11 +305,31 @@ export function fake_world(): t_fake_world
 			return Promise.reject(new Error("no"));
 		},
 		clear_ee: () => log.push("clear_ee"),
+		even_contrast: () => contrast.even,
+		set_even_contrast: (on: boolean) =>
+		{
+			contrast.even = on;
+			log.push(`even_contrast ${on}`);
+		},
 		update_on: () => update.on,
 		set_update_check: (on: boolean) =>
 		{
 			update.on = on;
 			log.push(`update_check ${on}`);
+		},
+		place: () => "main",
+		places: () => ["desk2", "main"],
+		go_place: (name: string) => void log.push(`go_place ${name}`),
+		new_place: () => void log.push("new_place"),
+		set_tone_smooth: (name: string) =>
+		{
+			view.set_tone_smooth(name);
+			log.push(`tone_smooth ${name}`);
+		},
+		set_spec_align: (on: boolean) =>
+		{
+			view.set_spec_align(on);
+			log.push(`spec_align ${on}`);
 		},
 		viewport: () => ({ w: 1000, h: 600 }),
 		later: (ms: number, fn: () => void) => void timers.push({ ms, fn }),

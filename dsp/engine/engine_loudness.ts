@@ -135,7 +135,6 @@ export function engine_push(e: t_engine, f: Float32Array): void
 		const kl = engine_kw(e.kst, l, 0), kr = engine_kw(e.kst, r, 8);
 
 		e.blkSum += kl * kl + kr * kr;
-		e.blkSq += (l * l + r * r) / 2;
 		e.cLR += l * r;
 		e.cLL += l * l;
 		e.cRR += r * r;
@@ -174,7 +173,8 @@ function engine_block(e: t_engine): void
 
 	e.tpBlocks[bi] = e.blkTp;
 	e.spkBlocks[bi] = e.blkSpk;
-	e.sqBlocks[bi] = e.blkSq / e.blkN;
+	e.sqBlocksL[bi] = e.cLL / e.blkN;
+	e.sqBlocksR[bi] = e.cRR / e.blkN;
 	e.hitBlocks[e.blocks % 10] = e.blkHits;
 	let mx = 0;
 
@@ -225,7 +225,6 @@ function engine_block(e: t_engine): void
 	e.blkN = 0;
 	e.blkTp = 0;
 	e.blkSpk = 0;
-	e.blkSq = 0;
 	e.blkHits = 0;
 	e.cLR = 0;
 	e.cLL = 0;

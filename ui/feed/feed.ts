@@ -30,6 +30,8 @@ export type t_feed = t_feed_view &
 {
 	on_message: (msg: t_from_worker) => void;
 	glide_step: (dt_s: number) => t_glide_flags;
+	/* false: tone and balance are drawn as they come, without the glide */
+	set_tone_glide: (on: boolean) => void;
 	set_offset_ms: (ms: number) => void;
 	clear_ee: () => void;
 };
@@ -53,6 +55,7 @@ type t_feed_state =
 	ee: t_ee_curve | null;
 	status: t_stream_state;
 	glide: t_glide_state;
+	tone_glides: boolean;
 };
 
 function feed_state_create(): t_feed_state
@@ -84,6 +87,7 @@ function feed_state_create(): t_feed_state
 			track: "connecting…", heard: "off", tap: "", sink: "", desc: "",
 		},
 		glide: glide_create(),
+		tone_glides: true,
 	};
 }
 
@@ -218,7 +222,11 @@ export function feed_create(deps: t_feed_deps): t_feed
 		glide_step: (dt_s) => glide_step(
 			f.glide,
 			{ long_term: f.long_term, radar: f.radar, stats: f.stats },
-			dt_s),
+			dt_s, f.tone_glides),
+		set_tone_glide: (on) =>
+		{
+			f.tone_glides = on;
+		},
 		set_offset_ms,
 		clear_ee: () =>
 		{

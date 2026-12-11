@@ -26,9 +26,9 @@ lib/               small helpers that know nothing about audio-hud
 dsp/               the pure analysis core: it also runs inside the browser worker
   fft/ theory/ engine/ transfer/
 server/            the local HTTP server; main.ts is its only wiring file
-  config/ exec/ http/ assets/ events/ kwin/ theme/ layout/ chain/ mpris/ capture/ tracklog/ win/ update/
+  config/ exec/ http/ assets/ events/ kwin/ theme/ layout/ look/ chain/ mpris/ capture/ tracklog/ win/ update/
 ui/                the page; main.ts is its only wiring file
-  page/ surface/ theme/ format/ view/ feed/ nowplaying/ playlog/ audio_clock/ schedule/ layout/
+  page/ surface/ theme/ format/ view/ look/ feed/ nowplaying/ playlog/ audio_clock/ schedule/ layout/
   controls/ arrange/ hover/ faces/ lane/ spectrogram/ radar/ winbar/ update/ tile_*/
 tests/<folder>/    tests mirror the tree; tests/golden pins what the pre-migration code did (its subject_*.ts map the old names to the new folders; do not edit the goldens); tests/support has fakes
 tools/check/       the check scripts (PROOF-4)

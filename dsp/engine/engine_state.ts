@@ -15,10 +15,30 @@ import
 import type { t_fft, t_ring, t_row_map } from "../fft/index.ts";
 import { engine_retune } from "./engine_harmony.ts";
 import { NECK_BINS, engine_neck_clear } from "./engine_necklace.ts";
+import { engine_tonal_span } from "./engine_tonal.ts";
 
 /* FFT sizes of the three tiers: lows, mids, highs */
 export const TIER_N = [8192, 2048, 512];
+/* How many hops back the column reads each tier when the tiers are aligned
+ * (engine_set_align). A window shows an event when its centre is on it:
+ * 4096 frames after it for the longest tier, whose rows then hold for 4
+ * hops, 1024 and 256 frames for the two shorter ones. An impulse is loudest
+ * 104, 19 and 8 ms after it (tests/dsp/engine/reference_spectrogram): 8 and
+ * 9 hops of 10.7 ms apart. Held back so, the three are within half a
+ * column of each other */
+export const ALIGN_HOPS = [0, 8, 9];
 export const RING = 1 << 15;
+/* the place of `x` on a ring of `n`: x modulo n, never negative */
+export function engine_mod(x: number, n: number): number
+{
+	return ((x % n) + n) % n;
+}
+
+/* An onset frame is the flux of a 2048-point window that ends with its hop:
+ * the sound it is about is at the window's centre, this many frames (hops)
+ * before that end. Measured on the 52 charted songs of docs/TRUTH-SET.md:
+ * without it the beat reads a median 18.3 ms late (2 hops are 21.3 ms). */
+export const ONSET_BACK = 2;
 /* frames in one block of the DR meter: 3 s */
 export const DR_BLOCK = RATE * 3;
 /* I, LRA and DR are measured over at most the last hour (FLOW-3): a longer
@@ -45,6 +65,14 @@ export type t_neck_shown =
 /* one answer of the necklace's namer and its fading vote */
 export type t_neck_vote = { groove: string; down: number; v: number };
 
+/* the time constants (s) engine_set_smooth takes; 0 is no average */
+export type t_engine_smooth = { lt_s: number; bal_s: number; feat_s: number };
+
+/* the smoothing of an engine nobody set: the analysis the goldens pin (the
+ * page always sends its own setting, TONE_SMOOTH, at start) */
+export const SMOOTH_DEFAULT: t_engine_smooth =
+	{ lt_s: 4, bal_s: 1.5, feat_s: 0.3 };
+
 export type t_engine =
 {
 	spectral: boolean;
@@ -62,7 +90,6 @@ export type t_engine =
 	blkN: number;
 	blkTp: number;
 	blkSpk: number;
-	blkSq: number;
 	blkHits: number;
 	cLR: number;
 	cLL: number;
@@ -79,7 +106,11 @@ export type t_engine =
 	shortTerm: number[];
 	tpBlocks: Float64Array;
 	spkBlocks: Float64Array;
-	sqBlocks: Float64Array;
+	/* each channel's mean square per block: the crest is the peak over
+	 * the RMS of the louder channel, not of both pooled (a silent channel
+	 * halved the RMS and read 3 dB of crest that is not there) */
+	sqBlocksL: Float64Array;
+	sqBlocksR: Float64Array;
 	hitBlocks: Float64Array;
 	blocks: number;
 	M: number;
@@ -107,6 +138,14 @@ export type t_engine =
 	rHi: number[];
 	/* per tier: row L, R, M, S */
 	tr: Float64Array[];
+	/* the column reads each tier as it was ALIGN_HOPS ago */
+	align: boolean;
+	/* per tier: its rows of the last ALIGN_HOPS + 1 hops, and the oldest */
+	trPast: Float64Array[][];
+	trOld: Float64Array[];
+	/* rowL, rowR, rowM, rowS; and the same of the aligned tiers */
+	rows: Float64Array[];
+	shown: Float64Array[];
 	rowL: Float64Array;
 	rowR: Float64Array;
 	rowM: Float64Array;
@@ -146,6 +185,12 @@ export type t_engine =
 	totS: number;
 	lowSide: number;
 	widthB: Float64Array;
+	/* smoothed mid and side power of each width band: widthB is their ratio */
+	widthM: Float64Array;
+	widthS: Float64Array;
+	/* the 2048 power spectrum, smoothed by featTau: centroid, flatness and
+	 * rolloff are read from it */
+	featP: Float64Array;
 	balP: Float64Array;
 	balDev: number[];
 	balRows: number[][];
@@ -153,6 +198,14 @@ export type t_engine =
 	/* long-term row power (linear EMA) */
 	lt: Float64Array;
 	ltInit: boolean;
+	/* hops the long-term spectrum has seen since it started */
+	ltN: number;
+	/* time constants (s) of the long-term spectrum, the balance bands and
+	 * centroid / rolloff / flatness: a setting, kept through a reset; 0 is
+	 * no average */
+	ltTau: number;
+	balTau: number;
+	featTau: number;
 	laneLo: number;
 	laneMid: number;
 	laneHi: number;
@@ -163,10 +216,25 @@ export type t_engine =
 	chromaFast: Float64Array;
 	chromaSlow: Float64Array;
 	chromaTmp: Float64Array;
+	/* notes or noise (engine_tonal.ts): the block of summed spectra, the
+	 * spectra in it, the smoothed flatness (NaN before the first block) */
+	tonalSum: Float64Array;
+	tonalN: number;
+	tonalFlat: number;
+	/* blocks in a row that read as noise */
+	tonalRun: number;
+	/* the grid of the peaks has been read once (engine_tonal.ts) */
+	tonalJudged: boolean;
+	/* the share of the last seconds that held notes, 0 to 1 */
+	tonalShare: number;
 	tuneRe: number;
 	tuneIm: number;
 	tuneN: number;
 	bassHz: number;
+	/* 8192 windows since one held a bass note (0: bassHz is this one's) */
+	bassGap: number;
+	/* the share of the last seconds whose window held a bass note */
+	bassShare: number;
 	chordCand: string;
 	chordCandN: number;
 	chordNow: t_chord_hit;
@@ -194,18 +262,44 @@ export type t_engine =
 	neckPrev: Float64Array;
 	neckPrevOk: boolean;
 	neckHist: number[][];
+	/* how much the harmony changes at each place of the bar, folded onto the
+	 * ring's bins like the drum onsets: [the chord change, the bass change] */
+	neckHarm: Float64Array[];
+	/* how many changes each of the two holds, faded like them: the ring's
+	 * sum over this is the mean change */
+	neckHarmN: [number, number];
+	/* the last 32 chroma frames (12 values each), the bass note's pitch class
+	 * at the last 16 (-1: none) and how many frames were written */
+	chromaRing: Float64Array;
+	bassRing: Int8Array;
+	chromaRingN: number;
 	keyNow: t_key_now;
 	keyTop: [string, number][];
 	/* onsets and tempo */
 	prevLog: Float64Array;
 	prevLogOk: boolean;
 	onset: Float64Array;
+	/* the kick band's flux of the same frames (the necklace's first band) */
+	onsetLow: Float64Array;
+	/* The beat's long memory: squared onset values folded onto one beat
+	 * (BEAT_TUNE.bins bins from beatAnchor, a frame index on a beat), the
+	 * fractional period they were folded at, and the locked tempo the fold
+	 * belongs to */
+	beatFold: Float64Array;
+	beatAnchor: number;
+	beatP: number;
+	beatFoldBpm: number;
 	oCount: number;
 	odfOut: number[];
 	votes: Float64Array;
 	bpmRaw: number;
 	bpmRawConf: number;
 	bpmLocked: number;
+	/* the exact tempo near the lock (the median of fineHist, the last comb
+	 * readings), NaN before the first; fineLock: the lock they belong to */
+	bpmFine: number;
+	fineHist: number[];
+	fineLock: number;
 	challenger: number;
 	challengeN: number;
 	silentFor: number;
@@ -222,6 +316,12 @@ export type t_engine =
 };
 
 /* the engine before the tables of its rows are filled */
+/* n arrays of len zeros */
+function engine_blank_rows(n: number, len: number): Float64Array[]
+{
+	return Array.from({ length: n }, () => new Float64Array(len));
+}
+
 function engine_blank(spectral: boolean): t_engine
 {
 	/* 1. every field at its start value */
@@ -241,7 +341,6 @@ function engine_blank(spectral: boolean): t_engine
 		blkN: 0,
 		blkTp: 0,
 		blkSpk: 0,
-		blkSq: 0,
 		blkHits: 0,
 		cLR: 0,
 		cLL: 0,
@@ -257,7 +356,8 @@ function engine_blank(spectral: boolean): t_engine
 		shortTerm: [],
 		tpBlocks: new Float64Array(30),
 		spkBlocks: new Float64Array(30),
-		sqBlocks: new Float64Array(30),
+		sqBlocksL: new Float64Array(30),
+		sqBlocksR: new Float64Array(30),
 		hitBlocks: new Float64Array(10),
 		blocks: 0,
 		M: -Infinity,
@@ -283,6 +383,11 @@ function engine_blank(spectral: boolean): t_engine
 		rLo: [0, 0, 0],
 		rHi: [0, 0, 0],
 		tr: TIER_N.map(() => new Float64Array(4 * ROWS)),
+		align: false,
+		trPast: ALIGN_HOPS.map((n) => engine_blank_rows(n + 1, 4 * ROWS)),
+		trOld: [],
+		rows: [],
+		shown: engine_blank_rows(4, ROWS),
 		rowL: new Float64Array(ROWS),
 		rowR: new Float64Array(ROWS),
 		rowM: new Float64Array(ROWS),
@@ -319,12 +424,19 @@ function engine_blank(spectral: boolean): t_engine
 		totS: 0,
 		lowSide: 0,
 		widthB: new Float64Array(4),
+		widthM: new Float64Array(4),
+		widthS: new Float64Array(4),
+		featP: new Float64Array(1025),
 		balP: new Float64Array(BAL.length),
 		balDev: new Array<number>(BAL.length).fill(0),
 		balRows: [],
 		widthRows: [],
 		lt: new Float64Array(ROWS),
 		ltInit: false,
+		ltN: 0,
+		ltTau: SMOOTH_DEFAULT.lt_s,
+		balTau: SMOOTH_DEFAULT.bal_s,
+		featTau: SMOOTH_DEFAULT.feat_s,
 		laneLo: 0,
 		laneMid: 0,
 		laneHi: 0,
@@ -334,10 +446,18 @@ function engine_blank(spectral: boolean): t_engine
 		chromaFast: new Float64Array(12),
 		chromaSlow: new Float64Array(12),
 		chromaTmp: new Float64Array(12),
+		tonalSum: new Float64Array(engine_tonal_span()[1]),
+		tonalN: 0,
+		tonalFlat: NaN,
+		tonalRun: 0,
+		tonalJudged: false,
+		tonalShare: 1,
 		tuneRe: 0,
 		tuneIm: 0,
 		tuneN: 0,
 		bassHz: NaN,
+		bassGap: Infinity,
+		bassShare: 1,
 		chordCand: "",
 		chordCandN: 0,
 		chordNow: { name: "", score: 0, tones: [], root: 0, q: "maj" },
@@ -361,17 +481,30 @@ function engine_blank(spectral: boolean): t_engine
 		neckPrev: new Float64Array(NECK_BINS),
 		neckPrevOk: false,
 		neckHist: [[], [], []],
+		neckHarm: [],
+		neckHarmN: [0, 0],
+		chromaRing: new Float64Array(32 * 12),
+		bassRing: new Int8Array(16),
+		chromaRingN: 0,
 		keyNow: ["", 0, 0, false],
 		keyTop: [],
 		prevLog: new Float64Array(1025),
 		prevLogOk: false,
 		onset: new Float64Array(OLEN),
+		onsetLow: new Float64Array(OLEN),
+		beatFold: new Float64Array(24),
+		beatAnchor: NaN,
+		beatP: NaN,
+		beatFoldBpm: NaN,
 		oCount: 0,
 		odfOut: [],
 		votes: new Float64Array(NB),
 		bpmRaw: NaN,
 		bpmRawConf: 0,
 		bpmLocked: NaN,
+		bpmFine: NaN,
+		fineHist: [],
+		fineLock: NaN,
 		challenger: NaN,
 		challengeN: 0,
 		silentFor: 0,
@@ -389,6 +522,9 @@ function engine_blank(spectral: boolean): t_engine
 export function engine_create(opts: t_engine_opts): t_engine
 {
 	const e = engine_blank(opts.spectral ?? true);
+
+	e.rows = [e.rowL, e.rowR, e.rowM, e.rowS];
+	e.trOld = [...e.tr];
 
 	/* 1. tier weights per row (lows below 250 Hz, highs above 3 kHz) and
 	 * the radar band of each row */
@@ -427,6 +563,25 @@ export function engine_create(opts: t_engine_opts): t_engine
 	e.widthRows = WIDTH_BANDS.map(([, f0, f1]) => fft_rows_in(f0, f1));
 	engine_retune(e, 0);
 	return e;
+}
+
+/* Whether the spectrogram's column shows the three tiers at one moment: the
+ * two shorter ones are held back until the longest window's centre is where
+ * theirs was, so a hit is one upright stroke about 100 ms after it, not a
+ * slanted one from 8 ms on. Radar, lanes and features stay as they are. */
+export function engine_set_align(e: t_engine, on: boolean): void
+{
+	e.align = on;
+}
+
+/* how fast the long-term spectrum, the balance bands and centroid, rolloff
+ * and flatness follow the music: time constants in seconds, 0 for none (the
+ * caller checks them) */
+export function engine_set_smooth(e: t_engine, taus: t_engine_smooth): void
+{
+	e.ltTau = taus.lt_s;
+	e.balTau = taus.bal_s;
+	e.featTau = taus.feat_s;
 }
 
 /* The volume reading lags the real change by up to a poll: peaks taken with
@@ -482,6 +637,12 @@ export function engine_reset(e: t_engine): void
 	e.lraCache = [NaN, NaN, NaN];
 	/* 2. tuning, key, chords, progression, mode, necklace */
 	e.chromaSlow.fill(0);
+	e.tonalSum.fill(0);
+	e.tonalN = 0;
+	e.tonalFlat = NaN;
+	e.tonalRun = 0;
+	e.tonalJudged = false;
+	e.tonalShare = 1;
 	e.tuneRe = 0;
 	e.tuneIm = 0;
 	e.tuneN = 0;
@@ -499,6 +660,8 @@ export function engine_reset(e: t_engine): void
 	/* 3. tempo */
 	e.votes.fill(0);
 	e.bpmLocked = NaN;
+	e.bpmFine = NaN;
+	e.fineHist = [];
 	e.bpmRaw = NaN;
 	e.challenger = NaN;
 	e.challengeN = 0;
@@ -509,5 +672,13 @@ export function engine_reset(e: t_engine): void
 	/* 4. long-term spectrum */
 	e.lt.fill(0);
 	e.ltInit = false;
+	e.ltN = 0;
 	e.heard = false;
+}
+
+/* the tempo as exactly as it is known: the comb's reading (engine_rhythm.ts)
+ * once there is one, the lock (a whole BPM) before that */
+export function engine_bpm_exact(e: t_engine): number
+{
+	return Number.isFinite(e.bpmFine) ? e.bpmFine : e.bpmLocked;
 }

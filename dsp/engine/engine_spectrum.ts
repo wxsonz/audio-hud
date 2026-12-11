@@ -2,7 +2,7 @@
 // spectral, stereo and balance features.
 import { HOP, OLEN, ORATE, RADAR_BANDS, RADAR_FLOOR, RATE, ROWS }
 	from "../../shared/index.ts";
-import { lib_ease, lib_mean, lib_pdb } from "../../lib/index.ts";
+import { lib_ease, lib_pdb } from "../../lib/index.ts";
 import { fft_analyse, fft_row_freq } from "../fft/index.ts";
 import type { t_fft } from "../fft/index.ts";
 import { engine_pitch, engine_slow_tick, engine_chord_step }
@@ -13,6 +13,9 @@ import type { t_engine } from "./engine_state.ts";
 
 /* below this peak a hop counts as digital silence */
 const SILENT_PEAK = 3e-5;
+/* hops until the longest window (8192 frames) holds only the sound that
+ * started the long-term spectrum */
+const LT_FILL = 16;
 
 /* The sum of the weighted bins of each row of tier t. */
 function engine_tier_rows(e: t_engine, t: number, fft: t_fft): void
@@ -69,6 +72,14 @@ function engine_radar_update(e: t_engine): void
 	}
 }
 
+/* the middle value: of an even count, the mean of the two in the middle */
+function engine_median(a: number[]): number
+{
+	const s = [...a].sort((x, y) => x - y), h = s.length >> 1;
+
+	return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+}
+
 /* make room for one column: nobody drained, so drop the oldest half */
 function engine_column_room(e: t_engine): void
 {
@@ -86,41 +97,75 @@ function engine_column_room(e: t_engine): void
 		e.colFirstHop = e.hops - 1;
 }
 
-/* combine the tiers into one column and the radar bands */
-function engine_column(e: t_engine): void
+/* each row's L, R, M, S: the three tiers by their weights */
+function engine_mix(e: t_engine, t: Float64Array[], out: Float64Array[]): void
+{
+	const tw = e.tierW, [t0, t1, t2] = t, [o_l, o_r, o_m, o_s] = out;
+
+	for (let r = 0; r < ROWS; r++)
+	{
+		const w0 = tw[r], w1 = tw[ROWS + r], w2 = tw[2 * ROWS + r], q = r * 4;
+
+		o_l[r] = w0 * t0[q] + w1 * t1[q] + w2 * t2[q];
+		o_r[r] = w0 * t0[q + 1] + w1 * t1[q + 1] + w2 * t2[q + 1];
+		o_m[r] = w0 * t0[q + 2] + w1 * t1[q + 2] + w2 * t2[q + 2];
+		o_s[r] = w0 * t0[q + 3] + w1 * t1[q + 3] + w2 * t2[q + 3];
+	}
+}
+
+/* keep this hop's rows of each tier; trOld is each tier ALIGN_HOPS ago */
+function engine_tier_keep(e: t_engine): void
+{
+	for (let t = 0; t < 3; t++)
+	{
+		const past = e.trPast[t], len = past.length;
+
+		past[e.hops % len].set(e.tr[t]);
+		e.trOld[t] = past[(e.hops + 1) % len];
+	}
+}
+
+/* one column of the spectrogram from the rows' L, R, M, S */
+function engine_column_put(e: t_engine, rows: Float64Array[]): void
 {
 	/* 1. where the column goes */
-	const tw = e.tierW, [t0, t1, t2] = e.tr;
-	let lo = 0, mid = 0, hi = 0;
+	const [row_l, row_r, row_m, row_s] = rows;
 
 	engine_column_room(e);
 	const o = e.colN++ * ROWS;
 
-	e.bL.fill(0);
-	e.bR.fill(0);
-	e.bM.fill(0);
-	e.bS.fill(0);
-	/* 2. each row: tier-weighted L, R, M, S, then its column values */
+	/* 2. each row: level, and direction as two signed bytes */
 	for (let r = 0; r < ROWS; r++)
 	{
-		const w0 = tw[r], w1 = tw[ROWS + r], w2 = tw[2 * ROWS + r], q = r * 4;
-		const L = w0 * t0[q] + w1 * t1[q] + w2 * t2[q];
-		const R = w0 * t0[q + 1] + w1 * t1[q + 1] + w2 * t2[q + 1];
-		const M = w0 * t0[q + 2] + w1 * t1[q + 2] + w2 * t2[q + 2];
-		const S = w0 * t0[q + 3] + w1 * t1[q + 3] + w2 * t2[q + 3];
-
-		e.rowL[r] = L;
-		e.rowR[r] = R;
-		e.rowM[r] = M;
-		e.rowS[r] = S;
-		const p = (L + R) / 2, d = lib_pdb(p);
+		const L = row_l[r], R = row_r[r], M = row_m[r], S = row_s[r];
+		const d = lib_pdb((L + R) / 2);
 
 		e.lastCol[r] = d;
 		e.colDb[o + r] = d;
 		e.colDx[o + r] = Math.round(((R - L) / (R + L + 1e-20)) * 127);
 		e.colDy[o + r] = Math.round(((M - S) / (M + S + 1e-20)) * 127);
-		/* 3. lane power below 250 Hz, up to 4 kHz, above; radar sums */
-		const f = fft_row_freq(r);
+	}
+}
+
+/* combine the tiers into one column and the radar bands */
+function engine_column(e: t_engine): void
+{
+	/* 1. the rows now, and the column: of the tiers at one moment when
+	 * they are aligned */
+	let lo = 0, mid = 0, hi = 0;
+
+	engine_mix(e, e.tr, e.rows);
+	if (e.align)
+		engine_mix(e, e.trOld, e.shown);
+	engine_column_put(e, e.align ? e.shown : e.rows);
+	e.bL.fill(0);
+	e.bR.fill(0);
+	e.bM.fill(0);
+	e.bS.fill(0);
+	/* 2. lane power below 250 Hz, up to 4 kHz, above; radar sums */
+	for (let r = 0; r < ROWS; r++)
+	{
+		const p = (e.rowL[r] + e.rowR[r]) / 2, f = fft_row_freq(r);
 
 		if (f < 250)
 			lo += p;
@@ -130,10 +175,10 @@ function engine_column(e: t_engine): void
 			hi += p;
 		const b = e.bandOf[r];
 
-		e.bL[b] += L;
-		e.bR[b] += R;
-		e.bM[b] += M;
-		e.bS[b] += S;
+		e.bL[b] += e.rowL[r];
+		e.bR[b] += e.rowR[r];
+		e.bM[b] += e.rowM[r];
+		e.bS[b] += e.rowS[r];
 	}
 	e.laneLo += lo;
 	e.laneMid += mid;
@@ -218,6 +263,7 @@ export function engine_hop(e: t_engine): void
 	engine_tier_rows(e, 1, f2);
 	fft_analyse(f5, e.ring, end, mask);
 	engine_tier_rows(e, 2, f5);
+	engine_tier_keep(e);
 	/* 3. column and radar */
 	engine_column(e);
 	/* 4. level from the 2048 spectrum; silence keeps the last readings */
@@ -242,15 +288,19 @@ function engine_features(e: t_engine, f2: t_fft, f8: t_fft | null): void
 {
 	/* 1. smoothing factors */
 	const dt = HOP / RATE;
-	const a = lib_ease(dt, 0.3), slow = lib_ease(dt, 1.5);
+	const a = lib_ease(dt, 0.3), slow = lib_ease(dt, e.balTau);
+	const af = lib_ease(dt, e.featTau);
 	const df2 = RATE / f2.n;
 
-	/* 2. centroid, flatness, rolloff (2048) */
+	/* 2. centroid, flatness, rolloff of the smoothed 2048 spectrum: a loud
+	 * hop weighs more than a quiet one, as it does in the sound */
+	const fp = e.featP;
 	let sp = 0, sfp = 0, s_log = 0, s_lin = 0, n_log = 0;
 
 	for (let k = 1; k <= f2.half; k++)
 	{
-		const p = f2.pSum[k], f = k * df2;
+		fp[k] += (f2.pSum[k] - fp[k]) * af;
+		const p = fp[k], f = k * df2;
 
 		sp += p;
 		sfp += p * f;
@@ -265,21 +315,21 @@ function engine_features(e: t_engine, f2: t_fft, f8: t_fft | null): void
 
 	for (let k = 1; k <= f2.half; k++)
 	{
-		acc += f2.pSum[k];
+		acc += fp[k];
 		if (acc >= 0.95 * sp)
 		{
 			roll = k * df2;
 			break;
 		}
 	}
-	e.centroid += (sfp / sp - e.centroid) * a;
-	e.flatness += (Math.exp(s_log / n_log) / (s_lin / n_log + 1e-30)
-		- e.flatness) * a;
-	e.rolloff += (roll - e.rolloff) * a;
+	e.centroid = sfp / sp;
+	e.flatness = Math.exp(s_log / n_log) / (s_lin / n_log + 1e-30);
+	e.rolloff = roll;
 	/* 3. stereo totals and per-band width, from the rows */
 	engine_features_stereo(e, a, lib_ease(dt, 1));
 	/* 4. tonal balance vs pink (rows are pink-flat, so a band's mean row
-	 * power is its level per octave) */
+	 * power is its level per octave), against the median band: an empty
+	 * band (no sub, a low-passed top) then moves only its own bar */
 	e.balRows.forEach((rows, b) =>
 	{
 		let s = 0;
@@ -289,11 +339,16 @@ function engine_features(e: t_engine, f2: t_fft, f8: t_fft | null): void
 		e.balP[b] += (s / rows.length - e.balP[b]) * slow;
 	});
 	const bal_db = Array.from(e.balP, (p) => lib_pdb(p));
-	const ref = lib_mean(bal_db);
+	const ref = engine_median(bal_db);
 
 	e.balDev = bal_db.map((v) => v - ref);
-	/* 5. long-term spectrum (cutoff, slope) */
-	const al = e.ltInit ? lib_ease(dt, 4) : 1;
+	/* 5. long-term spectrum (cutoff, slope). It starts as the plain mean of
+	 * what it has seen, once the longest window (LT_FILL hops) is full of
+	 * the sound: started from the first hop it held a window that was mostly
+	 * the silence before, and the 4 s average took 10 s to forget it (pink
+	 * noise read 0.08 dB per octave too bright at 11 s) */
+	const seen = ++e.ltN - LT_FILL;
+	const al = seen < 1 ? 1 : Math.max(lib_ease(dt, e.ltTau), 1 / seen);
 
 	for (let r = 0; r < ROWS; r++)
 		e.lt[r] += ((e.rowL[r] + e.rowR[r]) / 2 - e.lt[r]) * al;
@@ -322,7 +377,8 @@ function engine_features_stereo(e: t_engine, a: number, aw: number): void
 	e.totR += (R - e.totR) * a;
 	e.totM += (M - e.totM) * a;
 	e.totS += (S - e.totS) * a;
-	/* 2. side share of each width band */
+	/* 2. side share of each width band: the ratio of the smoothed powers, so
+	 * a loud hop weighs more than a quiet one */
 	e.widthRows.forEach((rows, i) =>
 	{
 		let m = 0, s = 0;
@@ -332,8 +388,10 @@ function engine_features_stereo(e: t_engine, a: number, aw: number): void
 			m += e.rowM[r];
 			s += e.rowS[r];
 		}
-		if (m + s > 1e-12)
-			e.widthB[i] += (s / (m + s) - e.widthB[i]) * aw;
+		e.widthM[i] += (m - e.widthM[i]) * aw;
+		e.widthS[i] += (s - e.widthS[i]) * aw;
+		if (e.widthM[i] + e.widthS[i] > 1e-12)
+			e.widthB[i] = e.widthS[i] / (e.widthM[i] + e.widthS[i]);
 	});
 	e.lowSide = e.widthB[0];
 }

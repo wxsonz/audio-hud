@@ -1,7 +1,7 @@
-// The help text and the track card: pure strings.
+// The help and the track card: pure strings.
 import
 {
-	format_num, format_signed,
+	format_escape, format_num, format_signed,
 } from "../format/index.ts";
 import { lib_is_finite } from "../../lib/index.ts";
 import type { t_card_input, t_diag_input } from "./controls_types.ts";
@@ -10,52 +10,105 @@ import type { t_card_input, t_diag_input } from "./controls_types.ts";
 export const HINT_TEXT =
 	"? keys · right-click menu · drag a module to move it, its edge to resize";
 
-/* the keys, one line per row; the last row is completed in the function */
-const HELP_LINES: string[] = [
-	"<b>audio-hud</b>  measured on the audio clock in a worker "
-		+ "· every number names its tap",
-	"",
-	"<b>keys</b>",
-	"n      nerd: visuals → numbers → numbers + visuals",
-	"h / l  focus a module     j / k  deeper / shallower",
-	"?      this help          Esc    back to glance",
-	"a      tap: pre-EE ↔ post-EE      c  copy a track card",
-	"f      sources: one app, several, or all but some",
-	", / .  beat offset −/+ 5 ms       space  pause",
-	"p · t · [ ]  palette · tilt · gain     r  reset stats",
-	"D      copy diagnostics for a bug report (no titles)",
-	"",
-	"<b>layout</b>  (saved to ~/.config/audio-hud/layout.json)",
-	"1–4    switch layout: mix · theory · groove · everything",
-	"s      swap the focused visualizer (or double-click it)",
-	"H / L  move it left / right (it trades places)",
-	"drag   a module's middle: centre swaps, edge splits",
-	"       a module's edge: resize it (24 × 24 grid)",
-	"+ / x  add a visualizer after it / remove it",
-	"< / >  narrower / wider      o  only in nerd mode",
-	"v      stack: auto (window shape) → side → top to bottom",
-	"g      lines 1–4: rows (columns when top to bottom);",
-	"       a dragged layout is dealt into lines again",
-	"R      reset this layout",
-	"",
-	"<b>visualizers</b>",
-	"spectrogram · stereo radar · loudness · rhythm · tone",
-	"balance · stereo width · harmony · track radar · chain",
-	"chord functions  roman numerals coloured by job: tonic",
-	"                 subdominant · dominant · borrowed; named",
-	"                 loops (王道進行, 丸サ進行, Axis, ii–V–I…)",
-	"scale · mode     12 degrees above the tonic, mode outlined,",
-	"                 its colour note lit (Dorian = raised 6th)",
-	"rhythm necklace  one bar per layer on a circle: low · mid ·",
-	"                 high; clave, tresillo, dembow, E(k,n)",
-	"hover anything for its value and what it means",];
+/* one row of the help: the keys (or a word: drag, hover) and what they do;
+ * a row with no keys goes on across the whole card */
+type t_help_row = [keys: string[], text: string];
+/* a card: its title, a dim note after it, its rows */
+type t_help_card = [title: string, note: string, rows: t_help_row[]];
 
-const HELP_TAIL_OLD = "hover anything for its value and what it means";
-const HELP_TAIL_NEW = HELP_TAIL_OLD + " · right-click for every control";
+const HELP_HEAD = "measured on the audio clock in a worker "
+	+ "· every number names its tap";
+const HELP_CLOSE = "? or Esc closes · right-click for every control";
 
+/* the cards, in reading order: they fill as many columns as fit */
+const HELP_CARDS: t_help_card[] = [
+	["look around", "", [
+		[["n"], "nerd: visuals → numbers → numbers + visuals"],
+		[["h", "l"], "focus a module"],
+		[["j", "k"], "deeper / shallower"],
+		[["Esc"], "back to glance"],
+		[["?"], "this help"],
+	]],
+	["sound", "", [
+		[["a"], "tap: pre-EE ↔ post-EE"],
+		[["f"], "sources: one app, several, or all but some"],
+		[[",", "."], "beat offset −/+ 5 ms"],
+		[["space"], "pause"],
+		[["p", "t"], "palette · tilt"],
+		[["[", "]"], "gain −/+ 6 dB"],
+		[["r"], "reset stats"],
+		[["c"], "copy a track card"],
+		[["D"], "copy diagnostics for a bug report (no titles)"],
+	]],
+	["layout", "saved per place in ~/.config/audio-hud", [
+		[["1–4"], "switch layout: mix · theory · groove · everything"],
+		[["s"], "swap the focused visualizer (or double-click it)"],
+		[["H", "L"], "move it left / right (it trades places)"],
+		[["+", "x"], "add a visualizer after it / remove it"],
+		[["<", ">"], "narrower / wider"],
+		[["o"], "only in nerd mode"],
+		[["v"], "stack: auto (window shape) → side → top to bottom"],
+		[["g"], "lines 1–4: rows (columns when top to bottom); "
+			+ "a dragged layout is dealt into lines again"],
+		[["R"], "reset this layout"],
+	]],
+	["mouse", "", [
+		[["drag"], "a module's middle: centre swaps, edge splits"],
+		[["drag"], "a module's edge: resize it (24 × 24 grid)"],
+		[["double-click"], "swap the module"],
+		[["hover"], "anything: its value and what it means"],
+		[["right-click"], "the menu: every control"],
+	]],
+	["visualizers", "", [
+		[[], "spectrogram · stereo radar · loudness · rhythm · tone · "
+			+ "balance · stereo width · harmony · track radar · chain"],
+		[["chord functions"], "roman numerals coloured by job: tonic · "
+			+ "subdominant · dominant · borrowed; named loops (王道進行, "
+			+ "丸サ進行, Axis, ii–V–I…)"],
+		[["scale · mode"], "12 degrees above the tonic, mode outlined, its "
+			+ "colour note lit (Dorian = raised 6th)"],
+		[["rhythm necklace"], "one bar per layer on a circle: low · mid · "
+			+ "high; clave, tresillo, dembow, E(k,n)"],
+	]],
+];
+
+/* the visualizers' rows name a module, not a key: a word, not a key cap */
+const HELP_TERMS = "visualizers";
+
+/* one row: the key caps (or the term), then the text */
+function help_row_html(row: t_help_row, terms: boolean): string
+{
+	const [keys, text] = row;
+	const what = `<span>${format_escape(text)}</span>`;
+
+	if (keys.length === 0)
+		return `<span class="hw">${format_escape(text)}</span>`;
+	const caps = keys.map((k) => terms
+		? `<i>${format_escape(k)}</i>`
+		: `<kbd>${format_escape(k)}</kbd>`).join("");
+
+	return `<span class="hk">${caps}</span>${what}`;
+}
+
+/* the help: a head line, then one card per group (ui/page/style.css lays
+ * the cards out in as many columns as the window has room for) */
 export function controls_help_html(): string
 {
-	return HELP_LINES.join("\n").replace(HELP_TAIL_OLD, HELP_TAIL_NEW);
+	/* 1. the head: the name, what it measures, how to close */
+	const head = `<header><b>audio-hud</b><span>${HELP_HEAD}</span>`
+		+ `<span class="hx">${format_escape(HELP_CLOSE)}</span></header>`;
+	/* 2. the cards */
+	const cards = HELP_CARDS.map(([title, note, rows]) =>
+	{
+		const terms = title === HELP_TERMS;
+		const em = note ? ` <em>${format_escape(note)}</em>` : "";
+		const body = rows.map((r) => help_row_html(r, terms)).join("");
+
+		return `<section><h4>${title}${em}</h4><div class="hg">${body}</div>`
+			+ "</section>";
+	}).join("");
+
+	return `${head}<div class="hc">${cards}</div>`;
 }
 
 /* "–" for a number that is not finite */

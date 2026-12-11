@@ -11,6 +11,7 @@ import { exec_create } from "./exec/index.ts";
 import { http_create } from "./http/index.ts";
 import { kwin_start } from "./kwin/index.ts";
 import { layout_routes } from "./layout/index.ts";
+import { look_start } from "./look/index.ts";
 import { mpris_start } from "./mpris/index.ts";
 import { theme_route, theme_watch } from "./theme/index.ts";
 import { tracklog_open, tracklog_routes } from "./tracklog/index.ts";
@@ -28,6 +29,11 @@ const config = config_read(process.env, process.platform, homedir(), repo_dir);
 const exec = exec_create();
 const events = events_create();
 const quantum = await chain_default_quantum(exec);
+/* this start's id: a page that sees it change reloads (decision 015); the
+ * clock and the pid are read here, in the shell */
+events.publish("boot", JSON.stringify({
+	id: `${Date.now().toString(36)}-${process.pid}`,
+}));
 const has_clients = (): boolean => events.client_count() > 0;
 /* the update check: asked once a day while a page is connected */
 const update = update_start({
@@ -45,6 +51,10 @@ const routes: t_route_entry[] = [
 		app_theme_file: `${config.repo_dir}/data/theme.json`,
 	}),
 	...layout_routes(config.conf_dir),
+	...look_start({
+		conf_dir: config.conf_dir,
+		publish: (json) => events.publish("look", json),
+	}).routes(),
 	...tracklog_routes(tracklog_open(config.data_dir)),
 	events.route(),
 	update.route(),

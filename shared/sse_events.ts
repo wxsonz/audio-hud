@@ -1,5 +1,6 @@
 // Server-sent events on GET /events: `event: <name>\ndata: <json>\n\n`.
 // The server sends the latest of each on connect. FIELDS.md has the meanings.
+import type { t_boot, t_look_event } from "./look_json.ts";
 
 /* what the player (MPRIS or Windows media controls) is doing */
 export type t_now =
@@ -102,7 +103,8 @@ export type t_update_info =
 	url: string;
 };
 
-export type t_event_name = "now" | "chain" | "vis" | "theme" | "update";
+export type t_event_name =
+	"boot" | "now" | "chain" | "vis" | "theme" | "update" | "look";
 
 export type t_event_payload =
 {
@@ -111,4 +113,6 @@ export type t_event_payload =
 	vis: t_vis;
 	theme: t_theme_changed;
 	update: t_update_info;
+	look: t_look_event;
+	boot: t_boot;
 };

@@ -11,8 +11,16 @@ const NECK_R = [0.42, 0.68, 0.94];
 const LAYERS = ["low", "mid", "high"];
 /* the sixteenth names inside a beat: 1, 1e, 1&, 1a */
 const BEAT_PARTS = ["", "e", "&", "a"];
+/* when the hand passes a dot: it swells and glows for about SWELL_MS, and a
+ * ring runs out from it for RIPPLE_MS, RIPPLE_PX wide at the end */
+const SWELL_MS = 90;
+const RIPPLE_MS = 340;
+const RIPPLE_PX = 9;
 
 type t_neck_geom = { cx: number; cy: number; r: number };
+
+/* how long ago the hand passed each step: the bar phase and the bar length */
+type t_neck_hand = { phase: number; bar_ms: number };
 
 function neck_geom(d: t_tile_deps): t_neck_geom
 {
@@ -66,12 +74,69 @@ function neck_draw_frame(
 	}
 }
 
+/* where the hand is in the bar (0 to 1) and how long a bar is; null
+ * without a bar clock */
+function neck_hand(d: t_tile_deps, now: number): t_neck_hand | null
+{
+	const bar_wall = d.feed.bar_wall_ms();
+	const bar_ms = d.feed.bar_ms();
+
+	if (!lib_is_finite(bar_wall) || !lib_is_finite(bar_ms) || !(bar_ms > 0))
+		return null;
+	return {
+		phase: ((((now - bar_wall) % bar_ms) + bar_ms) % bar_ms) / bar_ms,
+		bar_ms,
+	};
+}
+
+/* ms since the hand last passed step k; Infinity without a bar clock */
+function neck_hand_ago(
+	hand: t_neck_hand | null, k: number, steps: number): number
+{
+	if (hand === null)
+		return Infinity;
+	const behind = (((hand.phase - k / steps) % 1) + 1) % 1;
+
+	return behind * hand.bar_ms;
+}
+
+/* the tick on a lit dot the hand just passed: a glow, then a ring running
+ * out from it and fading */
+function neck_draw_tick(
+	d: t_tile_deps,
+	tick: { x: number; y: number; dot: number; col: string; ago: number }): void
+{
+	/* 1. long after the hand, nothing */
+	const { x, y, dot, col, ago } = tick;
+	const ctx = d.ctx;
+	const dpr = d.surface.dpr();
+
+	if (!(ago < RIPPLE_MS))
+		return;
+	/* 2. the glow: a soft disc under the dot, gone in a few SWELL_MS */
+	const glow = Math.exp(-ago / SWELL_MS);
+
+	ctx.fillStyle = d.theme.rgba(col, 0.3 * glow);
+	ctx.beginPath();
+	ctx.arc(x, y, dot * (1.6 + 1.6 * glow), 0, 2 * Math.PI);
+	ctx.fill();
+	/* 3. the ring: fast out, slowing down (ease out), fading as it goes */
+	const t = ago / RIPPLE_MS;
+	const out = 1 - (1 - t) * (1 - t);
+
+	ctx.strokeStyle = d.theme.rgba(col, 0.75 * (1 - t) * (1 - t));
+	ctx.lineWidth = Math.max(0.5, 1.5 - t) * dpr;
+	ctx.beginPath();
+	ctx.arc(x, y, dot + out * RIPPLE_PX * dpr, 0, 2 * Math.PI);
+	ctx.stroke();
+}
+
 /* the shape of one layer's active steps, then a dot per step */
 function neck_draw_layer(
 	d: t_tile_deps, geom: t_neck_geom, nk: t_neck,
-	layer: { b: number; col: string }): void
+	layer: { b: number; col: string; hand: t_neck_hand | null }): void
 {
-	const { b, col } = layer;
+	const { b, col, hand } = layer;
 	const ctx = d.ctx;
 	const dpr = d.surface.dpr();
 	const rr = NECK_R[b] * geom.r;
@@ -103,36 +168,44 @@ function neck_draw_layer(
 		ctx.lineWidth = 1.5 * dpr;
 		ctx.stroke();
 	}
-	/* 2. a dot per step, bigger and brighter where the band is strong */
+	/* 2. a dot per step, bigger and brighter where the band is strong; the
+	 * hand that just passed it makes it swell, a lit one also rings */
 	for (let k = 0; k < nk.steps; k++)
 	{
 		const v = nk.bands[b][k];
 		const [x, y] = at(k);
+		const lit = active.includes(k);
+		const ago = neck_hand_ago(hand, k, nk.steps);
+		const swell = Math.exp(-ago / SWELL_MS);
+		const dot = (1 + 2.2 * v) * dpr;
+		const grow = (lit ? 0.9 : 0.4 * v) * swell;
 
-		if (active.includes(k))
+		if (lit)
+		{
+			neck_draw_tick(d, { x, y, dot, col, ago });
 			ctx.fillStyle = col;
+		}
 		else
-			ctx.fillStyle = d.theme.rgba(col, 0.2 + 0.45 * v);
+		{
+			ctx.fillStyle = d.theme.rgba(col, 0.2 + (0.45 + 0.35 * swell) * v);
+		}
 		ctx.beginPath();
-		ctx.arc(x, y, (1 + 2.2 * v) * dpr, 0, 2 * Math.PI);
+		ctx.arc(x, y, dot * (1 + grow), 0, 2 * Math.PI);
 		ctx.fill();
 	}
 }
 
 /* a line from the centre to where we are in the bar */
 function neck_draw_playhead(
-	d: t_tile_deps, geom: t_neck_geom, now: number): void
+	d: t_tile_deps, geom: t_neck_geom, hand: t_neck_hand | null): void
 {
-	const bar_wall = d.feed.bar_wall_ms();
-	const bar_ms = d.feed.bar_ms();
 	const ctx = d.ctx;
 
 	/* 1. no bar clock, no playhead */
-	if (!lib_is_finite(bar_wall) || !lib_is_finite(bar_ms) || !(bar_ms > 0))
+	if (hand === null)
 		return;
 	/* 2. the line from the centre to the phase of the bar */
-	const phase = ((((now - bar_wall) % bar_ms) + bar_ms) % bar_ms) / bar_ms;
-	const a = -Math.PI / 2 + phase * 2 * Math.PI;
+	const a = -Math.PI / 2 + hand.phase * 2 * Math.PI;
 
 	ctx.strokeStyle = d.theme.rgba(d.theme.roles().accent, 0.85);
 	ctx.lineWidth = d.surface.dpr();
@@ -203,12 +276,13 @@ function neck_draw(d: t_tile_deps, now: number): void
 	}
 	/* 3. the layers in the theme's frequency code, the playhead, the name */
 	const colors = [roles.red, roles.yellow, roles.cyan];
+	const hand = neck_hand(d, now);
 
 	nk.bands.forEach((_band, b) =>
 	{
-		neck_draw_layer(d, geom, nk, { b, col: colors[b] });
+		neck_draw_layer(d, geom, nk, { b, col: colors[b], hand });
 	});
-	neck_draw_playhead(d, geom, now);
+	neck_draw_playhead(d, geom, hand);
 	if (nk.groove)
 		neck_draw_groove(d, geom, nk.groove);
 }

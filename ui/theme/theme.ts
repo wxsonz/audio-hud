@@ -7,7 +7,10 @@ import {
 	theme_colours_of, theme_dir_rgb, theme_freq_rgb, theme_hex, theme_rgba,
 } from "./theme_colour.ts";
 import type { t_colours } from "./theme_colour.ts";
-import { theme_build_lut, theme_palettes_of } from "./theme_palettes.ts";
+import
+{
+	EVEN_FULL_RANGE, theme_build_lut, theme_palettes_of,
+} from "./theme_palettes.ts";
 import type { t_palettes } from "./theme_palettes.ts";
 
 export type t_theme_deps =
@@ -25,6 +28,13 @@ export type t_theme = t_theme_view &
 	resolve: (json_text: string) => void;
 	next_palette: () => string;
 	set_palette: (name: string) => void;
+	/* even contrast (true, the default) or the palette as the theme has it;
+	 * saved as palette.even */
+	even_contrast: () => boolean;
+	set_even_contrast: (on: boolean) => void;
+	/* read the palette and the contrast from the store again (another
+	 * window changed them, ui/look) and rebuild the lookup table */
+	reload_look: () => void;
 };
 
 /* the /theme reply as far as this folder reads it */
@@ -40,6 +50,7 @@ type t_state =
 	colours: t_colours;
 	palettes: t_palettes;
 	palette_name: string;
+	even: boolean;
 	follow_ghostty: boolean;
 	lut: Uint8ClampedArray;
 	band_colors: string[];
@@ -71,6 +82,7 @@ export function theme_create(deps: t_theme_deps): t_theme
 		colours: theme_colours_of(roles),
 		palettes: theme_palettes_of(roles),
 		palette_name: "theme",
+		even: deps.store.get("palette.even") !== "0",
 		follow_ghostty: true,
 		lut: new Uint8ClampedArray(256 * 3),
 		band_colors: [],
@@ -95,6 +107,14 @@ export function theme_create(deps: t_theme_deps): t_theme
 		resolve: (json_text) => theme_resolve(s, deps, json_text),
 		next_palette: () => theme_next(s, deps),
 		set_palette: (name) => theme_set_palette(s, deps, name),
+		even_contrast: () => s.even,
+		set_even_contrast: (on) =>
+		{
+			s.even = on;
+			deps.store.set("palette.even", on ? "1" : "0");
+			theme_build_palette(s, s.palette_name);
+		},
+		reload_look: () => theme_reload_look(s, deps),
 	};
 }
 
@@ -153,9 +173,13 @@ function theme_is_dark(bg: string): boolean
 /* the lookup table and the band colours of one palette */
 function theme_build_palette(s: t_state, name: string): void
 {
-	/* 1. the lookup table (an unknown name reads as theme) */
+	/* 1. the lookup table (an unknown name reads as theme); viridis is the
+	 * fixed reference and already even, so it is never changed */
 	s.palette_name = name;
-	theme_build_lut(s.palettes[name] ?? s.palettes.theme, s.lut);
+	theme_build_lut(s.palettes[name] ?? s.palettes.theme, s.lut, {
+		even: s.even && name !== "viridis",
+		full: EVEN_FULL_RANGE.includes(name),
+	});
 
 	/* 2. one colour per radar band, along the frequency map */
 	s.band_colors = [];
@@ -232,6 +256,17 @@ function theme_next(s: t_state, deps: t_theme_deps): string
 
 	theme_set_palette(s, deps, name);
 	return name;
+}
+
+/* the palette of the current source and the contrast, as the store has them
+ * now; an unknown palette name keeps the one in use */
+function theme_reload_look(s: t_state, deps: t_theme_deps): void
+{
+	const saved = deps.store.get(theme_pal_key(s)) ?? "";
+
+	s.even = deps.store.get("palette.even") !== "0";
+	theme_build_palette(s,
+		PALETTE_NAMES.includes(saved) ? saved : s.palette_name);
 }
 
 /* choose a palette, save it for the current source, build it */

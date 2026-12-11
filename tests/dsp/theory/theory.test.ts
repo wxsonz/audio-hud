@@ -197,3 +197,75 @@ test(
 	}
 	assert.deepEqual(romans, golden_read("theory_roman_of"));
 });
+
+test(
+	"B12 When two chords are the same notes, or share all but one, then " +
+	"the bass note ranks the chord on it first; a chord over another of " +
+	"its notes still reads as itself, with its own score",
+	() =>
+{
+	/* 1. E F# B: Esus2 over E, Bsus4 over B */
+	const sus = new Array(12).fill(0);
+
+	for (const pc of [4, 6, 11])
+		sus[pc] = 1;
+	assert.equal(theory_best_chord(sus, undefined, 4).name, "Esus2");
+	assert.equal(theory_best_chord(sus, undefined, 11).name, "Bsus4");
+	/* 2. E G# B with C# at 0.8: E over E, C#m7 over C# */
+	const e_major = new Array(12).fill(0);
+
+	for (const pc of [4, 8, 11])
+		e_major[pc] = 1;
+	e_major[1] = 0.8;
+	assert.equal(theory_best_chord(e_major, undefined, 4).name, "E");
+	assert.equal(theory_best_chord(e_major, undefined, 1).name, "C#m7");
+	/* 3. C E G over E is C, scored as without a bass */
+	const c_major = new Array(12).fill(0);
+
+	for (const pc of [0, 4, 7])
+		c_major[pc] = 1;
+	const over_e = theory_best_chord(c_major, undefined, 4);
+
+	assert.equal(over_e.name, "C");
+	assert.equal(over_e.score, theory_best_chord(c_major).score);
+});
+
+test(
+	"B13 When a root and its fifth stand alone, with the faint second and " +
+	"major third their own harmonics add, then the chord is the power " +
+	"chord, numbered with the class of the key's chord on its degree; a " +
+	"third at half the root's level still makes a triad",
+	() =>
+{
+	/* 1. E B, with F# at 0.3 and G# at 0.2 */
+	const power = new Array(12).fill(0);
+
+	power[4] = 1;
+	power[11] = 1;
+	power[6] = 0.3;
+	power[8] = 0.2;
+	const hit = theory_best_chord(power);
+
+	assert.equal(hit.name, "E5");
+	assert.equal(hit.q, "5");
+	assert.deepEqual(hit.tones, [4, 11]);
+	/* 2. in C major it is iii5, in E major I5; outside the key it reads
+	 * as a major chord would */
+	assert.equal(theory_roman_of(0, false, 4, "5").roman, "iii5");
+	assert.equal(theory_roman_of(4, false, 4, "5").roman, "I5");
+	assert.equal(theory_roman_of(0, false, 4, "5").kind, "tonic");
+	assert.equal(theory_roman_of(0, false, 1, "5").kind,
+		theory_roman_of(0, false, 1, "maj").kind);
+	/* 3. with a real third it is the triad */
+	power[8] = 0.5;
+	assert.equal(theory_best_chord(power).name, "E");
+	power[8] = 0;
+	power[7] = 0.5;
+	assert.equal(theory_best_chord(power).name, "Em");
+	/* 4. one note alone is no power chord: the fifth has to be there */
+	const lone = new Array(12).fill(0);
+
+	lone[4] = 1;
+	lone[11] = 0.1;
+	assert.notEqual(theory_best_chord(lone).q, "5");
+});

@@ -1,10 +1,10 @@
 // Tests of ui/audio_clock, one per behaviour of its CONTRACT.md (PROOF-2).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RATE } from "../../../shared/index.ts";
+import { RATE, ROWS, TONE_SMOOTH } from "../../../shared/index.ts";
 import type { t_from_worker } from "../../../shared/index.ts";
 import { golden_encode, golden_read, golden_sha } from "../../golden/golden.ts";
-import { concat, pink, silence, sine } from "../../golden/signals.ts";
+import { concat, mix, pink, silence, sine } from "../../golden/signals.ts";
 import { bytes_of, flush, harness_create } from "./clock_harness.ts";
 import type { t_harness } from "./clock_harness.ts";
 
@@ -459,4 +459,88 @@ test(
 		assert.ok(got.length < old.length);
 		/* the same engine, so the last chunks are the same bytes */
 		assert.equal(got[got.length - 1], old[old.length - 1]);
+	});
+
+test(
+	"B8 When smooth arrives, then the engine takes that row of TONE_SMOOTH; "
+	+ "a name not there is the first row",
+	async () =>
+	{
+		/* 1. clocks on the same sound, a 100 Hz tone over pink that plays
+		 * 2 s of 4: one not told, the others told a name */
+		const sig = mix(pink(4, 0.005, 3), concat(sine(100, -10, 2),
+			silence(2)));
+		const row = Math.floor((ROWS * Math.log(100 / 20)) / Math.log(1000));
+		const lt_after = async (name: string | null): Promise<number> =>
+		{
+			const h = await started();
+
+			if (name !== null)
+				h.clock.handle({ t: "smooth", name });
+			await feed_chunks(h, sig);
+			h.fire(100);
+			const all = h.of("stats") as t_stats_msg[];
+
+			return all[all.length - 1].lt[row];
+		};
+		const plain = await lt_after(null);
+
+		/* 2. fast has let go of the tone (the engine's own default holds
+		 * it); off has let go of it all; nonsense is the first row */
+		const fast = await lt_after("fast");
+
+		assert.ok(plain - fast > 5);
+		assert.ok(fast - await lt_after("off") > 5);
+		assert.equal(await lt_after("nonsense"), await lt_after(
+			TONE_SMOOTH[0][0]));
+	});
+
+/* the hop of the loudest column of the row nearest `hz` (the first, if it
+ * holds) */
+function loudest_hop(h: t_harness, hz: number): number
+{
+	const row = Math.floor((ROWS * Math.log(hz / 20)) / Math.log(1000));
+	let best = -Infinity;
+	let at = -1;
+
+	for (const m of h.of("cols") as t_cols_msg[])
+		for (let i = 0; i < m.n; i++)
+			if (m.db[i * ROWS + row] > best)
+			{
+				best = m.db[i * ROWS + row];
+				at = m.first_hop + i;
+			}
+	return at;
+}
+
+test(
+	"B9 When align arrives on, then the spectrogram's mids and highs show a "
+	+ "click about 90 ms later and its lows do not move; off is the default",
+	async () =>
+	{
+		/* 1. a 1 ms click after 1 s of silence, with align not told, on and
+		 * off: the loudest hop of a low, a mid and a high row */
+		const sig = concat(silence(1), new Float32Array(96).fill(0.9),
+			silence(1));
+		const hops_of = async (on: boolean | null): Promise<number[]> =>
+		{
+			const h = await started();
+
+			if (on !== null)
+				h.clock.handle({ t: "align", on });
+			await feed_chunks(h, sig);
+			return [100, 1000, 10000].map((hz) => loudest_hop(h, hz));
+		};
+		const plain = await hops_of(null);
+		const on = await hops_of(true);
+
+		/* 2. the lows stay, mids and highs wait 7..10 hops of 10.7 ms */
+		assert.equal(on[0], plain[0]);
+		for (const k of [1, 2])
+		{
+			assert.ok(on[k] - plain[k] >= 7, `${on[k]} vs ${plain[k]}`);
+			assert.ok(on[k] - plain[k] <= 10, `${on[k]} vs ${plain[k]}`);
+		}
+		/* 3. off is the default again */
+		assert.deepEqual(await hops_of(false), plain);
 	});

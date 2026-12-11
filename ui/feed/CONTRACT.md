@@ -10,6 +10,7 @@ Hold the latest analysis data from the worker and the eased copies the tiles dra
 - `feed_create(deps) -> t_feed`: `deps = { now_ms, mark, on_cols, on_lane, on_stats }`; `t_feed` = `t_feed_view` plus the requests below
 - `t_feed.on_message(msg: t_from_worker)`: store it, forward `cols` and `lane` through the callbacks, mark the canvases of `feed_marks`
 - `t_feed.glide_step(dt_s) -> { tone, bal, stereo }`: move every display copy toward its target; each flag says that group is still moving
+- `t_feed.set_tone_glide(on)`: false draws the long-term spectrum, the balance and the tone numbers as they come (smoothing off); true (the start) glides them
 - `t_feed.set_offset_ms(ms)`: the visual beat offset (from `ui/view`), applied to `beat_wall_ms` and `bar_wall_ms`
 - `t_feed.clear_ee()`: forget the Easy Effects curve (nerd mode off)
 
@@ -26,6 +27,7 @@ Hold the latest analysis data from the worker and the eased copies the tiles dra
 - **B5** When `cols` or `lane` arrives, then the callback gets it unchanged; the feed keeps no copy of columns (the spectrogram owns them).
 - **B6** `loudness_history()` is a 200-entry ring of M, S, peak per lane point; `odf()` a 1024-entry ring; the newest is at `(count - 1) % length`.
 - **B7** When `status` arrives, then `stream_status()` reflects it (`track` live|reconnecting|off, `heard`, `tap`, `sink`, `desc`).
+- **B8** When `set_tone_glide(false)` is called, then one `glide_step` puts the long-term spectrum, the balance and the tone numbers on their targets (their flags then go false); the radar and the stereo side still glide; `set_tone_glide(true)` brings the glide back.
 
 ## Rules here
 - FLOW-1: only the feed writes this data; tiles read through `t_feed_view`.

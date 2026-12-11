@@ -43,7 +43,7 @@ Invariants are at the end.
 | `PLR` | number | dB | eng | tiles, playlog | `TPmax - I` |
 | `PSR` | number | dB | eng | tiles, playlog | peak-to-short-term, last 3 s |
 | `DR` | number | dB | eng | tiles, playlog | dynamic range (TT meter) over at most the last hour, NaN until 2 blocks |
-| `crest` | number | dB | eng | tiles, playlog | peak over RMS, last 3 s |
+| `crest` | number | dB | eng | tiles, playlog | peak over RMS, last 3 s: the largest sample of either channel over the RMS of the louder channel |
 | `overs`, `clips` | number | samples | eng | tiles | samples over 1.0, and at or above 0.9999, since reset |
 | `hits` | number | per s | eng | tiles | limiter hits: samples within 0.5 dB of the 3 s peak |
 | `side` | number | 0..1 | eng | tiles, playlog | side share of energy (S / (M + S)) |
@@ -51,30 +51,30 @@ Invariants are at the end.
 | `monoLoss` | number | dB | eng | tiles | level lost when summed to mono |
 | `lr` | number | dB | eng | tiles | R minus L level |
 | `lowSide` | number | 0..1 | eng | tiles, playlog | side share below 120 Hz |
-| `widthBands` | number[4] | 0..1 | eng | tiles | side share per `WIDTH_BANDS` |
-| `centroid` | number | Hz | eng | tiles, playlog | spectral centroid (2048) |
+| `widthBands` | number[4] | 0..1 | eng | tiles | side share of the energy of each `WIDTH_BANDS` band (1 s) |
+| `centroid` | number | Hz | eng | tiles, playlog | spectral centroid of the smoothed 2048 spectrum |
 | `rolloff` | number | Hz | eng | tiles | frequency below which 95 % of energy lies |
 | `flatness` | number | 0..1 | eng | tiles, playlog | spectral flatness, 100 Hz - 16 kHz |
 | `slope` | number | dB/oct | eng | tiles, playlog | long-term tilt; pink = -3 |
 | `cutoff` | number | Hz | eng | tiles, playlog | highest row within 35 dB of the 1-8 kHz mean; NaN until measured |
 | `steep` | boolean | - | eng | tiles | the cutoff is a brick wall (>25 dB drop over 12 rows) |
-| `bal` | number[8] | dB | eng | tiles, playlog | deviation of each `BAL` band from the mean of all bands (0 = pink) |
-| `bpm` | number | BPM | eng | tiles, playlog, ctrl | locked tempo; NaN = not locked |
+| `bal` | number[8] | dB | eng | tiles, playlog | deviation of each `BAL` band from the median band (0 = pink) |
+| `bpm` | number | BPM | eng | tiles, playlog, ctrl | locked tempo: the exact tempo near the lock, rounded to a whole BPM; NaN = not locked |
 | `bpmRaw`, `bpmConf` | number | BPM, 0..1 | eng | tiles | best raw tempo this half second and its confidence |
 | `challenger`, `challengeN` | number | BPM, updates | eng | tiles | tempo trying to take over and how many updates it has won |
 | `stability` | number | BPM | eng | tiles | std-dev of recent raw tempos |
 | `swing` | number | % | eng | tiles, playlog | off-beat position, 50 = straight; NaN = unknown |
-| `meter` | number | beats/bar | eng | tiles | 3 or 4 |
+| `meter` | number | beats/bar | eng | tiles | 3 or 4: 3 when the onsets and the kick band repeat every 3 and 6 beats 1.3 times better than every 2 and 4, over the last 9 and the last 14 beats |
 | `onsetRate` | number | per s | eng | tiles, playlog | onsets per second, last 4 s |
 | `onsetPeak` | number | per s | eng | tiles, playlog | highest onset density in one second |
 | `chroma` | number[12] | 0..1 | eng | tiles | fast pitch-class profile, C first |
-| `chord`, `chordScore`, `chordTones`, `chordRoot`, `chordQ` | string, 0..1, pc[], pc, quality | - | eng | tiles | best chord now; shown when score > 0.6 |
+| `chord`, `chordScore`, `chordTones`, `chordRoot`, `chordQ` | string, 0..1, pc[], pc, quality | - | eng | tiles | best chord now ("" where the sound is noise or drums alone: nothing stands out as a note, or the peaks share no grid of 12 notes); shown when score > 0.6. Quality `5` is the power chord (root and fifth, no third); the bass note ranks chords, it does not change the score |
 | `chords` | string[<=4] | - | eng | tiles | the last distinct held chords |
-| `key`, `keyScore`, `keyRoot`, `keyMinor` | string, 0..1, pc, bool | - | eng | tiles, playlog | estimated key ("" until found) and its correlation |
+| `key`, `keyScore`, `keyRoot`, `keyMinor` | string, 0..1, pc, bool | - | eng | tiles, playlog | estimated key ("" until found, and after 14 s with hardly a note; it does not listen to noise) and its correlation |
 | `camelot`, `relKey` | string | - | eng | tiles, playlog | Camelot code and relative key |
 | `keyTop` | [string, number][] | r | eng | tiles | best three keys with scores |
 | `tune`, `a4` | number | cents, Hz | eng | tiles, playlog | tuning offset and the A4 it implies |
-| `bass`, `bassHz` | string, number | note, Hz | eng | tiles | strongest bass note |
+| `bass`, `bassHz` | string, number | note, Hz | eng | tiles | the note of 31-123 Hz whose harmonics together are strongest (a higher bass reads an octave down), and its frequency from its strongest harmonic; "" and NaN once no frame has held a bass note for 1 s |
 | `roman`, `func`, `kind` | string | - | eng | tiles | current chord as a roman numeral, its function and kind |
 | `timeline` | `t_chord_step[]` | s | eng | tiles | last 8 held chords with roman numerals and hold time `dur` |
 | `prog` | `t_prog` + `romans` or null | - | eng | tiles | matched named progression or unnamed loop |
@@ -82,7 +82,7 @@ Invariants are at the end.
 | `prof` | number[12] | share | eng | tiles | pitch-class profile of the whole track, sums to 1 |
 | `neck` | `t_neck` or null | - | eng | tiles | rhythm necklace; null until the tempo is locked |
 | `t_neck` `steps`, `bands` | number, number[3][steps] | steps, 0..1 | eng | tiles | 16 steps per 4/4 bar (12 in 3/4), and the low, mid, high layer (40-150 Hz, 150-5000 Hz, 5-16 kHz) scaled to 0..1, step 0 = the downbeat |
-| `t_neck` `active` | number[3][] | step | eng | tiles | the lit steps of each layer: 0..1 energy above 0.55 and 0.15 above the layer mean |
+| `t_neck` `active` | number[3][] | step | eng | tiles | the lit steps of each layer: 0..1 energy above 0.55 and 0.15 above the layer mean (low, mid); above 0.4 for the high layer, whose hats between the accents are quieter |
 | `t_neck` `names`, `groove` | string[3], string | - | eng | tiles | each layer's own pattern (a kit name, a shape or E(k,n), or empty) and the groove the layers form, from `theory_name_groove`; empty when nothing is sure. There is no `euclid` field any more: Euclid names are in `names` |
 
 ## Other engine outputs
@@ -98,8 +98,8 @@ Invariants are at the end.
 | `t_radar` `lev` | Float32Array[RADAR_BANDS] | dB | eng | radar, tiles | band level, decays 30 dB/s |
 | `t_tempo_view` `votes` | Float32Array[NB] | 0..1 | eng | tiles | tempo votes times the prior, scaled to 1 |
 | `t_tempo_view` `locked`,`raw`,`conf` | number | BPM | eng | tiles | as `bpm`, `bpmRaw`, `bpmConf` |
-| `t_tempo_view` `period`,`sinceBeat` | number | s | eng | tiles | beat period and seconds since the last aligned beat; NaN = none |
-| `t_neck` `sinceBar`,`barS` | number | s | eng | tiles | seconds since the bar started, bar length |
+| `t_tempo_view` `period`,`sinceBeat` | number | s | eng | tiles | beat period (60 over the exact tempo, not over the whole BPM) and seconds since the last aligned beat, counted from the moment of its sound (2 hops before the end of the frame that saw it); NaN = none |
+| `t_neck` `sinceBar`,`barS` | number | s | eng | tiles | seconds since the bar started (from the moment of its sound, like `sinceBeat`), bar length |
 | odf values | number | flux | eng | tiles | onset function, 93.75 per second |
 
 ## Worker messages (shared/worker_messages.ts)
@@ -113,6 +113,8 @@ Invariants are at the end.
 | `ee.delayMs` | number | ms | clock | tiles | alignment between the two streams |
 | `start.q` | string | - | feed | clock | the `/pcm` query to open |
 | `gain.db` | number | dB | ctrl via nowplaying | clock | volume compensation |
+| `smooth.name` | string | - | ctrl, main (at start) | clock | a name of `TONE_SMOOTH` (`fast` `off`): the time constants of the long-term spectrum, the balance bands and centroid / rolloff / flatness (off: none, the latest hop as it is); the page saves it as `smooth` |
+| `align.on` | boolean | - | ctrl, main (at start) | clock | the spectrogram's bands aligned in time (`engine_set_align`): mids and highs held back about 90 ms so a hit is one upright stroke about 100 ms after it; only the columns change; off by default; the page saves it as `align` (`on` / `off`) |
 | idle | - | - | clock | feed | while the engine is silent and nothing differs from the last post, the worker sends nothing (decision 007) |
 
 ## Server events (shared/sse_events.ts)
@@ -135,6 +137,8 @@ Invariants are at the end.
 | `update` | `t_update_info` | - | update | ui/update, lane | a release newer than this build: `version` (no v) and the releases page `url`; sent only when newer, at most once per 24 h, only while a page is connected |
 | `vis.on` | boolean | - | kwin | schedule | the window is on screen; false = draw nothing |
 | `theme` | `{}` | - | theme | theme (ui) | colour files changed: fetch `/theme` |
+| `look` | `t_look_event` | - | look (server) | ui look | every place's look settings, `{ <place>: t_look_file }`; a page reads its own place. `t_look_file` is a string per key of `LOOK_KEYS` (`palette.ghostty` `palette.app` `palette.even` `tilt` `gain` `smooth` `align`, spelled and valued as the page's store has them); sent when a look file exists and after each `PUT /look` |
+| `boot` | `t_boot` | - | main (server) | ui update | `{id}`, new at every start of the server; a page that sees a different id from its first reloads (decision 015) |
 
 ## HTTP (shared/http_routes.ts)
 
@@ -148,6 +152,8 @@ Invariants are at the end.
 | `/icon.svg` | image/svg+xml | - | assets | page (favicon) | data/icon.svg, unchanged |
 | `POST /update` body | `t_update_setting` | - | ui update | update | `{check: boolean}`: the page's setting; false stops the GitHub check |
 | `/layout` | `t_layout_file` | - | layout (disk), ui layout (content) | ui layout | the saved layouts |
+| `PUT /look?place=` body | `t_look_file` | - | ui look, ui main (new place) | server look | the page's look keys; merged over the place's file (`look.json` for main, `look.<place>.json` else), unknown keys and values over `LOOK_VALUE_MAX` dropped |
+| `?place=` | string | - | launcher, ui main | server layout, server look, ui look | a place: `PLACE_PATTERN` (lowercase letters, digits, dashes, at most 32); absent is `main` |
 | `/log`, `/track`, `/library` | `t_play_record`, `t_track_reply`, `t_library_reply` | - | tracklog | ui playlog | see below |
 
 ## Layout file (shared/layout_json.ts)
@@ -209,4 +215,4 @@ The owner writes, everyone else reads through the view (FLOW-1). Methods return 
 
 ## Types covered above
 
-`t_quality t_chord_hit t_roman t_neck_names t_prog t_mode t_neck t_chord_step`: the theory answers inside `t_stats` (`roman`, `func`, `kind`, `timeline`, `prog`, `mode`, `neck`, `chordQ`). `t_method t_ok_reply t_request_bodies t_reply_bodies t_update_setting`: the shapes of the HTTP table above. `t_slot t_sources t_grid_cell`: the layout file rows above. `t_now t_chain_plugin t_vis t_theme_changed t_update_info t_event_name t_event_payload`: the server events above. `t_bal_band t_width_band`: the rows of `BAL` and `WIDTH_BANDS`. `t_cell t_speed t_tile_view t_tile t_drawer`: what a tile folder hands to the page (`shared/tile.ts`): `p` 0..3 is the priority of a face cell (0 printed on the picture, 1 headline, 2 detail, 3 deep); `speed` is `fast` (60 fps cap) or `slow` (30 fps cap); `level` 0 ok, 1 warn, 2 alert. `t_lane_json t_track_summary`: the play log rows above. `t_to_worker t_stream_status t_dsp_load`: the worker rows above.
+`t_quality t_chord_hit t_roman t_neck_names t_prog t_mode t_neck t_chord_step`: the theory answers inside `t_stats` (`roman`, `func`, `kind`, `timeline`, `prog`, `mode`, `neck`, `chordQ`). `t_method t_ok_reply t_request_bodies t_reply_bodies t_update_setting`: the shapes of the HTTP table above. `t_slot t_sources t_grid_cell`: the layout file rows above. `t_look_file t_look_event t_boot`: the look settings and the boot id (`look` and `boot` events, `PUT /look`). `t_now t_chain_plugin t_vis t_theme_changed t_update_info t_event_name t_event_payload`: the server events above. `t_bal_band t_width_band t_tone_smooth`: the rows of `BAL`, `WIDTH_BANDS` and `TONE_SMOOTH` (name, long-term s, balance s, centroid s). `t_cell t_speed t_tile_view t_tile t_drawer`: what a tile folder hands to the page (`shared/tile.ts`): `p` 0..3 is the priority of a face cell (0 printed on the picture, 1 headline, 2 detail, 3 deep); `speed` is `fast` (60 fps cap) or `slow` (30 fps cap); `level` 0 ok, 1 warn, 2 alert. `t_lane_json t_track_summary`: the play log rows above. `t_to_worker t_stream_status t_dsp_load`: the worker rows above.
