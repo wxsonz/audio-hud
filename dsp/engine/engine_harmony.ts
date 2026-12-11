@@ -139,7 +139,28 @@ export const BASS_TUNE =
 	 * bass */
 	low: 2,
 	share: 0.02,
+	/* For the bar's beat 1 a note is held through this many frames (43 ms
+	 * each) without it, and no longer: a loud hit takes the power for a
+	 * frame or two, but the gap between a kick and a snare is not a note.
+	 * Held without limit, drums alone read as a bass that changes note on
+	 * every hit, and beat 1 went to the snare's beat on 21 % of the views
+	 * of 23 drum recordings (docs/TRUTH-SET.md). Beat 1 there with 0, 1,
+	 * 2, 3 and 5 frames: 43, 45, 48, 45 and 42 % (39 % without limit); the
+	 * same recordings with their band 59, 61, 60, 60 and 62 % (64 %); the
+	 * 52 songs 73, 74, 74, 73 and 73 % (73 %) */
+	bridge: 2,
+	/* the note is shown for this long after the last frame that held it */
+	show_s: 1,
 } as const;
+
+/* the bass note to show, Hz: the last one heard, NaN once none has been
+ * held for BASS_TUNE.show_s */
+export function engine_bass_shown(e: t_engine): number
+{
+	const gap_s = (e.bassGap * 4 * HOP) / RATE;
+
+	return gap_s <= BASS_TUNE.show_s ? e.bassHz : NaN;
+}
 
 /* the amplitude of the 8192 power spectrum `p` at `hz`, between its bins */
 function engine_amp_at(p: Float64Array, hz: number): number
@@ -184,12 +205,16 @@ function engine_pitch_bass(e: t_engine, p: Float64Array): void
 			best_h = top_h;
 		}
 	}
-	/* 2. it counts when its low harmonics hold a share of the total power */
+	/* 2. it counts when its low harmonics hold a share of the total power;
+	 * else the last note stays shown, and the gap since it grows */
 	let tot = 0;
 
 	for (let k = 1; k <= 4096; k++)
 		tot += p[k];
-	if (!(best_pow > tot * BASS_TUNE.share))
+	const counts = best_pow > tot * BASS_TUNE.share;
+
+	e.bassGap = counts ? 0 : e.bassGap + 1;
+	if (!counts)
 		return;
 	/* 3. its frequency: where its strongest harmonic peaks, when that is
 	 * within half a semitone of the note */
@@ -326,7 +351,8 @@ function engine_pitch_change(e: t_engine, ct: Float64Array): void
 
 	e.chromaRing.set(ct, (n % (e.chromaRing.length / 12)) * 12);
 	e.bassRing[n % e.bassRing.length] =
-		Number.isFinite(e.bassHz) && e.bassHz > 0 ? ((pc % 12) + 12) % 12 : -1;
+		e.bassGap <= BASS_TUNE.bridge && e.bassHz > 0
+			? ((pc % 12) + 12) % 12 : -1;
 	/* 2. the chord change */
 	if (n >= 2 * hs - 1)
 		engine_down_add(e, 0, engine_chord_change(e, n, hs),

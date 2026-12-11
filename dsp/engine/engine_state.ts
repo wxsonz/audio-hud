@@ -215,6 +215,8 @@ export type t_engine =
 	tuneIm: number;
 	tuneN: number;
 	bassHz: number;
+	/* 8192 windows since one held a bass note (0: bassHz is this one's) */
+	bassGap: number;
 	chordCand: string;
 	chordCandN: number;
 	chordNow: t_chord_hit;
@@ -425,6 +427,7 @@ function engine_blank(spectral: boolean): t_engine
 		tuneIm: 0,
 		tuneN: 0,
 		bassHz: NaN,
+		bassGap: Infinity,
 		chordCand: "",
 		chordCandN: 0,
 		chordNow: { name: "", score: 0, tones: [], root: 0, q: "maj" },

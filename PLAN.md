@@ -227,8 +227,11 @@ Rules:
     tresillo, habanera, bossa) or Euclidean E(k,n). The same call picks the downbeat, among the beats only (a bar
     starts on a beat of the tempo, so the hand and the beat pulse agree).
   - Beat 1 also listens to the harmony: the chord change and the bass note change are folded onto the bar (20 s), and
-    the namer's beat 1 moves by whole beats to the beat they happen on. Drums alone leave the namer's choice (2026-12-11;
-    on 52 charted songs beat 1 right went from 24 % to 73 %, [docs/TRUTH-SET.md](docs/TRUTH-SET.md)).
+    the namer's beat 1 moves by whole beats to the beat they happen on. Drums alone leave the namer's choice: a bass
+    note counts as held through at most 2 frames (85 ms) without it, so the gap between a kick and a snare is not a
+    bass that changes, and the harmony is silent while under half of the last 10 s held notes (2026-12-12; on 52
+    charted songs beat 1 right went from 24 % to 74 %, on real drums alone it is 48 %,
+    [docs/TRUTH-SET.md](docs/TRUTH-SET.md)). The bass note is shown for 1 s after the last frame that held it.
   - What is shown is voted: each 100 ms answer (groove, downbeat) adds a vote that fades over 1.5 s, and the shown
     answer changes only when another has 1.5 times its votes. The downbeat lives in bins of the ring and moves with it.
     The meter changes only after its guess held 2.5 s for a 3, 3 s for a 4 (a change restarts the ring).

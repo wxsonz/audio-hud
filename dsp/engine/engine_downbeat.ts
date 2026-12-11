@@ -28,9 +28,11 @@ export const DOWN_TUNE =
 	/* a cue counts only while its mean change is above its floor: drums
 	 * alone have no harmony, and what they leave in the rings is noise (the
 	 * labelled loops of tests/support, drums alone: chords up to 0.014,
-	 * bass up to 0.042). On the charted songs these floors cost 1 point of
-	 * beat 1; floors twice as high cost 5 */
-	floor: [0.02, 0.07],
+	 * bass up to 0.085 since a bass note is no longer held through the
+	 * gap between two hits, BASS_TUNE.bridge). On the charted songs the
+	 * bass floor at 0.07, 0.09, 0.11 and 0.14 reads beat 1 in 74, 74, 73
+	 * and 71 % of the views */
+	floor: [0.02, 0.09],
 } as const;
 
 /* two empty rings of `bins` bins (0: none, the necklace has no ring) */

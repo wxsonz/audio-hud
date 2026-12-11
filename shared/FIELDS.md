@@ -74,7 +74,7 @@ Invariants are at the end.
 | `camelot`, `relKey` | string | - | eng | tiles, playlog | Camelot code and relative key |
 | `keyTop` | [string, number][] | r | eng | tiles | best three keys with scores |
 | `tune`, `a4` | number | cents, Hz | eng | tiles, playlog | tuning offset and the A4 it implies |
-| `bass`, `bassHz` | string, number | note, Hz | eng | tiles | the note of 31-123 Hz whose harmonics together are strongest (a higher bass reads an octave down), and its frequency from its strongest harmonic |
+| `bass`, `bassHz` | string, number | note, Hz | eng | tiles | the note of 31-123 Hz whose harmonics together are strongest (a higher bass reads an octave down), and its frequency from its strongest harmonic; "" and NaN once no frame has held a bass note for 1 s |
 | `roman`, `func`, `kind` | string | - | eng | tiles | current chord as a roman numeral, its function and kind |
 | `timeline` | `t_chord_step[]` | s | eng | tiles | last 8 held chords with roman numerals and hold time `dur` |
 | `prog` | `t_prog` + `romans` or null | - | eng | tiles | matched named progression or unnamed loop |

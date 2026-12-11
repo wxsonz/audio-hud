@@ -1,6 +1,6 @@
-// Tests of the rhythm necklace in dsp/engine (B8, B9, B11, B15, B20, B27, B36),
-// on the labelled loops of tests/support. The quick set (B10, and B27 on it)
-// is necklace_quick.ts.
+// Tests of the rhythm necklace in dsp/engine (B8, B9, B11, B15, B20, B27, B36,
+// B37), on the labelled loops of tests/support. The quick set (B10, and B27
+// on it) is necklace_quick.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import
@@ -240,4 +240,27 @@ test(
 
 	assert.ok(alone >= 6, `drums alone: ${alone} of 8 (4 before)`);
 	assert.ok(under >= 5, `under a mix: ${under} of 8 (2 before)`);
+});
+
+test(
+	"B37 When a kick on every beat and a snare on beats 2 and 4 play under "
+	+ "one held chord, then the snare layer lights steps 4 and 12: the gap "
+	+ "between two drum hits is not a bass note that changes",
+	() =>
+{
+	/* 1. 12 s at 120 BPM under a C major triad that never changes */
+	const beat: t_drum[] = [
+		[0, "kick"], [1, "kick"], [2, "kick"], [3, "kick"],
+		[1, "snare"], [3, "snare"],
+		...[0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map((p) => [p, "hat"] as t_drum),
+	];
+	const sig = mix(drums(120, 12, beat),
+		tones([261.63, 329.63, 392.0], 12, 0.05));
+	const e = engine_create({});
+
+	/* 2. the snare's steps at the end (0 and 8 before: the bar started on
+	 * the snare) */
+	for (let i = 0; i < sig.length; i += 24000)
+		engine_push(e, sig.subarray(i, Math.min(sig.length, i + 24000)));
+	assert.deepEqual(engine_snapshot(e).neck?.active[1], [4, 12]);
 });

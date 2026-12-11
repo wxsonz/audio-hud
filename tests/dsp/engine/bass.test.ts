@@ -1,5 +1,6 @@
 // The bass note by its harmonics, and what it and the power chord template
-// do to the chord (B24, B25), on synthetic tones.
+// do to the chord (B24, B25), and what a bass that stops does (B37), on
+// synthetic tones.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import
@@ -86,4 +87,35 @@ test(
 		"Esus2");
 	assert.equal(hear(mix(notes, partials(B1, STRING, 6, 0.1))).chord,
 		"Bsus4");
+});
+
+test(
+	"B37 When the bass note under a chord stops, then within 1.5 s no bass "
+	+ "note is shown and the chord is read without it: E G♯ B C♯ over an E "
+	+ "reads E, and C♯m7 once the E has stopped",
+	() =>
+{
+	/* 1. 6 s of the four notes over a low E, then 6 s of them alone */
+	const upper = [329.63, 415.3, 493.88, 554.37].map((hz) =>
+		partials(hz, [1], 12, 0.08));
+	const low = partials(E2, [1, 1, 1], 6, 0.08);
+	const sig = mix(...upper);
+
+	sig.set(mix(sig.subarray(0, low.length), low));
+	/* 2. a view every half second */
+	const e = engine_create({}), views: t_stats[] = [];
+
+	for (let i = 0; i + RATE <= sig.length; i += RATE)
+	{
+		engine_push(e, sig.subarray(i, i + RATE));
+		views.push(engine_snapshot(e));
+	}
+	assert.equal(views[10].chord, "E", "the chord over the E");
+	assert.equal(views[10].bass, "E2", "the bass while it sounds");
+	for (const s of views.slice(15))
+	{
+		assert.equal(s.bass, "", "no bass 1.5 s after it stopped");
+		assert.ok(Number.isNaN(s.bassHz), "nor its frequency");
+		assert.equal(s.chord, "C#m7", "the chord without the E");
+	}
 });

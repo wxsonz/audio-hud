@@ -11,7 +11,7 @@ import { lib_db, lib_mean, lib_pdb } from "../../lib/index.ts";
 import { fft_row_freq } from "../fft/index.ts";
 import { theory_camelot, theory_note_of, theory_roman_of }
 	from "../theory/index.ts";
-import { engine_tune } from "./engine_harmony.ts";
+import { engine_bass_shown, engine_tune } from "./engine_harmony.ts";
 import { engine_neck_view } from "./engine_necklace.ts";
 import { engine_bpm_exact, ONSET_BACK } from "./engine_state.ts";
 import type { t_engine } from "./engine_state.ts";
@@ -297,7 +297,7 @@ export function engine_snapshot(e: t_engine): t_stats
 		root: chordRoot, q: chordQ } = e.chordNow;
 	const [key, keyScore, keyRoot, keyMinor] = e.keyNow;
 	const tune = engine_tune(e);
-	const bass_ok = Number.isFinite(e.bassHz);
+	const bass_hz = engine_bass_shown(e), bass_ok = Number.isFinite(bass_hz);
 	const I = e.I, TPmax = lib_db(e.tpMax), S = e.S;
 
 	/* 4. all of it, in the order the page and the play log know */
@@ -325,7 +325,7 @@ export function engine_snapshot(e: t_engine): t_stats
 		relKey: engine_rel_key(key, keyRoot, keyMinor),
 		keyTop: e.keyTop.map(([k, s]) => [k, s] as [string, number]),
 		tune, a4: 440 * 2 ** (tune / 1200),
-		bass: bass_ok ? theory_note_of(e.bassHz)[0] : "", bassHz: e.bassHz,
+		bass: bass_ok ? theory_note_of(bass_hz)[0] : "", bassHz: bass_hz,
 		chordRoot, chordQ,
 		...engine_theory_view(e, chordRoot, chordQ, chordScore),
 	};
