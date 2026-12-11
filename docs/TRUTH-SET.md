@@ -34,13 +34,13 @@ or a standard (`tests/dsp/engine/reference_*.test.ts`, `tests/dsp/transfer/refer
 | Rhythm | tempo, the whole BPM | charts | right tempo 83 % of views, half of it 13.8 % (the songs of 200 BPM and over: the tempo prior is centred on 140 BPM, so above 198 the half wins on equal evidence; the tile shows the double beside it; **the owner's convention to decide**); of the right ones the chart's BPM in 99 % (66 % before). On the 23 drum recordings (mostly 110 BPM): right 77 %, half 14 % (the two of 214 and 222 BPM). A prior centred on 160 BPM reads the songs right in 88 % and the recordings in 60 to 65 % (their double), so it stays at 140 |
 | Rhythm | beat | charts; the annotated beats of 23 drum recordings | within 40 ms 89 % (69 % at c6b396a); on the off-beat 11 %. The recordings, within 50 ms: drums alone 94 % (76 %), with the band 81 % (69 %) |
 | Rhythm | meter | charts; a waltz between bars of 4 on synthetic drums | 98 % (76 % at c6b396a); a run of 3-beat bars is read as 3 in 74 % of its views once it is 4 s old, and 1.1 % of the 4-beat views read 3 (24 % at c6b396a) |
-| Rhythm | beat 1 | charts; the annotated bars of 23 drum recordings | 73 % (24 % at c6b396a). The recordings with their band 64 % (40 %); drums alone 39 % of the views shown, 30 % of all (52 % and 33 % at c6b396a, which showed a necklace less often: see Not solved) |
+| Rhythm | beat 1 | charts; the annotated bars of 23 drum recordings | 74 % (24 % at c6b396a). The recordings with their band 60 % (40 %); drums alone 48 % of the views shown, 36 % of all (51 % and 33 % at c6b396a, which showed a necklace less often; on the 1391 views both show, 49.5 % against 51.3 %: see Not solved) |
 | Rhythm | the necklace's lit steps | the drum hits annotated in 23 recordings; synthetic loops (`npm run necklace:quick`) | F1 at the best rotation 71 % on drums alone, 66 % with the band (69 % and 62 % at c6b396a); kick 79 / 65 %, snare 63 / 60 %, hat 71 / 74 % (**the hats lit 3.7 steps where 6.5 are played**, now 5.0, fixed 2026-12-12). Synthetic loops 65 % |
 | Rhythm | the groove's name | synthetic loops only: no recording here has its groove named | not measured on music |
 | Rhythm | swing | a beat with a quieter hit at 50 to 72 % of the way to the next, 100 and 126 BPM | within 1 point; **read 50 for 58 % and 39 for 62 %**, fixed 2026-12-11 |
 | Rhythm | onset rate, onset peak | bursts of noise 1 to 10 a second, out of silence and over a noise floor | the rate, within one count; **read 1.5 for 1 a second**, fixed 2026-12-11 |
-| Harmony | bass note | the isolated bass stem of 39 charted songs | 89.0 % (75.8 % at c6b396a) |
-| Harmony | chord root | the note the bass stem holds (a stand-in) | 71.8 % (53.6 % at c6b396a) |
+| Harmony | bass note | the isolated bass stem of 39 charted songs; a bass that stops under a held chord | 89.0 % (75.8 % at c6b396a); **stayed shown after it stopped**, gone within 1.5 s since 2026-12-12 |
+| Harmony | chord root | the note the bass stem holds (a stand-in) | 72.1 % (53.6 % at c6b396a) |
 | Harmony | tuning, the A4 it implies | a chord 0, 10, 20, 40, 49, -15 and -30 cents from 440 Hz | within 0.7 cents, 0.2 Hz |
 | Harmony | chord quality, key, mode | synthetic tones only: no labels in this set | not measured on music |
 | Harmony | a chord where there are no notes | white, pink and brown noise; the 52 songs (a chord must stay) | none on noise, **was named all the time**, fixed 2026-12-11; hidden in a song only in its last second. Drums alone (23 recordings): a chord shows in 37 % of the views (**81 %** before 2026-12-12), with their band in 92 % (92 %) |
@@ -114,11 +114,11 @@ steps with the annotated hits (kick, snare, hats and cymbals) of the last 8 s, f
 | bars of 3 read as 3 (154 views) | 79 % | 6 % | 35 % |
 | the same once the run of 3-beat bars is 4 s old (73 views) | 100 % | 14 % | 74 % |
 | bars of 4 read as 3 (9955 views) | 2422 (24 %) | 86 (0.9 %) | 114 (1.1 %) |
-| beat 1 (necklace shown) | 24 % | 60 % | 73 % |
-| beat 1, of all views | 14 % | 47 % | 57 % |
+| beat 1 (necklace shown) | 24 % | 60 % | 74 % |
+| beat 1, of all views | 14 % | 47 % | 58 % |
 | bass note | 75.8 % | 89.0 % | 89.0 % |
 | bass note a fifth up | 11.4 % | 2.3 % | 2.3 % |
-| chord root is the held bass note | 53.6 % | 71.8 % | 71.8 % |
+| chord root is the held bass note | 53.6 % | 71.8 % | 72.1 % |
 
 c6b396a is the engine before any of this; 29e4ccb has B17-B25 (the first round); "now" adds the exact period, the
 beat memory that starts with what was heard and lasts 120 s, the bar that starts on a beat, and the beat placed from
@@ -137,20 +137,22 @@ from the ones first written here. Each change has a behaviour and a test in `dsp
 | beat within 50 ms (tempo right) | 75.9 % | 93.8 % | 69.0 % | 81.2 % |
 | beat on the off-beat | 12.1 % | 0.4 % | 17.1 % | 14.0 % |
 | meter is 4 | 76.3 % | 97.5 % | 76.6 % | 98.9 % |
-| beat 1 (tempo right, necklace of 16 shown) | 51.4 % of 1397 | 39.0 % of 1675 | 39.6 % of 1379 | 64.3 % of 1701 |
-| beat 1, of all views | 32.5 % | 29.6 % | 24.7 % | 49.5 % |
-| a chord shows | 80.4 % | 37.0 % | 92.3 % | 91.9 % |
+| beat 1 (tempo right, necklace of 16 shown) | 51.4 % of 1397 | 48.1 % of 1675 | 39.6 % of 1379 | 59.8 % of 1701 |
+| beat 1, of all views | 32.5 % | 36.5 % | 24.7 % | 46.0 % |
+| beat 1, on the views both engines show (1391, 1374) | 51.3 % | 49.5 % | 39.4 % | 57.2 % |
+| a chord shows | 80.4 % | 37.2 % | 92.3 % | 92.0 % |
 | a key is named | 99.8 % | 79.3 % | 100 % | 100 % |
 | lit steps, F1 at the best rotation | 69 % of 1256 | 71 % of 1532 | 62 % of 1240 | 66 % of 1561 |
-| the same as shown (beat 1 has to be right too) | 65 % | 59 % | 53 % | 58 % |
+| the same as shown (beat 1 has to be right too) | 65 % | 61 % | 53 % | 57 % |
 | kick / snare / hat layer | 82 / 66 / 60 % | 79 / 63 / 71 % | 67 / 59 / 60 % | 65 / 60 / 74 % |
 
 A step counts as played when a hit falls on it in at least half of the bars of the last 8 s. The lit steps are read
 from 12 s on, in the views with the right tempo and a necklace of 16. The c6b396a column counts fewer views: that
 engine showed a 16-step necklace less often.
 
-Where the necklace's beat 1 is not the annotated one on drums alone, it is on beat 3 in 34 % of the shown views (38 %
-at c6b396a) and on beat 2 or 4 in 21 % (5 %): see Not solved.
+Before B37 the necklace's beat 1 on drums alone was right in 39 % of the shown views, on beat 3 in 34 % (38 % at
+c6b396a) and on beat 2 or 4 in 21 % (5 %): the bass note kept its last value between two hits, so every kick and
+snare read as a held bass note that changes. See Not solved for what is left.
 
 ### What the second round found
 - **The lock is a whole BPM read from whole-frame lags.** At 186 BPM the nearest lags of the 93.75 Hz onset
@@ -246,6 +248,12 @@ Measured with throwaway scripts on the chart's own beats (features cached per so
   half a bar from it** (1.1 to 1.6 times): drums alone 40 to 43 %, songs 72 to 66 %.
 - **A stricter grid for the harmony's say on beat 1 than for the chord** (0.06 to 0.10 against 0.04): drums alone
   40 to 42 %, the songs 73 to 72 %. One more number for one or two points; not kept.
+- **Which of the two changes of harmony misleads on drums** (found after the three above): the chord change alone
+  leaves drums alone at the pattern's own 45 % (it rarely passes its floor there) and reads the songs in 60 %; the
+  bass note change alone reads the songs in 73 % and drums alone in 38 %. So the bass cue carries the songs and
+  misleads on drums, and the cause was the bass note held through silence (engine B37). A bass note not held
+  through any gap: drums alone 43 %, with the band 59 %; through 1, 2, 3, 5 frames: 45, 48, 45, 42 % and 61, 60, 60,
+  62 %. The bass floor at 0.14: drums alone 52.5 %, the songs 71 %.
 
 ## Not solved
 - **Half tempo, 13.8 %.** All of it is the 8 songs of 200 BPM and over (two are over the engine's 260 BPM limit) and
@@ -265,14 +273,16 @@ Measured with throwaway scripts on the chart's own beats (features cached per so
   synthetic waltz at 120 and at 160 BPM as 4 from end to end, and a rock beat at 136 BPM as 3. The meter now reads
   the last 9 and 14 beats and waits 2.5 s (engine B33); a run is called from about 5 s in. Settings that call it
   sooner call more 4-beat bars a 3: 81 % with 181 views, 90 % with 250, 100 % with 350 or more.
-- **Beat 1 on drums alone** is right in 39 % of the views that show a necklace on the 23 drum recordings (30 % of
-  all views; with the band 64 %). At c6b396a it was 52 % of fewer shown views (33 % of all): that engine read 3
-  beats to the bar in a quarter of these views and showed no 16-step necklace there. The drums' own pattern cannot
-  tell beat 1 from beat 3 of a backbeat (the namer alone: 44 % on beat 1, 46 % on beat 3, 4 % on beat 2 or 4). The
-  harmony, which takes the recordings with their band from 44 % to 64 % and the songs from 24 % to 73 %, hears the
-  kit's hits as changes of chord and moves beat 1 to the snare's beat on the kits whose skins ring near a note (21 %
-  of the views on beat 2 or 4). Since B35 it is silent while under half of the last 10 s held notes (37 % to 39 %);
-  the kits that pass for notes keep it. Three ways to stop it there cost the songs more (Tried and not kept).
+- **Beat 1 on drums alone** is right in 48 % of the views that show a necklace on the 23 drum recordings (36 % of
+  all views). At c6b396a it was 51 % of fewer shown views (33 % of all: that engine read 3 beats to the bar in a
+  quarter of these views and showed no 16-step necklace there); on the 1391 views both show, 49.5 % against 51.3 %.
+  What is left is mostly beat 1 against beat 3 (32 % of the shown views; on beat 2 or 4 15 %, 21 % before B37): a
+  kit that plays a backbeat says the same from either, each recording falls on one side, and 23 recordings are 23
+  coin tosses (the drums' pattern alone: 44 % on beat 1, 46 % on beat 3).
+- **Beat 1 on the recordings with their band** went from 64 % to 60 % with B37 (40 % at c6b396a), while the 52 songs
+  went from 73 % to 74 %. Three recordings lost views of beat 1 (two to the snare's beat, one to beat 3; there the
+  share on beat 2 or 4 went from 9 % to 13 %): their bass is soft, a frame of it often does not count as a note, and
+  the bass cue is weaker for it. Holding the note through 5 frames gives them 62 % and takes drums alone to 42 %.
 - **A chord still shows on drums alone in 37 % of the views** (81 % before B34), and a key is named in 79 %. The
   kits that still show one ring near a note; per recording the share goes from 2 % to 98 %. A line that hides more
   of them hides songs: at 0.05 the worst song loses 15 % of its chords (4 % at 0.04). A drum break inside a song
