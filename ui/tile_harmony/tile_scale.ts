@@ -106,22 +106,6 @@ function scale_draw(deps: t_tile_deps): void
 	c.textBaseline = "top";
 	for (let d = 0; d < 12; d++)
 		scale_draw_degree(deps, { s, g, mx }, d);
-
-	/* 4. the label chip, only when the picture carries the numbers */
-	const md = s.mode;
-	const chr = md?.char ? ` · ${md.char}` : "";
-
-	if (deps.carries_values(deps.id) && md)
-	{
-		deps.ctx.font = deps.surface.font(10);
-		deps.surface.tag(c, {
-			txt: `${NOTES[s.keyRoot]} ${md.name}${chr}`,
-			x: 3 * dpr,
-			y: 10 * dpr,
-			col: deps.theme.roles().fg,
-			align: "left",
-		});
-	}
 }
 
 function scale_view(s: t_stats): t_tile_view

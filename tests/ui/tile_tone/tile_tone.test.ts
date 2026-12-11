@@ -77,7 +77,8 @@ function bar_index(log: t_call[], b: number): number
 
 test("B1 Tone plots the long-term spectrum minus its 100 Hz-10 kHz mean "
 	+ "on a +-24 dB axis, with the tilt line, and centroid, 95 % and "
-	+ "bandwidth markers on three label rows; wall bandwidth is warn.", () =>
+	+ "bandwidth markers on three label rows; the tilt label on a plate of "
+	+ "the background; wall bandwidth is warn.", () =>
 {
 	const s = stats_with({
 		heard: true, steep: true, cutoff: 9000,
@@ -102,7 +103,16 @@ test("B1 Tone plots the long-term spectrum minus its 100 Hz-10 kHz mean "
 	/* the spectrum is one stroked line, and the tilt a dashed one */
 	assert.ok(log.includes("stroke()"));
 	assert.ok(log.includes("setLineDash(4,3)"));
-	assert.ok(log.some((e) => e.startsWith("fillText(tilt -3.0 dB/oct, ")));
+	/* the tilt label sits on a plate of the background, its measured width
+		(16 letters of 6 px) plus 2 px, one row high: the line does not cross
+		it */
+	const tilt = log.findIndex((e) =>
+		e.startsWith("fillText(tilt -3.0 dB/oct, "));
+
+	assert.deepEqual(log.slice(tilt - 3, tilt + 1), [
+		"fillStyle = rgba(#000000,0.8)", "fillRect(1, 79, 98, 9)",
+		"fillStyle = #888888", "fillText(tilt -3.0 dB/oct, 2, 79)",
+	]);
 	/* three markers on their rows: centroid 0, 95 % 9, bandwidth 18 */
 	assert.ok(log.some((e) =>
 		e.startsWith("fillText(centroid 3.00k, ") && e.endsWith(", 0)")));
@@ -272,6 +282,53 @@ test("B2 a bar's value sits past the end of the bar, above an up bar and "
 
 	assert.ok(Math.abs(at("-7") - (44 + 32 * 7 / 12 + 1)) < 0.01);
 	assert.ok(Math.abs(at("\\+7") - (44 - 32 * 7 / 12 - 1)) < 0.01);
+});
+
+test("B2 a value whose spot the library median's tick would strike sits 3 px "
+	+ "past the tick instead; a tick away from it moves nothing", () =>
+{
+	/* 1. bars down and up, each with a median near its value or far off */
+	const bal = [-7, 7, -7, 4, -4, 7, 0, 0];
+	const s = stats_with({ heard: true, bal });
+	const made = make({
+		carries_values: () => true,
+		feed: {
+			...fake_feed(),
+			stats: () => s,
+			balance_display: () => new Float64Array(bal),
+		},
+		library: {
+			...fake_library(),
+			balance_medians: () => [-7.5, 8, -10.5, 0, -12, 6.5, 0, 0],
+		},
+	});
+	const log = made.deps.bal.log;
+
+	tile(made, "bal").draw(0, 0);
+	/* 2. the y of band b's value (centre 44, half 32, slots of 25 px) */
+	const value_y = (b: number): number =>
+	{
+		const m = new RegExp(`^fillText\\([-+]\\d+, ${b * 25 + 12.5}, `
+			+ "([\\d.]+)\\)$");
+		const hit = log.find((e) => m.test(e));
+
+		assert.ok(hit, `no value on band ${b}`);
+		return Number((m.exec(hit) as RegExpExecArray)[1]);
+	};
+	const tick = (db: number): number => 44 - (db / 12) * 32;
+	const end = 32 * 7 / 12 + 1;
+	const near = (a: number, b: number) => Math.abs(a - b) < 0.01;
+
+	/* 3. the tick across the text's near edge, its middle, its far side:
+		the value goes 3 px past the tick (down: below, up: above) */
+	assert.ok(near(value_y(0), tick(-7.5) + 3), String(value_y(0)));
+	assert.ok(near(value_y(1), tick(8) - 3), String(value_y(1)));
+	assert.ok(near(value_y(2), tick(-10.5) + 3), String(value_y(2)));
+	/* 4. the tick at the centre line, far past the text, or inside the bar
+		more than 2 px from the text: the value stays just past the bar */
+	assert.ok(near(value_y(3), 44 - 32 * 4 / 12 - 1), String(value_y(3)));
+	assert.ok(near(value_y(4), 44 + 32 * 4 / 12 + 1), String(value_y(4)));
+	assert.ok(near(value_y(5), 44 - end), String(value_y(5)));
 });
 
 test("B2 names shorten on a narrow tile", () =>

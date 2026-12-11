@@ -276,6 +276,15 @@ test("B3 necklace: three rings, lit steps, playhead, groove name", () =>
 	high.neck.draw(5500, 0.016);
 	assert.deepEqual(tags.map((t) => [t.txt, t.x, t.y]),
 		[["Four on", 50, 154], ["the floor", 50, 166]]);
+	/* 8. with the cells shown the header is wider than the picture and
+	 * the cells name the layers: the same tile writes no name */
+	tags.length = 0;
+	const cells = make_high({
+		feed: locked_feed(long, tempo), surface, carries_values: () => true,
+	});
+
+	cells.neck.draw(5500, 0.016);
+	assert.equal(tags.length, 0);
 });
 
 test("B4 view: tempo word and BPM line; groove and layer names", () =>

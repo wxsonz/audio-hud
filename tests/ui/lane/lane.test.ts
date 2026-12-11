@@ -228,7 +228,8 @@ test("B3 Height is clamp((m + 40) / 35, 0.05, 1) of the lane; colour is "
 	assert.ok(hb > 250 && hr < 2 && hg < 2, `highs: ${hr} ${hg} ${hb}`);
 });
 
-test("B4 lane_text gives the title and — artist, I TP LRA PLR, BPM (with "
+test("B4 lane_text gives the title and — artist, and as parts, one span "
+	+ "each: I TP LRA PLR, BPM (with "
 	+ "→ double when it feels 2x) and key when heard, clips n in red when "
 	+ "any, and on the right mm:ss/mm:ss, the tap word (pre-EE, post-EE, "
 	+ "only a+b, all − a, b), the compensation, PAUSED, +other apps, and "
@@ -275,21 +276,24 @@ test("B4 lane_text gives the title and — artist, I TP LRA PLR, BPM (with "
 		stats, tempo, stream, player, view, update_html: "",
 	});
 
-	/* 2. the title, the artist and the numbers */
+	/* 2. the title, the artist and the numbers, one span a part */
 	assert.equal(text.title, "Song");
 	assert.equal(text.artist, " — Band");
 	assert.equal(
 		text.nums_html,
-		" &nbsp;<i>I</i> -14.2 <i>TP</i> -1.2 <i>LRA</i> 6.3 <i>PLR</i> 12.4"
-		+ " <i>·</i> 90<i>→</i>180 <i>BPM</i> <i>·</i> A min 8A"
-		+ ` <span class="clip">clips 2</span>`);
+		"<span><i>I</i> -14.2</span><span><i>TP</i> -1.2</span>"
+		+ "<span><i>LRA</i> 6.3</span><span><i>PLR</i> 12.4</span>"
+		+ "<span><i>·</i> 90<i>→</i>180 <i>BPM</i></span>"
+		+ "<span><i>·</i> A min 8A</span>"
+		+ `<span><span class="clip">clips 2</span></span>`);
 	/* 3. the right side: time, tap, gain, paused, other apps, EE facts */
 	assert.equal(
 		text.right_html,
-		"0:12/3:20 <i>·</i> pre-EE -2.0<i>dB</i> <i>·</i> PAUSED"
-		+ ` <span class="clip">+firefox</span>`
-		+ " <i>· EE</i> bypass <i>· q</i>256"
-		+ `<span class="clip">≠1024</span> <i>xruns</i> 3`);
+		"<span>0:12/3:20</span><span>pre-EE -2.0<i>dB</i></span>"
+		+ "<span>PAUSED</span>"
+		+ `<span><span class="clip">+firefox</span></span>`
+		+ "<span><i>EE</i> bypass</span><span><i>q</i>256"
+		+ `<span class="clip">≠1024</span> <i>xruns</i> 3</span>`);
 });
 
 test("B5 readout(x, y): mm:ss · M … LUFS · low/mid/high … dB (last play) "
@@ -426,8 +430,8 @@ test("B8 lane_status: a capture that retries says so in red; no output "
 		{ text: "", level: "" });
 });
 
-test("B9 lane_text puts the update note first on the right, and returns the "
-	+ "status line", () =>
+test("B9 lane_text puts the update note first on the right, a part of its "
+	+ "own, and returns the status line", () =>
 {
 	const stream: t_stream_state = {
 		track: "live", heard: "off", tap: "track", sink: "", desc: "",
@@ -444,7 +448,7 @@ test("B9 lane_text puts the update note first on the right, and returns the "
 		stats: null, tempo: null, stream, player, view, update_html: note,
 	});
 
-	assert.ok(text.right_html.startsWith(`${note} <i>·</i> `), text.right_html);
+	assert.equal(text.right_html, `<span>${note}</span><span>pre-EE</span>`);
 	assert.deepEqual(text.status, { text: "", level: "" });
 	const quiet = lane_text({
 		stats: null, tempo: null, stream, player, view, update_html: "",

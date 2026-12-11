@@ -10,7 +10,9 @@ import type { t_stats, t_tile } from "../../../shared/index.ts";
 import { NOTES } from "../../../shared/index.ts";
 import type { t_tile_deps } from "../../../shared/ui_context.ts";
 import { golden_read, golden_sha_text } from "../../golden/golden.ts";
-import { fake_feed, fake_tile_deps } from "../../support/ui_fakes.ts";
+import {
+	fake_feed, fake_surface, fake_tile_deps,
+} from "../../support/ui_fakes.ts";
 import type { t_fake_deps } from "../../support/ui_fakes.ts";
 
 type t_run = { checkpoints: { stats: t_stats }[] };
@@ -185,7 +187,7 @@ test(
 
 test(
 	"B3 Scale draws 12 degree bars above the tonic from prof, the mode's " +
-	"notes outlined and its colour note lit",
+	"notes outlined and its colour note lit; no mode chip on the picture",
 	() =>
 {
 	const s = with_stats(golden_stats(), { mode: MIXOLYDIAN });
@@ -215,6 +217,25 @@ test(
 		.map((l) => l.split(", ")[0].slice(9));
 
 	assert.deepEqual(names.slice(0, 6), ["1", "G", "♭2", "G#", "2", "A"]);
+
+	/* 4. with the cells shown, no "G Mixolydian · ♭7" chip on the picture:
+		the header has it */
+	const tags: string[] = [];
+	const deps = fake_tile_deps("scale", {
+		feed: { ...fake_feed(), stats: () => s },
+		surface: {
+			...fake_surface(), tag: (_c, l) =>
+			{
+				tags.push(l.txt);
+			},
+		},
+		carries_values: () => true,
+	});
+	const scale = tile_harmony_create(() => deps)[2];
+
+	scale.draw(0, 0.1);
+	assert.deepEqual(tags, []);
+	assert.ok(!deps.log.some((l) => l.includes("Mixolydian")), "no mode text");
 });
 
 test(

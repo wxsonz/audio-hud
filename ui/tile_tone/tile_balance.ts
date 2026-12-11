@@ -27,6 +27,8 @@ const CHAR_PX = 6;
 const NAME_PAD_PX = 4;
 /* a value is written with its sign and a decimal when the slot is this wide */
 const VALUE_SLOT_PX = 26;
+/* the height of a value's text, css px (its font is 9 px) */
+const VALUE_PX = 9;
 
 /* the geometry and the state one draw of the bars reads */
 type t_bal_frame =
@@ -106,20 +108,40 @@ function tile_tone_bal_colour(f: t_bal_frame, a: number): string
 	return f.deps.theme.rgba(f.roles.subtle, 0.75);
 }
 
-/* the value just past the end of a bar len long (negative when it points
-	down): signed, one decimal when the slot is wide enough */
+/* where the library median's tick is drawn; NaN without a median */
+function tile_tone_bal_median_y(f: t_bal_frame, bar: t_bal_bar): number
+{
+	return f.mid - (lib_clamp(bar.median, -BAR_DB, BAR_DB) / BAR_DB) * f.half;
+}
+
+/* The edge of the value's text nearest the centre line: just past the end
+ * of a bar len long (negative when it points down), or just past the
+ * median's tick when the tick would run through the text there. */
+function tile_tone_bal_value_y(
+	f: t_bal_frame, bar: t_bal_bar, len: number): number
+{
+	const out = bar.shown >= 0 ? -1 : 1;
+	const y = f.mid - len + out * f.dpr;
+	const tick = tile_tone_bal_median_y(f, bar);
+	const past = (tick - y) * out;
+
+	if (past >= -2 * f.dpr && past <= (VALUE_PX + 2) * f.dpr)
+		return tick + out * 3 * f.dpr;
+	return y;
+}
+
+/* the value of a bar: signed, one decimal when the slot is wide enough */
 function tile_tone_bal_value(
 	f: t_bal_frame, bar: t_bal_bar, col: string, len: number): void
 {
 	const c = f.ctx;
 	const wide = f.slot >= VALUE_SLOT_PX * f.dpr;
-	const up = bar.shown >= 0;
-	const y = up ? f.mid - len - f.dpr : f.mid - len + f.dpr;
 	const text = wide ? format_signed(bar.dev) : format_signed(bar.dev, 0);
 
 	c.fillStyle = Math.abs(bar.dev) > WARN_DB ? col : f.roles.fg;
-	c.textBaseline = up ? "bottom" : "top";
-	c.fillText(text, bar.b * f.slot + f.slot / 2, y);
+	c.textBaseline = bar.shown >= 0 ? "bottom" : "top";
+	c.fillText(text, bar.b * f.slot + f.slot / 2,
+		tile_tone_bal_value_y(f, bar, len));
 	c.textBaseline = "bottom";
 }
 
@@ -127,8 +149,7 @@ function tile_tone_bal_value(
 function tile_tone_bal_median(
 	f: t_bal_frame, bar: t_bal_bar, x: number, w: number): void
 {
-	const y = f.mid
-		- (lib_clamp(bar.median, -BAR_DB, BAR_DB) / BAR_DB) * f.half;
+	const y = tile_tone_bal_median_y(f, bar);
 
 	f.ctx.fillStyle = f.roles.fg;
 	f.ctx.fillRect(x - 2 * f.dpr, y, w + 4 * f.dpr, Math.max(1, f.dpr));

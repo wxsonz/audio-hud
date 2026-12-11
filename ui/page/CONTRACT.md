@@ -27,6 +27,7 @@ Hold the page's markup and styles and look up its elements once, typed.
 - **B5** When `page_dom` runs, then `menu_btn` is `#menuBtn` in `#lane` before `#winctl`, and `empty` is `#empty` inside `#main` with `empty_sub` in it; `page_set_on` writes only when the class differs.
 - **B6** `index.html` links the app icon as `/icon.svg` (the favicon); `page_set_status` writes its text and classes only when they differ, and a level of `bad` or `info` is the only class it sets.
 - **B7** `style.css` shows the parts whole or not at all: the header em and `.nums` are wrapping flex boxes one line high (`height: 1.4em`) with hidden overflow, their spans do not break inside (`white-space: pre`), and the dim "·" between parts is on `span + span::before`.
+- **B8** `style.css` shows the lane's parts (ui/lane, `#lNums` and `#laneR`) the same way: wrapping flex boxes 22 px high with hidden overflow, spans that do not break inside, an empty `::before` first so even the first part can go, so the last parts go first; on the right the "·" between parts is on `span + span::before` (before: one text cut with "…" inside a number).
 
 ## Rules here
 - The only folder that knows element ids. DOM is passed in (`doc`), never read from `document` at import time.

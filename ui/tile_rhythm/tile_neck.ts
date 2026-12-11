@@ -303,7 +303,10 @@ function neck_draw(d: t_tile_deps, now: number): void
 		neck_draw_layer(d, geom, nk, { b, col: colors[b], hand });
 	});
 	neck_draw_playhead(d, geom, hand);
-	if (nk.groove && !neck_header_fits(d, nk.groove))
+	/* with the cells shown the header is wider than the picture and the
+		cells name the layers: the name is not written a third time */
+	if (nk.groove && !d.carries_values(d.id)
+		&& !neck_header_fits(d, nk.groove))
 		neck_draw_groove(d, geom, nk.groove);
 }
 

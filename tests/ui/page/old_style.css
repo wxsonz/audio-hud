@@ -14,7 +14,16 @@
   #laneWave { position: relative; flex: 1 1 0; min-width: 160px; margin: 0 4px; }
   #laneWave canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   #lane .txt { flex: 0 1 auto; line-height: 22px; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #lane #laneL { flex: 0 0 40%; }   /* fixed sections (id+id beats "#lane .txt"): numbers never shift the waveform */
+  #lane #laneL { flex: 0 0 40%; display: flex; }   /* fixed sections (id+id beats "#lane .txt"): numbers never shift the waveform */
+  /* the lane's two texts are parts (ui/lane): a part is shown whole or not at all, the last go first;
+     the empty first item lets even the first part go (a number is never cut in its digits) */
+  #lTitle { flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  #lArtist { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+  #lNums { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; height: 22px; overflow: hidden; padding-left: 1ch; }
+  #lNums::before, #laneR::before { content: ""; }
+  #lNums > span { white-space: pre; margin-right: 1ch; }
+  #laneR > span { white-space: pre; }
+  #laneR > span + span::before { content: "·"; margin: 0 .5em; }
   /* Windows: the lane is the title bar (drag it; double-click maximizes); Edge's own bar is clipped away */
   #winctl { display: none; flex: none; }
   #app.winui #winctl { display: flex; }
@@ -24,7 +33,7 @@
   /* the menu button: left of the window buttons; a click on it never starts a drag (ui/winbar) */
   #menuBtn { all: unset; flex: none; width: 26px; line-height: 22px; text-align: center; color: var(--dim); cursor: pointer; }
   #menuBtn:hover { background: var(--line); color: var(--fg); }
-  #lane #laneR { flex: 0 0 24%; text-align: right; color: var(--dim); }
+  #lane #laneR { flex: 0 0 24%; display: flex; flex-wrap: wrap; justify-content: flex-end; height: 22px; color: var(--dim); }
   #lTitle { color: var(--hot); font-weight: 600; }
   /* a live dashboard: nothing is selectable except the song itself (title — artist), so selections never blink */
   body { user-select: none; }

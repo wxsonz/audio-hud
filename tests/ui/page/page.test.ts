@@ -184,3 +184,30 @@ test("B7 style.css shows each part whole or not at all", () =>
 		".nums span + span::before"])
 		assert.match(css_rule(css, sep), /content: "·";/, sep);
 });
+
+test("B8 style.css shows each part of the lane's two texts whole or not at "
+	+ "all, the last ones dropped first", () =>
+{
+	const css = readFileSync(`${ROOT}/ui/page/style.css`, "utf8");
+
+	/* 1. both boxes wrap one line high; #laneR hides as a .txt of #lane */
+	for (const box of ["#lNums", "#lane #laneR"])
+	{
+		const rule = css_rule(css, box);
+
+		for (const decl of ["display: flex;", "flex-wrap: wrap;",
+			"height: 22px;"])
+			assert.ok(rule.includes(decl), `${box} has ${decl}`);
+	}
+	assert.match(css_rule(css, "#lNums"), /overflow: hidden;/);
+	assert.match(INDEX_HTML, /<div class="txt" id="laneR">/);
+	assert.match(css_rule(css, "#lane .txt"), /overflow: hidden;/);
+	/* 2. an empty first item lets even the first part go to the hidden line */
+	for (const lead of ["#lNums::before", "#laneR::before"])
+		assert.match(css_rule(css, lead), /content: "";/, lead);
+	/* 3. a part never breaks inside; on the right "·" sits between parts */
+	for (const span of ["#lNums > span", "#laneR > span"])
+		assert.match(css_rule(css, span), /white-space: pre;/, span);
+	assert.match(css_rule(css, "#laneR > span + span::before"),
+		/content: "·";/);
+});

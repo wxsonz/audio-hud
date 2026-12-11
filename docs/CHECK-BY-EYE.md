@@ -95,7 +95,7 @@ The numbers are in [TRUTH-SET.md](TRUTH-SET.md); these are what only eyes and ea
 | Tone `tone` | the tilt in the first seconds of a track | it reads the track's tilt from the first second, not too bright for 10 s |
 
 ## After the legibility pass of 2026-12-12
-No number changed; what changed is where things are written and how the modules are dealt. Look at each layout (`1` to `4`) at the strip's usual size, then make the window narrower.
+No number changed; what changed is where things are written and how the modules are dealt. Look at each layout (`1` to `4`) at the strip's usual size, then make the window narrower. Then look at the full view: `n` twice (numbers and visuals), `4`, a window about 1170 x 1250, `g` twice for three columns.
 
 | Where | What to look at | What "right" looks like |
 |---|---|---|
@@ -110,3 +110,8 @@ No number changed; what changed is where things are written and how the modules 
 | Harmony `harm` | the note names of the wheel | every one readable: light on the dim wedges, dark on the lit ones |
 | Chords `func` | the strip and the line under it | a numeral only where it fits its block; the line under the strip is the chords heard, the progression's name is in the header only |
 | Track radar `track` | LOUD and WIDE on a high tile | inside the tile, not cut by its edge |
+| Lane (top strip) | the numbers after the title and the text at the right, in a narrow window | whole parts only, the last ones gone first: never a number cut in its digits ("PLR 9.…") |
+| Rhythm necklace `neck`, full view | the picture beside its cells | no groove name on the picture: the header and the cells have it |
+| Scale `scale`, full view | the top left of the bars | no mode name on the first bar: the header has it |
+| Tone `tone` | "tilt … dB/oct" at the bottom left | readable, the spectrum's line does not run through it |
+| Balance `bal`, full view, with a play log | a value next to the white tick of your library's median | the value is clear of the tick (before: the tick struck through it); a down bar's value is under its bar |

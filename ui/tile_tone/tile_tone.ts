@@ -263,18 +263,22 @@ function tile_tone_markers(f: t_tone_frame, s: t_stats): void
 		tile_tone_label(f, m);
 }
 
-/* the tilt in dB per octave, at the bottom left */
+/* the tilt in dB per octave, at the bottom left, on a plate of the
+	background: the spectrum's line does not run through it */
 function tile_tone_slope_label(f: t_tone_frame, s: t_stats): void
 {
 	const c = f.ctx;
-
-	c.font = f.deps.surface.font(8);
-	c.fillStyle = f.roles.muted;
-	c.textAlign = "left";
-	c.textBaseline = "top";
+	const text = `tilt ${format_num(s.slope)} dB/oct`;
 	const y = f.h - 21 * f.dpr;
 
-	c.fillText(`tilt ${format_num(s.slope)} dB/oct`, 2 * f.dpr, y);
+	c.font = f.deps.surface.font(8);
+	c.textAlign = "left";
+	c.textBaseline = "top";
+	c.fillStyle = f.deps.theme.rgba(f.roles.bg, 0.8);
+	c.fillRect(f.dpr, y, c.measureText(text).width + 2 * f.dpr,
+		ROW_PX * f.dpr);
+	c.fillStyle = f.roles.muted;
+	c.fillText(text, 2 * f.dpr, y);
 }
 
 /* the plot: the empty frame always, the spectrum once something is heard */

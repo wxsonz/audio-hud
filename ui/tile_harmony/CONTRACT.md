@@ -19,7 +19,7 @@ Show harmony: the circle of fifths with chroma and key, the chord functions with
 ## Behaviours (one test each, tests/ui/tile_harmony/)
 - **B1** Harmony draws 12 wedges in circle-of-fifths order, filled by chroma, chord tones outlined, the key root dotted (fg: red is for problems), the chord name in the middle when the score is above 0.6.
 - **B2** Functions draws the live chord, the last 8 held chords as a strip of roman numerals coloured by function (tonic cyan, subdominant yellow, dominant, secondary, borrowed, chromatic), and the line under it (B10); the live chord grows with time while playing.
-- **B3** Scale draws 12 degree bars above the tonic from `prof`, the mode's notes outlined and its colour note lit.
+- **B3** Scale draws 12 degree bars above the tonic from `prof`, the mode's notes outlined and its colour note lit, the degree names and notes under the bars; it writes no mode on the picture, even with the cells shown: the tonic, mode and colour note are the header's (before: a `<tonic> <mode> · <colour>` chip on the first bar).
 - **B4** The explanation tables `FUNC_NOTE`, `PROG_NOTE`, `PROG_APPROX`, `MODE_NOTE`, `DEG` move unchanged (they are data: FLOW-4) into `harmony_notes.ts`.
 - **B5** When `stats()` is null, then `draw` shows the empty frame (grid, axes, ticks) and `view` / `cells` are not called.
 - **B6** `cells(s)` returns the same cells, in the same order and priorities, as the old `face*` function (compare the `h` strings and `p` values on a stats object taken from `tests/golden/data/engine_*.json`).
