@@ -207,6 +207,10 @@ export type t_engine =
 	tonalFlat: number;
 	/* blocks in a row that read as noise */
 	tonalRun: number;
+	/* the grid of the peaks has been read once (engine_tonal.ts) */
+	tonalJudged: boolean;
+	/* the share of the last seconds that held notes, 0 to 1 */
+	tonalShare: number;
 	tuneRe: number;
 	tuneIm: number;
 	tuneN: number;
@@ -415,6 +419,8 @@ function engine_blank(spectral: boolean): t_engine
 		tonalN: 0,
 		tonalFlat: NaN,
 		tonalRun: 0,
+		tonalJudged: false,
+		tonalShare: 1,
 		tuneRe: 0,
 		tuneIm: 0,
 		tuneN: 0,
@@ -590,6 +596,8 @@ export function engine_reset(e: t_engine): void
 	e.tonalN = 0;
 	e.tonalFlat = NaN;
 	e.tonalRun = 0;
+	e.tonalJudged = false;
+	e.tonalShare = 1;
 	e.tuneRe = 0;
 	e.tuneIm = 0;
 	e.tuneN = 0;

@@ -68,7 +68,7 @@ Invariants are at the end.
 | `onsetRate` | number | per s | eng | tiles, playlog | onsets per second, last 4 s |
 | `onsetPeak` | number | per s | eng | tiles, playlog | highest onset density in one second |
 | `chroma` | number[12] | 0..1 | eng | tiles | fast pitch-class profile, C first |
-| `chord`, `chordScore`, `chordTones`, `chordRoot`, `chordQ` | string, 0..1, pc[], pc, quality | - | eng | tiles | best chord now ("" where the sound is noise: nothing stands out as a note); shown when score > 0.6. Quality `5` is the power chord (root and fifth, no third); the bass note ranks chords, it does not change the score |
+| `chord`, `chordScore`, `chordTones`, `chordRoot`, `chordQ` | string, 0..1, pc[], pc, quality | - | eng | tiles | best chord now ("" where the sound is noise or drums alone: nothing stands out as a note, or the peaks share no grid of 12 notes); shown when score > 0.6. Quality `5` is the power chord (root and fifth, no third); the bass note ranks chords, it does not change the score |
 | `chords` | string[<=4] | - | eng | tiles | the last distinct held chords |
 | `key`, `keyScore`, `keyRoot`, `keyMinor` | string, 0..1, pc, bool | - | eng | tiles, playlog | estimated key ("" until found; it does not listen to noise) and its correlation |
 | `camelot`, `relKey` | string | - | eng | tiles, playlog | Camelot code and relative key |

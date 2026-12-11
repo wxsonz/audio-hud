@@ -3,6 +3,7 @@
 import { HOP, NECK_SUB, RATE } from "../../shared/index.ts";
 import { engine_mod } from "./engine_state.ts";
 import type { t_engine } from "./engine_state.ts";
+import { engine_mostly_notes } from "./engine_tonal.ts";
 
 /* seconds between two chroma frames (every 4th hop) */
 const CHROMA_S = (4 * HOP) / RATE;
@@ -113,7 +114,7 @@ function engine_down_scores(
 export function engine_down_rot(e: t_engine, rot: number, off: number): number
 {
 	/* 1. the best-scoring beat of the bar, the namer's own first */
-	if (!DOWN_TUNE.ratio || !e.neckHarm.length)
+	if (!DOWN_TUNE.ratio || !e.neckHarm.length || !engine_mostly_notes(e))
 		return rot;
 	const scores = engine_down_scores(e, rot, off);
 	let best = 0;

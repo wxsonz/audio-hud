@@ -1,5 +1,6 @@
 // Whether the sound holds notes at all: how peaky the fine spectrum is inside
-// half-octave bands. Noise fills a band evenly; a note stands out of it.
+// half-octave bands (noise fills a band evenly; a note stands out of it), and
+// whether its peaks sit on one grid of 12 notes (those of drums sit anywhere).
 import { HOP, RATE } from "../../shared/index.ts";
 import { lib_ease } from "../../lib/index.ts";
 import type { t_engine } from "./engine_state.ts";
@@ -26,6 +27,26 @@ export const TONAL_TUNE =
 	/* this many blocks above it in a row say so before the smoothed
 	 * reading does (music that turns to noise) */
 	run: 3,
+	/* Drums alone. The peaks of 200 to 2000 Hz are each some cents off a
+	 * grid of 12 notes; `engine_tonal_grid` is how alike those offsets are
+	 * over the last seconds (0 anywhere, 1 all the same). Notes played in
+	 * tune share one offset; the skins and cymbals of a kit do not. Over
+	 * 23 drum-only recordings (docs/TRUTH-SET.md) it is 0.03 in the middle
+	 * and 0.10 at the 95th centile; over the 52 songs 0.29 and 0.10 at the
+	 * 5th. Under `grid`, with a spectrum flatter than `grid_flat` (a song
+	 * of few clear notes is under 0.3), the sound is drums: 58 % of the
+	 * drum frames, 0.3 % of the songs' (4 % of the worst), none of the
+	 * same 23 recordings with their band. Counted after `grid_s` seconds
+	 * of peaks. */
+	grid: 0.04,
+	grid_flat: 0.4,
+	grid_s: 4,
+	/* seconds the tuning's mean is smoothed over (engine_harmony.ts) */
+	grid_tau_s: 6,
+	/* seconds the share of frames with notes is smoothed over; under
+	 * `mostly` of them the harmony has nothing to say about the bar */
+	share_s: 10,
+	mostly: 0.5,
 } as const;
 
 /* the first bin of band b of the 8192 spectrum */
@@ -100,9 +121,47 @@ export function engine_tonal_step(e: t_engine, p: Float64Array): void
 	e.tonalN = 0;
 }
 
-/* something in the sound stands out as a note; not known (false) until the
- * first block is read */
+/* How alike the peaks' offsets from a grid of 12 notes are, 0 to 1: the
+ * length of the tuning's mean, freed of its start from zero. NaN before
+ * TONAL_TUNE.grid_s seconds of peaks: a mean of few frames is long by
+ * chance. */
+export function engine_tonal_grid(e: t_engine): number
+{
+	const seen_s = (e.tuneN * 4 * HOP) / RATE;
+
+	if (seen_s < TONAL_TUNE.grid_s)
+		return NaN;
+	return Math.hypot(e.tuneRe, e.tuneIm)
+		/ (1 - Math.exp(-seen_s / TONAL_TUNE.grid_tau_s));
+}
+
+/* most of the last seconds held notes */
+export function engine_mostly_notes(e: t_engine): boolean
+{
+	return e.tonalShare >= TONAL_TUNE.mostly;
+}
+
+/* The first reading of the grid, once: when it says drums, what the key
+ * and the track's profile gathered before it was drums too, and is
+ * dropped. */
+export function engine_tonal_judge(e: t_engine): void
+{
+	if (e.tonalJudged || Number.isNaN(engine_tonal_grid(e)))
+		return;
+	e.tonalJudged = true;
+	if (engine_has_notes(e))
+		return;
+	e.chromaSlow.fill(0);
+	e.chromaTrack.fill(0);
+}
+
+/* something in the sound stands out as a note, and the notes share a grid;
+ * not known (false) until the first block is read */
 export function engine_has_notes(e: t_engine): boolean
 {
-	return e.tonalFlat <= TONAL_TUNE.noise && e.tonalRun < TONAL_TUNE.run;
+	const drums = engine_tonal_grid(e) < TONAL_TUNE.grid
+		&& e.tonalFlat > TONAL_TUNE.grid_flat;
+
+	return e.tonalFlat <= TONAL_TUNE.noise && e.tonalRun < TONAL_TUNE.run
+		&& !drums;
 }

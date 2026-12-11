@@ -16,7 +16,10 @@ import
 } from "./engine_rhythm.ts";
 import { engine_update_beat } from "./engine_beat.ts";
 import { DOWN_TUNE, engine_down_add } from "./engine_downbeat.ts";
-import { engine_has_notes, engine_tonal_step } from "./engine_tonal.ts";
+import
+{
+	TONAL_TUNE, engine_has_notes, engine_tonal_judge, engine_tonal_step,
+} from "./engine_tonal.ts";
 import { ONSET_BACK } from "./engine_state.ts";
 import type { t_engine, t_key_now } from "./engine_state.ts";
 
@@ -103,7 +106,7 @@ function engine_pitch_tuning(e: t_engine, p: Float64Array, dt: number): void
 	/* 2. smooth it in; retune the bins when it drifted over 4 cents */
 	if (wsum <= 0)
 		return;
-	const at = lib_ease(dt, 6);
+	const at = lib_ease(dt, TONAL_TUNE.grid_tau_s);
 
 	e.tuneRe += (re / wsum - e.tuneRe) * at;
 	e.tuneIm += (im / wsum - e.tuneIm) * at;
@@ -234,6 +237,8 @@ export function engine_pitch(e: t_engine, f8: t_fft): void
 	engine_tonal_step(e, p);
 	const notes = engine_has_notes(e) ? 1 : 0;
 
+	e.tonalShare += (notes - e.tonalShare) * lib_ease(dt, TONAL_TUNE.share_s);
+
 	for (let i = 0; i < 12; i++)
 	{
 		e.chromaFast[i] += (ct[i] / mx - e.chromaFast[i]) * af;
@@ -242,6 +247,7 @@ export function engine_pitch(e: t_engine, f8: t_fft): void
 	}
 	/* 3. tuning and bass */
 	engine_pitch_tuning(e, p, dt);
+	engine_tonal_judge(e);
 	engine_pitch_bass(e, p);
 	/* 4. how much the harmony just changed, for the bar's beat 1 */
 	engine_pitch_change(e, ct);
