@@ -90,4 +90,5 @@ The numbers are in [TRUTH-SET.md](TRUTH-SET.md); these are what only eyes and ea
 | Rhythm necklace `neck` | a song that goes into bars of 3 for a passage | the ring goes to 12 steps about 5 s into the passage and back to 16 about 5 s after it |
 | Loudness `loud` | `crest` on a track with one channel much louder | the same as that channel alone would read (before: up to 3 dB more) |
 | Harmony `harm` | rain, applause or static, and the gap between two tracks | no chord and no key; a song's chord is back within a second or two of its first notes |
+| Harmony `harm` | a track of drums alone (a drum solo, a count-in of some bars) | the chord goes after about 4 s on most kits (a kit that rings near a note keeps one); with the band back it returns within a second or two |
 | Tone `tone` | the tilt in the first seconds of a track | it reads the track's tilt from the first second, not too bright for 10 s |

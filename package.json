@@ -16,6 +16,7 @@
 		"truth:build": "node --no-warnings tools/truth_build.ts",
 		"truth:score": "node --no-warnings tools/truth_score.ts",
 		"truth:bass": "node --no-warnings tools/truth_bass.ts",
+		"truth:drums": "node --no-warnings tools/truth_drums.ts",
 		"golden": "node --test tests/golden/",
 		"golden:engine": "node --test tests/golden/engine.test.ts",
 		"golden:server": "node --test tests/golden/server.test.ts",

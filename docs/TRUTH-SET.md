@@ -31,10 +31,10 @@ or a standard (`tests/dsp/engine/reference_*.test.ts`, `tests/dsp/transfer/refer
 | Spectrogram | resolution | two sines 4 bins and 1 bin apart in each tier | resolved, not resolved, as the window predicts |
 | Spectrogram | time of an event | an impulse | the column whose window is centred on it; the three tiers are 8, 19 and 104 ms late, so a hit is drawn slanted over about 80 ms (**the owner's open question**, measured, not changed) |
 | Chain | transfer curve, delay, coherence | a gain, a delay, a one-pole low-pass, a peak filter, unrelated noise | within 0.06 dB, 0 samples, coherence 1 or near 0 |
-| Rhythm | tempo, the whole BPM | charts | right tempo 83 % of views, half of it 13.8 % (the songs of 200 BPM and over: the tempo prior is centred on 140 BPM, so above 198 the half wins on equal evidence; the tile shows the double beside it; **the owner's convention to decide**); of the right ones the chart's BPM in 99 % (66 % before) |
-| Rhythm | beat | charts | within 40 ms 89 % (69 % at c6b396a); on the off-beat 11 % |
+| Rhythm | tempo, the whole BPM | charts | right tempo 83 % of views, half of it 13.8 % (the songs of 200 BPM and over: the tempo prior is centred on 140 BPM, so above 198 the half wins on equal evidence; the tile shows the double beside it; **the owner's convention to decide**); of the right ones the chart's BPM in 99 % (66 % before). On the 23 drum recordings (mostly 110 BPM): right 77 %, half 14 % (the two of 214 and 222 BPM). A prior centred on 160 BPM reads the songs right in 88 % and the recordings in 60 to 65 % (their double), so it stays at 140 |
+| Rhythm | beat | charts; the annotated beats of 23 drum recordings | within 40 ms 89 % (69 % at c6b396a); on the off-beat 11 %. The recordings, within 50 ms: drums alone 94 % (76 %), with the band 81 % (69 %) |
 | Rhythm | meter | charts; a waltz between bars of 4 on synthetic drums | 98 % (76 % at c6b396a); a run of 3-beat bars is read as 3 in 74 % of its views once it is 4 s old, and 1.1 % of the 4-beat views read 3 (24 % at c6b396a) |
-| Rhythm | beat 1 | charts | 73 % (24 % at c6b396a) |
+| Rhythm | beat 1 | charts; the annotated bars of 23 drum recordings | 73 % (24 % at c6b396a). The recordings with their band 64 % (40 %); drums alone 39 % of the views shown, 30 % of all (52 % and 33 % at c6b396a, which showed a necklace less often: see Not solved) |
 | Rhythm | the necklace's lit steps, groove name | synthetic loops only (`npm run necklace:quick`): the charts have no drum lanes | not measured on music |
 | Rhythm | swing | a beat with a quieter hit at 50 to 72 % of the way to the next, 100 and 126 BPM | within 1 point; **read 50 for 58 % and 39 for 62 %**, fixed 2026-12-11 |
 | Rhythm | onset rate, onset peak | bursts of noise 1 to 10 a second, out of silence and over a noise floor | the rate, within one count; **read 1.5 for 1 a second**, fixed 2026-12-11 |
@@ -42,7 +42,7 @@ or a standard (`tests/dsp/engine/reference_*.test.ts`, `tests/dsp/transfer/refer
 | Harmony | chord root | the note the bass stem holds (a stand-in) | 71.8 % (53.6 % at c6b396a) |
 | Harmony | tuning, the A4 it implies | a chord 0, 10, 20, 40, 49, -15 and -30 cents from 440 Hz | within 0.7 cents, 0.2 Hz |
 | Harmony | chord quality, key, mode | synthetic tones only: no labels in this set | not measured on music |
-| Harmony | a chord where there are no notes | white, pink and brown noise; the 52 songs (a chord must stay) | none on noise, **was named all the time**, fixed 2026-12-11; hidden in a song only in its last second. Drums alone: still named (see Not solved) |
+| Harmony | a chord where there are no notes | white, pink and brown noise; the 52 songs (a chord must stay) | none on noise, **was named all the time**, fixed 2026-12-11; hidden in a song only in its last second. Drums alone (23 recordings): a chord shows in 37 % of the views (**81 %** before 2026-12-12), with their band in 92 % (92 %) |
 
 ## What it is made from
 DTX charts of a rhythm game's guitar / bass songs: each song is a backing track, one small sound file per played
@@ -65,6 +65,20 @@ npm run truth:bass -- <set folder>                        # about 1 min
 ```
 None is part of `npm test` (PROOF-9: they read real music from outside the repo). Nothing is played: the tools read
 and write files.
+
+### The drum recordings (since 2026-12-12)
+The charts have no drums alone, so a second set stands beside them: MDB Drums (Southall, Wu, Lerch, Hockman, ISMIR
+2017), 23 pieces of 13 to 124 s from MedleyDB, each as the drums alone and as the full mix, with every beat and its
+place in the bar annotated by hand, and every drum hit. All are in 4; 20 are near 110 BPM, one at 146, two over 210.
+The licence is CC BY-NC-SA 4.0: it is fetched into the cache and stays out of the repo.
+```
+git clone --filter=blob:none --sparse --depth 1 https://github.com/CarlSouthall/MDBDrums.git <folder>/repo
+git -C <folder>/repo sparse-checkout set "MDB Drums/annotations" "MDB Drums/audio/drum_only" "MDB Drums/audio/full_mix"
+# each wav of the two audio folders, by name: ffmpeg -i <name>.wav -f f32le -ac 2 -ar 48000 <folder>/pcm/<name>.f32
+npm run truth:drums -- <folder>                           # about half a minute
+```
+`tools/truth_drums.ts` runs the engine over both kinds and compares a view every 0.5 s (from 8 s on) with the
+annotated beats and bars; it also counts the views that show a chord or name a key. The drum hits are not used yet.
 
 ## What is counted
 - **tempo**: the locked BPM within 2 % of the chart's tempo at that moment; a wrong one is named by its ratio (half,
@@ -112,6 +126,22 @@ beat 1 the 171 views in or just after a bar that is not a whole number of beats 
 a part of a beat there, and there is no steady beat to be right about), so the first two columns differ by a point
 from the ones first written here. Each change has a behaviour and a test in `dsp/engine/CONTRACT.md` and
 `dsp/theory/CONTRACT.md`.
+
+### Measured, 23 drum recordings, 2209 views of each kind (2026-12-12)
+| | drums alone: c6b396a | now | with the band: c6b396a | now |
+|---|---|---|---|---|
+| tempo right (within 4 %) | 77.0 % | 77.0 % | 77.7 % | 77.5 % |
+| tempo at half | 14.0 % | 14.0 % | 14.5 % | 14.5 % |
+| beat within 50 ms (tempo right) | 75.9 % | 93.8 % | 69.0 % | 81.2 % |
+| beat on the off-beat | 12.1 % | 0.4 % | 17.1 % | 14.0 % |
+| meter is 4 | 76.3 % | 97.5 % | 76.6 % | 98.9 % |
+| beat 1 (tempo right, necklace of 16 shown) | 51.4 % of 1397 | 39.0 % of 1675 | 39.6 % of 1379 | 64.3 % of 1701 |
+| beat 1, of all views | 32.5 % | 29.6 % | 24.7 % | 49.5 % |
+| a chord shows | 80.4 % | 37.0 % | 92.3 % | 91.9 % |
+| a key is named | 99.8 % | 79.3 % | 100 % | 100 % |
+
+Where the necklace's beat 1 is not the annotated one on drums alone, it is on beat 3 in 34 % of the shown views (38 %
+at c6b396a) and on beat 2 or 4 in 21 % (5 %): see Not solved.
 
 ### What the second round found
 - **The lock is a whole BPM read from whole-frame lags.** At 186 BPM the nearest lags of the 93.75 Hz onset
@@ -188,6 +218,25 @@ Measured with throwaway scripts on the chart's own beats (features cached per so
   song), so the densest songs are as flat as pink noise. By the share of the spectrum in peaks that last 3 frames:
   0.47 on white noise, 0.46-0.52 on the songs. Neither can hide the one without hiding the other. What does: the
   flatness of the fine spectrum inside half-octave bands (engine B32).
+- **The tempo prior centred higher** (third round, both sets). At 160 BPM the songs read right in 88.1 % of the
+  views (83.3 %: four songs of 178 to 200 BPM leave the half, one of 100 goes to its double); the 23 recordings,
+  mostly 110 BPM, in 60 to 65 % (77 %: they go to 220). At 150: recordings 65 %. At 180 and 200 the songs lose too.
+  Half or double is not in the onsets' periodicity; the prior only says which the listener's music is likelier to be.
+- **Telling drums from music by how still the spectrum holds** (third round, on the drum recordings). The share of
+  the amplitude that lasts three windows (the least of three spectra over their mean): steady noise reads 0.58, as
+  much as a song; hiding half the drum views hides 3 % of the recordings with their band (a third of the swing
+  piece). The share in bins whose level varies under 15 to 35 % over 3 or 4 windows: 66 % of the drum views for 27 %
+  of the band's (staccato chords are as short as drum hits). The chord's own score: 0.69 on drums in the middle,
+  0.78 on songs, the two spread over each other. What does: whether the peaks share a grid of 12 notes (engine B34).
+- **The grid of the peaks from stronger peaks only, by power, over 3 s, or up to 1 kHz only:** each hides fewer drum
+  views for the same song views than the tuning's own mean (peaks from a thousandth of the strongest, by amplitude,
+  6 s, to 2 kHz).
+- **The harmony may move beat 1 by half a bar only** (it cannot put it on the snare's beat): drums alone 47 %, but
+  the songs 53 % (73 %) and the recordings with their band 58 % (64 %): on music most of its moves are by one beat.
+  Only when a groove is named: 43 %, 59 %, 59 %. **A move by one beat only when that beat clearly out-scores the one
+  half a bar from it** (1.1 to 1.6 times): drums alone 40 to 43 %, songs 72 to 66 %.
+- **A stricter grid for the harmony's say on beat 1 than for the chord** (0.06 to 0.10 against 0.04): drums alone
+  40 to 42 %, the songs 73 to 72 %. One more number for one or two points; not kept.
 
 ## Not solved
 - **Half tempo, 13.8 %.** All of it is the 8 songs of 200 BPM and over (two are over the engine's 260 BPM limit) and
@@ -207,13 +256,18 @@ Measured with throwaway scripts on the chart's own beats (features cached per so
   synthetic waltz at 120 and at 160 BPM as 4 from end to end, and a rock beat at 136 BPM as 3. The meter now reads
   the last 9 and 14 beats and waits 2.5 s (engine B33); a run is called from about 5 s in. Settings that call it
   sooner call more 4-beat bars a 3: 81 % with 181 views, 90 % with 250, 100 % with 350 or more.
-- **Beat 1 on drums alone.** The two changes of harmony count only above a floor (`DOWN_TUNE.floor`). The floor
-  silences them on 3 of the 5 drums-only loops of `tests/support`; the sparse ones (half-time) pass it, and their
-  beat 1 can move.
-- **A chord is named on drums alone.** The flatness that tells noise from music (0.87 or more against 0.82 at most)
-  reads 0.65 to 0.80 on the synthetic drums of `tests/support`, inside the range of the dense songs (medians 0.3 to
-  0.7, moments up to 0.82). There are no recordings of drums alone in this set to tune a line on, and a line under
-  0.82 would hide chords in these songs.
+- **Beat 1 on drums alone** is right in 39 % of the views that show a necklace on the 23 drum recordings (30 % of
+  all views; with the band 64 %). At c6b396a it was 52 % of fewer shown views (33 % of all): that engine read 3
+  beats to the bar in a quarter of these views and showed no 16-step necklace there. The drums' own pattern cannot
+  tell beat 1 from beat 3 of a backbeat (the namer alone: 44 % on beat 1, 46 % on beat 3, 4 % on beat 2 or 4). The
+  harmony, which takes the recordings with their band from 44 % to 64 % and the songs from 24 % to 73 %, hears the
+  kit's hits as changes of chord and moves beat 1 to the snare's beat on the kits whose skins ring near a note (21 %
+  of the views on beat 2 or 4). Since B35 it is silent while under half of the last 10 s held notes (37 % to 39 %);
+  the kits that pass for notes keep it. Three ways to stop it there cost the songs more (Tried and not kept).
+- **A chord still shows on drums alone in 37 % of the views** (81 % before B34), and a key is named in 79 %. The
+  kits that still show one ring near a note; per recording the share goes from 2 % to 98 %. A line that hides more
+  of them hides songs: at 0.05 the worst song loses 15 % of its chords (4 % at 0.04). A drum break inside a song
+  takes about 12 s to read as drums (the tuning's mean is 6 s long), so a short break keeps its chord.
 - **A chord over its third reads as the bass note's chord** (E over G♯ reads G♯m, with or without the bass rule): the
   bass's own harmonics fill that chord's notes in the chroma.
 - **The spectrogram's three tiers show one event at three times** (8, 19 and 104 ms after it): the owner's open
@@ -221,6 +275,7 @@ Measured with throwaway scripts on the chart's own beats (features cached per so
 
 ## Not covered
 The charts are guitar and bass, so there are no drum steps, chord names or keys: the necklace's lit steps and groove
-names are measured on synthetic loops only (`npm run necklace:quick`), and the chord's quality, the key and the mode on
+names are measured on synthetic loops only (`npm run necklace:quick`; the drum recordings have every hit annotated,
+and no scorer reads them yet), and the chord's quality, the key and the mode on
 nothing but synthetic tones. That a power chord reads as major without its own template, and a minor chord with a
 quiet third too, is shown on synthetic tones (`tests/dsp/engine/bass.test.ts`), not counted on songs.
