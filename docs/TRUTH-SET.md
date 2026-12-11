@@ -222,6 +222,12 @@ Measured with throwaway scripts on the chart's own beats (features cached per so
   than 89.7 %: each fixes some songs and breaks others. "The flux decides unless its two places are within 1.22 of
   each other, then the kick band does" reads 96.1 % on all songs but 92.4 % when tuned on half of them and tested on
   the other, and 91.9 % leaving one song out: it mends the 4 songs below and breaks 2 others.
+- **Beats alternate, off-beats are alike** (third round, on the chart's own beats, 120 s remembered): a kick and a
+  snare take turns on the beats, so one beat differs from the next more than from the one after; between the beats
+  the hats are all alike. Alone it is right in 60 % of the views (all bands), 57 % (kick and snare), 88 % (how much
+  the snare band differs from beat to beat); the squared flux alone in 94.5 %. Deciding where the flux's two places
+  are close: up to 96.8 % when tuned on all songs, 92.3 to 94.5 % leaving one song out. It mends two of the six
+  off-beat songs and breaks up to four others.
 - **"Low on the beat, high off it"** (the kick band's ratio minus the hat band's): 45.5 %, worse than a coin.
 - **A beat memory longer than 120 s:** 240 s the same, 600 s half a point more; 120 s still follows a song that
   moves its beat.
@@ -265,7 +271,7 @@ Measured with throwaway scripts on the chart's own beats (features cached per so
   whose onsets are a little stronger between the beats for the whole song (on / off 0.8 to 0.98), while their kick
   band and chord changes sit on the beat; and the songs whose bars change length. In two other songs it is the other
   way round: the kick band and the chord changes sit on the chart's off-beat and the onsets on its beat. What the engine hears does not settle these six; the oracle of the cue it uses is 92 %.
-- **Beat 1, 73 %.** It cannot be right where the beat is not (11 %), and on the chart's own beats the two cues of
+- **Beat 1, 74 %.** It cannot be right where the beat is not (11 %), and on the chart's own beats the two cues of
   harmony reach 83 %: 0.89 x 0.83 is what is measured.
 - **A song that moves its beat by half** (a bar of 3.5 beats) keeps the old beat for up to two minutes: the long
   memory that steadies every other song. 5 of the 52 songs have such bars.
