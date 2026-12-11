@@ -13,7 +13,7 @@ import { theory_camelot, theory_note_of, theory_roman_of }
 	from "../theory/index.ts";
 import { engine_tune } from "./engine_harmony.ts";
 import { engine_neck_view } from "./engine_necklace.ts";
-import { ONSET_BACK } from "./engine_state.ts";
+import { engine_bpm_exact, ONSET_BACK } from "./engine_state.ts";
 import type { t_engine } from "./engine_state.ts";
 
 /* the part of the stats that comes from the theory of the chord and key */
@@ -99,7 +99,8 @@ export function engine_tempo_view(e: t_engine): t_tempo_view
 	/* 2. the period, and the time since the last aligned beat (the beat grid
 	 * frame ends with its hop and is about a sound ONSET_BACK hops earlier;
 	 * audio time now = n / RATE) */
-	const period = Number.isFinite(e.bpmLocked) ? 60 / e.bpmLocked : NaN;
+	const bpm = engine_bpm_exact(e);
+	const period = Number.isFinite(bpm) ? 60 / bpm : NaN;
 	let since = NaN;
 
 	if (Number.isFinite(e.beatFrame))
@@ -111,7 +112,7 @@ export function engine_tempo_view(e: t_engine): t_tempo_view
 	}
 	return {
 		votes: v,
-		locked: e.bpmLocked,
+		locked: Math.round(bpm),
 		raw: e.bpmRaw,
 		conf: e.bpmRawConf,
 		challenger: e.challenger,
@@ -130,11 +131,12 @@ type t_peaks =
 	sq30: number;
 };
 
-/* the largest peaks of the last 400 ms and 3 s, and the 3 s mean square */
+/* the largest peaks of the last 400 ms and 3 s, and the 3 s mean square of
+ * the louder channel */
 function engine_peaks(e: t_engine): t_peaks
 {
 	/* 1. walk back over the 30 blocks, newest first */
-	let tp4 = 0, spk4 = 0, tp30 = 0, spk30 = 0, sq30 = 0;
+	let tp4 = 0, spk4 = 0, tp30 = 0, spk30 = 0, sq_l = 0, sq_r = 0;
 
 	for (let k = 0; k < 30; k++)
 	{
@@ -147,10 +149,16 @@ function engine_peaks(e: t_engine): t_peaks
 		}
 		tp30 = Math.max(tp30, e.tpBlocks[i]);
 		spk30 = Math.max(spk30, e.spkBlocks[i]);
-		sq30 += e.sqBlocks[i];
+		sq_l += e.sqBlocksL[i];
+		sq_r += e.sqBlocksR[i];
 	}
-	return { tp4, spk4, tp30, spk30, sq30 };
+	/* 2. the mean square is the louder channel's */
+	return { tp4, spk4, tp30, spk30, sq30: Math.max(sq_l, sq_r) };
 }
+
+/* a row is a fixed part of an octave, so pink noise (equal power per octave)
+ * fits a flat line; its density falls by 10 log10(2) dB per octave */
+const PINK_TILT = 10 * Math.log10(2);
 
 /* slope: least squares of long-term row level vs octave, 100 Hz-10 kHz (rows
  * are pink-flat; -3 = per-Hz pink) */
@@ -176,7 +184,7 @@ function engine_slope(e: t_engine): number
 	/* 2. the line's slope, minus the pink tilt */
 	if (!e.ltInit)
 		return NaN;
-	return (ns * sxy - sx * sy) / (ns * sxx - sx * sx) - 3;
+	return (ns * sxy - sx * sy) / (ns * sxx - sx * sx) - PINK_TILT;
 }
 
 /* cutoff: highest row whose long-term level is within 35 dB of the 1-8 kHz
@@ -305,7 +313,8 @@ export function engine_snapshot(e: t_engine): t_stats
 		widthBands: Array.from(e.widthB),
 		centroid: e.centroid, rolloff: e.rolloff, flatness: e.flatness,
 		slope, cutoff, steep, bal: [...e.balDev],
-		bpm: e.bpmLocked, bpmRaw: e.bpmRaw, bpmConf: e.bpmRawConf,
+		bpm: Math.round(engine_bpm_exact(e)), bpmRaw: e.bpmRaw,
+		bpmConf: e.bpmRawConf,
 		challenger: e.challenger, challengeN: e.challengeN,
 		stability: engine_stability(e), swing: e.swing, meter: e.meter,
 		onsetRate: e.onsetTimes.length / 4, onsetPeak: e.onsetPeak,

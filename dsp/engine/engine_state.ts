@@ -81,7 +81,6 @@ export type t_engine =
 	blkN: number;
 	blkTp: number;
 	blkSpk: number;
-	blkSq: number;
 	blkHits: number;
 	cLR: number;
 	cLL: number;
@@ -98,7 +97,11 @@ export type t_engine =
 	shortTerm: number[];
 	tpBlocks: Float64Array;
 	spkBlocks: Float64Array;
-	sqBlocks: Float64Array;
+	/* each channel's mean square per block: the crest is the peak over
+	 * the RMS of the louder channel, not of both pooled (a silent channel
+	 * halved the RMS and read 3 dB of crest that is not there) */
+	sqBlocksL: Float64Array;
+	sqBlocksR: Float64Array;
 	hitBlocks: Float64Array;
 	blocks: number;
 	M: number;
@@ -178,6 +181,8 @@ export type t_engine =
 	/* long-term row power (linear EMA) */
 	lt: Float64Array;
 	ltInit: boolean;
+	/* hops the long-term spectrum has seen since it started */
+	ltN: number;
 	/* time constants (s) of the long-term spectrum, the balance bands and
 	 * centroid / rolloff / flatness: a setting, kept through a reset; 0 is
 	 * no average */
@@ -258,6 +263,11 @@ export type t_engine =
 	bpmRaw: number;
 	bpmRawConf: number;
 	bpmLocked: number;
+	/* the exact tempo near the lock (the median of fineHist, the last comb
+	 * readings), NaN before the first; fineLock: the lock they belong to */
+	bpmFine: number;
+	fineHist: number[];
+	fineLock: number;
 	challenger: number;
 	challengeN: number;
 	silentFor: number;
@@ -293,7 +303,6 @@ function engine_blank(spectral: boolean): t_engine
 		blkN: 0,
 		blkTp: 0,
 		blkSpk: 0,
-		blkSq: 0,
 		blkHits: 0,
 		cLR: 0,
 		cLL: 0,
@@ -309,7 +318,8 @@ function engine_blank(spectral: boolean): t_engine
 		shortTerm: [],
 		tpBlocks: new Float64Array(30),
 		spkBlocks: new Float64Array(30),
-		sqBlocks: new Float64Array(30),
+		sqBlocksL: new Float64Array(30),
+		sqBlocksR: new Float64Array(30),
 		hitBlocks: new Float64Array(10),
 		blocks: 0,
 		M: -Infinity,
@@ -380,6 +390,7 @@ function engine_blank(spectral: boolean): t_engine
 		widthRows: [],
 		lt: new Float64Array(ROWS),
 		ltInit: false,
+		ltN: 0,
 		ltTau: SMOOTH_DEFAULT.lt_s,
 		balTau: SMOOTH_DEFAULT.bal_s,
 		featTau: SMOOTH_DEFAULT.feat_s,
@@ -440,6 +451,9 @@ function engine_blank(spectral: boolean): t_engine
 		bpmRaw: NaN,
 		bpmRawConf: 0,
 		bpmLocked: NaN,
+		bpmFine: NaN,
+		fineHist: [],
+		fineLock: NaN,
 		challenger: NaN,
 		challengeN: 0,
 		silentFor: 0,
@@ -577,6 +591,8 @@ export function engine_reset(e: t_engine): void
 	/* 3. tempo */
 	e.votes.fill(0);
 	e.bpmLocked = NaN;
+	e.bpmFine = NaN;
+	e.fineHist = [];
 	e.bpmRaw = NaN;
 	e.challenger = NaN;
 	e.challengeN = 0;
@@ -587,5 +603,13 @@ export function engine_reset(e: t_engine): void
 	/* 4. long-term spectrum */
 	e.lt.fill(0);
 	e.ltInit = false;
+	e.ltN = 0;
 	e.heard = false;
+}
+
+/* the tempo as exactly as it is known: the comb's reading (engine_rhythm.ts)
+ * once there is one, the lock (a whole BPM) before that */
+export function engine_bpm_exact(e: t_engine): number
+{
+	return Number.isFinite(e.bpmFine) ? e.bpmFine : e.bpmLocked;
 }

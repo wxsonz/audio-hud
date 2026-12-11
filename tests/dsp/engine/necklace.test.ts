@@ -1,5 +1,6 @@
-// Tests of the rhythm necklace in dsp/engine (B8, B9, B11), on the labelled
-// loops of tests/support. The quick set (B10) is necklace_quick.ts.
+// Tests of the rhythm necklace in dsp/engine (B8, B9, B11, B15, B20, B27),
+// on the labelled loops of tests/support. The quick set (B10, and B27 on it)
+// is necklace_quick.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import
@@ -8,7 +9,10 @@ import
 } from "../../../dsp/engine/index.ts";
 import { GROOVES, loops_render } from "../../support/necklace_loops.ts";
 import type { t_scene } from "../../support/necklace_loops.ts";
-import { necklace_run_scene } from "../../support/necklace_score.ts";
+import
+{
+	necklace_bar_off, necklace_run_scene,
+} from "../../support/necklace_score.ts";
 import { concat, drums, mix, silence, tones } from "../../support/signals.ts";
 import type { t_drum } from "../../support/signals.ts";
 
@@ -169,4 +173,41 @@ test(
 		assert.ok(off_beats < 0.5, `chords ${late_beats} beats late: beat 1 `
 			+ `is ${off_beats.toFixed(2)} beats from the chord change`);
 	}
+});
+
+test(
+	"B27 When the kick and snare of a bar sit an eighth off the beat, under " +
+	"louder hits on every beat, then the bar starts on a beat: in every " +
+	"once-a-second view of the last 12 s the necklace's bar start is within " +
+	"an eighth of a beat of the tempo's beat (the old necklace started the " +
+	"bar on the off-beat here, half a beat from it)",
+	() =>
+{
+	/* 1. a rock beat moved an eighth late (kicks on the and of 1 and 3,
+	 * snares on the and of 2 and 4) under snares on the beats at 1.5 */
+	const late: t_drum[] = [
+		[0.5, "kick"], [2.5, "kick"], [1.5, "snare"], [3.5, "snare"],
+	];
+	const beats: t_drum[] = [0, 1, 2, 3].map((b): t_drum => [b, "snare"]);
+	const pcm = mix(drums(120, 20, late),
+		drums(120, 20, beats).map((x) => x * 1.5));
+	const e = engine_create({});
+	const quarter = 48000 * 2 / 4;
+	let worst = 0;
+
+	/* 2. fed in quarter seconds, a view at each whole second after 8 s */
+	for (let i = 0; i < pcm.length; i += quarter)
+	{
+		engine_push(e, pcm.subarray(i, i + quarter));
+		const t_s = (i + quarter) / (48000 * 2);
+
+		if (t_s > 8 && Number.isInteger(t_s))
+			worst = Math.max(worst, necklace_bar_off(e));
+	}
+	assert.ok(worst <= 0.125, `the bar starts ${worst.toFixed(2)} beats `
+		+ "from the beat");
+	/* 3. the breakbeats of B8 and B9, alone and in a dense mix */
+	for (const sc of [ALONE, DENSE])
+		assert.ok(sc.bar_off <= 0.125, `breakbeat: the bar starts `
+			+ `${sc.bar_off.toFixed(2)} beats from the beat`);
 });

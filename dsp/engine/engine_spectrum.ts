@@ -13,6 +13,9 @@ import type { t_engine } from "./engine_state.ts";
 
 /* below this peak a hop counts as digital silence */
 const SILENT_PEAK = 3e-5;
+/* hops until the longest window (8192 frames) holds only the sound that
+ * started the long-term spectrum */
+const LT_FILL = 16;
 
 /* The sum of the weighted bins of each row of tier t. */
 function engine_tier_rows(e: t_engine, t: number, fft: t_fft): void
@@ -304,8 +307,13 @@ function engine_features(e: t_engine, f2: t_fft, f8: t_fft | null): void
 	const ref = engine_median(bal_db);
 
 	e.balDev = bal_db.map((v) => v - ref);
-	/* 5. long-term spectrum (cutoff, slope) */
-	const al = e.ltInit ? lib_ease(dt, e.ltTau) : 1;
+	/* 5. long-term spectrum (cutoff, slope). It starts as the plain mean of
+	 * what it has seen, once the longest window (LT_FILL hops) is full of
+	 * the sound: started from the first hop it held a window that was mostly
+	 * the silence before, and the 4 s average took 10 s to forget it (pink
+	 * noise read 0.08 dB per octave too bright at 11 s) */
+	const seen = ++e.ltN - LT_FILL;
+	const al = seen < 1 ? 1 : Math.max(lib_ease(dt, e.ltTau), 1 / seen);
 
 	for (let r = 0; r < ROWS; r++)
 		e.lt[r] += ((e.rowL[r] + e.rowR[r]) / 2 - e.lt[r]) * al;

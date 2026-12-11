@@ -236,18 +236,18 @@ function theory_pick(cands: Map<string, t_cand>):
  * each groove name. Equal scores (a symmetric bar) go to the step where the
  * kick is louder than the rest, then to the previous rotation. */
 function theory_joint_cands(
-	bands: number[][], zv: (Float64Array | null)[], steps: number,
+	bands: number[][], zv: (Float64Array | null)[], stride: number,
 	prev?: t_name_state): Map<string, t_cand>
 {
 	/* 1. every groove row at every rotation, above its own floors */
-	const cands = new Map<string, t_cand>();
+	const cands = new Map<string, t_cand>(), steps = bands[0].length;
 
 	for (const g of steps === 16 ? JOINT_16 : JOINT_12)
 	{
 		const k_min = g.kick_min ?? GROOVE_TUNE.joint_kick_min;
 		const u_min = g.up_min ?? GROOVE_TUNE.joint_up_min;
 
-		for (let r = 0; r < steps; r++)
+		for (let r = 0; r < steps; r += stride)
 		{
 			const ks = theory_dot(zv[0], g.k_vec, r);
 			const us = theory_upper_at(zv, g.u_vec, r, g.mid_only);
@@ -272,7 +272,7 @@ function theory_joint_cands(
 /* the single-layer candidates: a kit name on one layer, a clave or tresillo
  * on any layer, or a Euclidean rhythm on any layer */
 function theory_single_cands(
-	zv: (Float64Array | null)[], steps: number,
+	zv: (Float64Array | null)[], steps: number, stride: number,
 	prev?: t_name_state): Map<string, t_cand>
 {
 	const cands = new Map<string, t_cand>();
@@ -290,19 +290,19 @@ function theory_single_cands(
 	{
 		for (const row of KICK_16)
 		{
-			for (let r = 0; r < steps; r++)
+			for (let r = 0; r < steps; r += stride)
 				record(row.name, theory_dot(zv[0], row.vec, r), r);
 		}
 		for (const row of UPPER_16)
 		{
-			for (let r = 0; r < steps; r++)
+			for (let r = 0; r < steps; r += stride)
 				record(row.name, theory_upper_at(zv, row.vec, r), r);
 		}
 		for (const row of SHAPE_16)
 		{
 			for (let b = 0; b < 3; b++)
 			{
-				for (let r = 0; r < steps; r++)
+				for (let r = 0; r < steps; r += stride)
 					record(row.name, theory_dot(zv[b], row.vec, r), r);
 			}
 		}
@@ -312,7 +312,7 @@ function theory_single_cands(
 	{
 		for (let b = 0; b < 3; b++)
 		{
-			for (let r = 0; r < steps; r++)
+			for (let r = 0; r < steps; r += stride)
 			{
 				const sc = theory_dot(zv[b], row.vec, r);
 
@@ -344,9 +344,12 @@ function theory_answer(
 
 /* Name the groove of 3 layers (low, mid, high) of `steps` un-normalised step
  * energies, and find which step is the downbeat. `prev` is the last answer's
- * state, so a locked groove survives a dip. */
+ * state, so a locked groove survives a dip. `stride`: the downbeat is tried
+ * on every stride-th step only (4 when step 0 is known to be a beat, so the
+ * bar starts on a beat; 1 when nothing is known about the steps). */
 export function theory_name_groove(
-	bands: number[][], steps: number, prev?: t_name_state): t_name_result
+	bands: number[][], steps: number, prev?: t_name_state,
+	stride = 1): t_name_result
 {
 	/* 1. only 16 and 12 step bars, with three layers */
 	if ((steps !== 16 && steps !== 12) || bands.length < 3)
@@ -356,14 +359,16 @@ export function theory_name_groove(
 		};
 	/* 2. a joint (kick, snare) groove wins first; a locked one may sink */
 	const zv = [0, 1, 2].map((b) => theory_band_vec(bands[b]));
-	const joint = theory_pick(theory_joint_cands(bands, zv, steps, prev));
+	const joint = theory_pick(
+		theory_joint_cands(bands, zv, stride, prev));
 	const j_floor = prev?.groove && prev.groove === joint.name
 		? GROOVE_TUNE.joint_min - GROOVE_TUNE.hyst_drop : GROOVE_TUNE.joint_min;
 
 	if (joint.name && joint.win.raw >= j_floor)
 		return theory_answer(zv, steps, joint.name, joint);
 	/* 3. else one layer alone, with a stricter floor */
-	const single = theory_pick(theory_single_cands(zv, steps, prev));
+	const single = theory_pick(
+		theory_single_cands(zv, steps, stride, prev));
 	const s_floor = prev?.groove && prev.groove === single.name
 		? GROOVE_TUNE.single_min - GROOVE_TUNE.hyst_drop
 		: GROOVE_TUNE.single_min;
@@ -373,7 +378,7 @@ export function theory_name_groove(
 	/* 4. no clear groove: the downbeat is the strongest kick step */
 	let rot = prev?.rot ?? 0, best_lo = -1;
 
-	for (let r = 0; r < steps; r++)
+	for (let r = 0; r < steps; r += stride)
 	{
 		if (bands[0][r] > best_lo)
 		{

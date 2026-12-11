@@ -7,7 +7,8 @@ import type { t_fft } from "../fft/index.ts";
 import { theory_name_groove } from "../theory/index.ts";
 import { engine_down_alloc, engine_down_rot, engine_down_rotate }
 	from "./engine_downbeat.ts";
-import { engine_mod, ONSET_BACK } from "./engine_state.ts";
+import { engine_bpm_exact, engine_mod, ONSET_BACK }
+	from "./engine_state.ts";
 import type { t_engine, t_neck_vote } from "./engine_state.ts";
 
 /* Tunables (FLOW-4, decision 006). Frequencies in Hz, times in frames of the
@@ -29,10 +30,6 @@ export const NECK_TUNE =
 	peak_delta: 0.05,
 	/* memory of the ring, s */
 	decay_s: 8,
-	/* the fractional tempo: the median of the raw tempos within this many
-	 * BPM of the locked one, once there are bpm_min_raw of them */
-	bpm_window: 1.5,
-	bpm_min_raw: 4,
 	/* a step is lit when its 0..1 energy is above act_level and above the
 	 * layer's mean by act_over */
 	act_level: 0.55,
@@ -44,6 +41,11 @@ export const NECK_TUNE =
 	vote_n: 15,
 	switch_ratio: 1.5,
 	switch_min: 3,
+	/* steps in a beat: a bar starts on a beat of the tempo. Before
+	 * 2026-12-11 it could start on any step, and on the 52 charted songs of
+	 * docs/TRUTH-SET.md it started on the tempo's off-beat in 22 % of the
+	 * views whose beat was right */
+	beat: 4,
 } as const;
 
 /* power bins kept from the 2048-point spectrum: 0..683, up to 16 kHz */
@@ -173,13 +175,9 @@ function engine_neck_rotate(e: t_engine, k: number): void
  * when the bar length changes, and the stored hits move with the anchor. */
 function engine_neck_grid(e: t_engine, steps: number, at: number): number
 {
-	/* 1. the period: median of the raw tempos near the lock */
-	const bpm = e.bpmLocked, R = steps * NECK_SUB;
-	const near = e.rawHist.filter((b) =>
-		Math.abs(b - bpm) < NECK_TUNE.bpm_window);
-	const bpm_f = near.length >= NECK_TUNE.bpm_min_raw
-		? engine_median(near) : bpm;
-	const P = (60 * ORATE) / bpm_f;
+	/* 1. the period: the exact tempo */
+	const R = steps * NECK_SUB;
+	const P = (60 * ORATE) / engine_bpm_exact(e);
 
 	/* 2. a new bar length starts a ring; a new period keeps the bar phase */
 	if (steps !== e.neckSteps || !e.neck.length)
@@ -413,8 +411,10 @@ export function engine_neck_update(e: t_engine): void
 			rot: engine_neck_step(e.neckDown, off, steps),
 		}
 		: undefined;
-	/* 3. the groove and the downbeat, shown once they hold */
-	const named = theory_name_groove(energy, steps, prev);
+	/* 3. the groove and the downbeat, shown once they hold. The grid's
+	 * step 0 is a beat of the tempo (engine_neck_grid), so the bar is
+	 * tried from the beats only: the hand and the beat agree */
+	const named = theory_name_groove(energy, steps, prev, NECK_TUNE.beat);
 	const rot = engine_down_rot(e, named.rot, off);
 
 	engine_neck_vote(e, named.groove,

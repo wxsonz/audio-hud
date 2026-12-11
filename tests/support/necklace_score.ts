@@ -3,8 +3,9 @@
 // truth. Ported from the necklace lab's run.ts.
 import
 {
-	engine_create, engine_push, engine_snapshot,
+	engine_create, engine_push, engine_snapshot, engine_tempo_view,
 } from "../../dsp/engine/index.ts";
+import type { t_engine } from "../../dsp/engine/index.ts";
 import type { t_neck } from "../../shared/index.ts";
 import { GROOVES, loops_render } from "./necklace_loops.ts";
 import type { t_scene } from "./necklace_loops.ts";
@@ -22,6 +23,9 @@ export type t_score =
 	 * name: what the user sees */
 	groove_share: number;
 	groove: string;
+	/* the largest distance, in beats, of the bar start from the tempo's
+	 * beat over those views (necklace_bar_off) */
+	bar_off: number;
 };
 
 function score_f1(found: number[], truth: number[]): number
@@ -48,7 +52,7 @@ function score_at(neck: t_neck, truth: number[][], r: number): number
 
 export function necklace_score_view(
 	neck: t_neck | null, truth: number[][], groove: string):
-	Omit<t_score, "groove_share">
+	Omit<t_score, "groove_share" | "bar_off">
 {
 	if (!neck)
 		return { f1: 0, rot_ok: false, groove_ok: false, groove: "(none)" };
@@ -65,6 +69,20 @@ export function necklace_score_view(
 	};
 }
 
+/* how far, in beats (0 to 0.5), the necklace's bar start is from the tempo
+ * view's beat now; 1 when either is missing */
+export function necklace_bar_off(e: t_engine): number
+{
+	const neck = engine_snapshot(e).neck, tempo = engine_tempo_view(e);
+	const P = tempo.period;
+
+	if (!neck || !Number.isFinite(tempo.sinceBeat) || !Number.isFinite(P))
+		return 1;
+	const d = (((neck.sinceBar - tempo.sinceBeat) % P) + P) % P;
+
+	return Math.min(d, P - d) / P;
+}
+
 /* feed one scene in quarter seconds and look at the necklace every second of
  * the last 12 s, and at the end */
 export function necklace_run_scene(s: t_scene): t_score
@@ -73,7 +91,7 @@ export function necklace_run_scene(s: t_scene): t_score
 	const { audio, truth } = loops_render(s);
 	const e = engine_create({});
 	const quarter = 48000 * 2 / 4;
-	let ok = 0, n = 0;
+	let ok = 0, n = 0, bar_off = 0;
 
 	/* 2. a view per second near the end counts towards the share */
 	for (let i = 0; i < audio.length; i += quarter)
@@ -86,12 +104,13 @@ export function necklace_run_scene(s: t_scene): t_score
 			n++;
 			if (engine_snapshot(e).neck?.groove === s.groove.name)
 				ok++;
+			bar_off = Math.max(bar_off, necklace_bar_off(e));
 		}
 	}
 	const sc = necklace_score_view(
 		engine_snapshot(e).neck, truth, s.groove.name);
 
-	return { ...sc, groove_share: n ? ok / n : 0 };
+	return { ...sc, groove_share: n ? ok / n : 0, bar_off };
 }
 
 /* the quick set: 5 grooves x {drums alone, dense mix} at 113.4 BPM, and the

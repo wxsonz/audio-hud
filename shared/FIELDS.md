@@ -43,7 +43,7 @@ Invariants are at the end.
 | `PLR` | number | dB | eng | tiles, playlog | `TPmax - I` |
 | `PSR` | number | dB | eng | tiles, playlog | peak-to-short-term, last 3 s |
 | `DR` | number | dB | eng | tiles, playlog | dynamic range (TT meter) over at most the last hour, NaN until 2 blocks |
-| `crest` | number | dB | eng | tiles, playlog | peak over RMS, last 3 s |
+| `crest` | number | dB | eng | tiles, playlog | peak over RMS, last 3 s: the largest sample of either channel over the RMS of the louder channel |
 | `overs`, `clips` | number | samples | eng | tiles | samples over 1.0, and at or above 0.9999, since reset |
 | `hits` | number | per s | eng | tiles | limiter hits: samples within 0.5 dB of the 3 s peak |
 | `side` | number | 0..1 | eng | tiles, playlog | side share of energy (S / (M + S)) |
@@ -59,7 +59,7 @@ Invariants are at the end.
 | `cutoff` | number | Hz | eng | tiles, playlog | highest row within 35 dB of the 1-8 kHz mean; NaN until measured |
 | `steep` | boolean | - | eng | tiles | the cutoff is a brick wall (>25 dB drop over 12 rows) |
 | `bal` | number[8] | dB | eng | tiles, playlog | deviation of each `BAL` band from the median band (0 = pink) |
-| `bpm` | number | BPM | eng | tiles, playlog, ctrl | locked tempo; NaN = not locked |
+| `bpm` | number | BPM | eng | tiles, playlog, ctrl | locked tempo: the exact tempo near the lock, rounded to a whole BPM; NaN = not locked |
 | `bpmRaw`, `bpmConf` | number | BPM, 0..1 | eng | tiles | best raw tempo this half second and its confidence |
 | `challenger`, `challengeN` | number | BPM, updates | eng | tiles | tempo trying to take over and how many updates it has won |
 | `stability` | number | BPM | eng | tiles | std-dev of recent raw tempos |
@@ -98,7 +98,7 @@ Invariants are at the end.
 | `t_radar` `lev` | Float32Array[RADAR_BANDS] | dB | eng | radar, tiles | band level, decays 30 dB/s |
 | `t_tempo_view` `votes` | Float32Array[NB] | 0..1 | eng | tiles | tempo votes times the prior, scaled to 1 |
 | `t_tempo_view` `locked`,`raw`,`conf` | number | BPM | eng | tiles | as `bpm`, `bpmRaw`, `bpmConf` |
-| `t_tempo_view` `period`,`sinceBeat` | number | s | eng | tiles | beat period and seconds since the last aligned beat, counted from the moment of its sound (2 hops before the end of the frame that saw it); NaN = none |
+| `t_tempo_view` `period`,`sinceBeat` | number | s | eng | tiles | beat period (60 over the exact tempo, not over the whole BPM) and seconds since the last aligned beat, counted from the moment of its sound (2 hops before the end of the frame that saw it); NaN = none |
 | `t_neck` `sinceBar`,`barS` | number | s | eng | tiles | seconds since the bar started (from the moment of its sound, like `sinceBeat`), bar length |
 | odf values | number | flux | eng | tiles | onset function, 93.75 per second |
 

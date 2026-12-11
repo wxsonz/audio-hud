@@ -89,9 +89,11 @@ The folders and what each owns are in [AGENTS.md](AGENTS.md). The ones this page
   - The change of harmony for the bar's beat 1: the chord change (16 chroma frames each side) and the bass note change.
   - Onset function = spectral flux of the 2048 log power (bins up to 11 kHz), 93.75 Hz, 8 s ring.
 - **Slow (every 0.5 s of audio)**:
-  - Tempo: the old voting/lock on the flux ODF. Beat phase: the last 4 s place it to the frame, 30 s of squared flux
-    folded on one beat say where in the period it is (beat or off-beat). A beat is reported at the moment of its sound,
-    2 hops before the end of its frame. Swing (offbeat peak position in the folded ODF, as %), meter (3 when the flux and
+  - Tempo: the old voting/lock on the flux ODF says which whole BPM; within 2 % of it the exact period is the one
+    whose comb over the 8 s ring is sharpest (median of 16 readings), and the shown BPM is that, rounded (the lock
+    alone sat up to 1 % off: 185 for 186). Beat phase: the last 4 s place it to the frame, 120 s of squared flux
+    folded on one beat say where in the period it is (beat or off-beat); the fold starts with the 8 s already heard.
+    A beat is reported at the moment of its sound, 2 hops before the end of its frame. Swing (offbeat peak position in the folded ODF, as %), meter (3 when the flux and
     the kick band repeat every 3 and 6 beats 1.3 times better than every 2 and 4), onsets/s (peak picking) and peak 1 s
     density.
   - Key (Krumhansl, slow chroma) with Camelot code, relative key, r and top 3.
@@ -211,14 +213,15 @@ Rules:
   - Three drum bands: kick 40-150 Hz, snare crack 150 Hz-5 kHz, hats 5-16 kHz. Flux with both frames floored by the
     current frame's floor (low at the mean bin power, mid and high 20 dB under it). Only picked onsets are folded
     (local max over ±2 frames above a ≈260 ms median plus 0.05), at their own frame.
-  - Folded into 16 steps per bar (12 in 3/4) on a phase grid: the fractional tempo, the stored pattern moves with the
-    beat anchor, a new period keeps the bar phase, 8 s memory.
+  - Folded into 16 steps per bar (12 in 3/4) on a phase grid: the exact tempo, the stored pattern moves with the
+    beat anchor, a new period keeps the bar phase, 8 s memory. Step 0 is a beat of the tempo.
   - Names come from template correlation at every rotation (`theory_name_groove`): groove (four on the floor +
     backbeat, dembow, breakbeat, rock / pop, half-time, waltz, 6/8), then a layer's kit name, a shape (clave,
-    tresillo, habanera, bossa) or Euclidean E(k,n). The same call picks step 0, the downbeat.
+    tresillo, habanera, bossa) or Euclidean E(k,n). The same call picks the downbeat, among the beats only (a bar
+    starts on a beat of the tempo, so the hand and the beat pulse agree).
   - Beat 1 also listens to the harmony: the chord change and the bass note change are folded onto the bar (20 s), and
     the namer's beat 1 moves by whole beats to the beat they happen on. Drums alone leave the namer's choice (2026-12-11;
-    on 52 charted songs beat 1 right went from 24 % to 60 %, [docs/TRUTH-SET.md](docs/TRUTH-SET.md)).
+    on 52 charted songs beat 1 right went from 24 % to 73 %, [docs/TRUTH-SET.md](docs/TRUTH-SET.md)).
   - What is shown is voted: each 100 ms answer (groove, downbeat) adds a vote that fades over 1.5 s, and the shown
     answer changes only when another has 1.5 times its votes. The downbeat lives in bins of the ring and moves with it.
     The meter changes only after its guess held 3 s (a change restarts the ring).

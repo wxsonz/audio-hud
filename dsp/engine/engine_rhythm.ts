@@ -9,6 +9,7 @@ import { lib_clamp, lib_lufs, lib_mean } from "../../lib/index.ts";
 import type { t_fft } from "../fft/index.ts";
 import { engine_beat_fold } from "./engine_beat.ts";
 import { engine_neck_clear, engine_neck_frame } from "./engine_necklace.ts";
+import { engine_bpm_exact } from "./engine_state.ts";
 import type { t_engine } from "./engine_state.ts";
 
 /* per 0.5 s update: about 7 s of memory */
@@ -150,6 +151,91 @@ function engine_tempo_scores(e: t_engine): Float64Array | null
 	return s;
 }
 
+/* Tunables of the exact period (FLOW-4). The votes are per whole BPM and
+ * read an autocorrelation whose lags are whole frames (10.7 ms): at 186 BPM
+ * the nearest lags are 187.5 and 181.5 BPM, so the lock sat up to 1 % off
+ * the tempo (185 for 186, 180 for 178) and the beats of the last 4 s were
+ * placed 30 to 50 ms off. A comb of the exact period over the same 8 s reads
+ * it within 0.05 % in 9 of 10 views of the 52 charted songs of
+ * docs/TRUTH-SET.md (the old reading within 0.71 %).
+ * `span`: the search is this share either side of the lock; `step`: its
+ * resolution, as a share; `hist`: the reading is the median of this many
+ * updates (8 s). */
+export const PERIOD_TUNE =
+{
+	span: 0.02,
+	step: 0.0005,
+	hist: 16,
+} as const;
+
+/* How sharply the frames `y` line up every `P` frames (P need not be whole):
+ * the mean, over every phase in steps of half a frame, of the squared mean
+ * onset value on that phase's beats. A period a little off lets the beats
+ * drift across the phases and flattens it. */
+function engine_comb(y: Float64Array, P: number): number
+{
+	const n = y.length;
+	let sum = 0, count = 0;
+
+	/* 1. every phase: the mean onset value on its beats, each read on a
+	 * straight line between the two frames around it */
+	for (let ph = 0; ph < P; ph += 0.5)
+	{
+		let s = 0, c = 0;
+
+		for (let t = n - 1 - ph; t >= 0; t -= P)
+		{
+			const i = Math.floor(t), u = t - i;
+
+			s += y[i] * (1 - u) + (i + 1 < n ? y[i + 1] * u : 0);
+			c++;
+		}
+		sum += (s / c) * (s / c);
+		count++;
+	}
+	/* 2. the mean of the squares */
+	return sum / count;
+}
+
+/* the exact tempo: the period near the lock whose comb is sharpest, as the
+ * median of the last PERIOD_TUNE.hist readings */
+function engine_tempo_fine(e: t_engine): void
+{
+	/* 1. needs a lock; a lock somewhere else starts the readings over */
+	const lock = e.bpmLocked, len = Math.min(e.oCount, OLEN);
+
+	if (!Number.isFinite(lock) || len < ORATE * 4)
+	{
+		e.bpmFine = NaN;
+		e.fineHist = [];
+		return;
+	}
+	if (Math.abs(lock / e.fineLock - 1) > PERIOD_TUNE.span)
+		e.fineHist = [];
+	e.fineLock = lock;
+	/* 2. the sharpest comb within `span` of the lock */
+	const y = engine_odf_window(e, len);
+	const steps = Math.round(PERIOD_TUNE.span / PERIOD_TUNE.step);
+	let best = lock, best_s = -1;
+
+	for (let k = -steps; k <= steps; k++)
+	{
+		const bpm = lock * (1 + k * PERIOD_TUNE.step);
+		const s = engine_comb(y, (60 * ORATE) / bpm);
+
+		if (s > best_s)
+		{
+			best_s = s;
+			best = bpm;
+		}
+	}
+	/* 3. the median of the last readings */
+	e.fineHist.push(best);
+	if (e.fineHist.length > PERIOD_TUNE.hist)
+		e.fineHist.shift();
+	e.bpmFine = [...e.fineHist].sort((a, b) => a - b)[e.fineHist.length >> 1];
+}
+
 /* quiet: the whole last half second is silent (a 100 ms gap between hits is
  * not silence). After 3 s of it, forget the song so the next one starts
  * fresh. */
@@ -168,6 +254,8 @@ function engine_tempo_quiet(e: t_engine): void
 	/* the onset times are on the clock that just restarted */
 	e.onsetTimes = [];
 	e.bpmLocked = NaN;
+	e.bpmFine = NaN;
+	e.fineHist = [];
 	e.bpmRaw = NaN;
 	e.challengeN = 0;
 	e.challenger = NaN;
@@ -264,13 +352,14 @@ export function engine_update_tempo(e: t_engine): void
 		return;
 	}
 	e.silentFor = 0;
-	/* 2. score, raw tempo, votes */
+	/* 2. score, raw tempo, votes, the exact period */
 	const s = engine_tempo_scores(e);
 
 	if (!s)
 		return;
 	engine_tempo_raw(e, s);
 	engine_tempo_lock(e, s);
+	engine_tempo_fine(e);
 }
 
 /* onset picking: local max over +-3 frames, above mean + 1 sigma of the
@@ -289,9 +378,13 @@ function engine_pick_onsets(e: t_engine): void
 			continue;
 		let is_max = true;
 
+		/* of equal neighbours (a hit out of silence fills the onset value's
+		 * range for two frames) only the first is the onset */
 		for (let d = -3; d <= 3 && is_max; d++)
 		{
-			if (d && o[(t + d) % OLEN] > v)
+			const x = o[(t + d) % OLEN];
+
+			if (d && (d < 0 ? x >= v : x > v))
 				is_max = false;
 		}
 		if (!is_max)
@@ -429,7 +522,7 @@ function engine_meter(e: t_engine, P: number): void
 export function engine_rhythm_extras(e: t_engine): void
 {
 	engine_pick_onsets(e);
-	const bpm = e.bpmLocked;
+	const bpm = engine_bpm_exact(e);
 
 	if (!Number.isFinite(bpm) || !Number.isFinite(e.beatFrame)
 		|| e.oCount < OLEN)

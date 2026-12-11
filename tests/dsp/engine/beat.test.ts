@@ -1,5 +1,5 @@
-// The beat grid's long memory, the moment a beat is reported at, and the
-// meter (B21-B23), on synthetic drums.
+// The beat grid's long memory, the moment a beat is reported at, the meter
+// and the exact tempo (B21-B23, B26), on synthetic drums.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import
@@ -16,6 +16,17 @@ const BACKBEAT: t_drum[] = [[1, "snare"], [3, "snare"]];
 function hats(positions: number[]): t_drum[]
 {
 	return positions.map((p) => [p, "hat"] as t_drum);
+}
+
+/* `seconds` of kicks at 120 BPM, on the beats at `on` and on the off-beats
+ * at `off` times the level of a kick */
+function kicks(seconds: number, on: number, off: number): Float32Array
+{
+	const late = FLOOR.map(([p, k]): t_drum => [p + 0.5, k]);
+	const beats = drums(120, seconds, FLOOR).map((x) => x * on);
+	const offs = drums(120, seconds, late).map((x) => x * off);
+
+	return mix(beats, offs);
 }
 
 /* Plays `sig`, whose beats are every 60 / bpm seconds from 0, in pieces of
@@ -49,8 +60,11 @@ function listen(
 
 test(
 	"B21 When another place of the beat is the louder for a few seconds, " +
-	"or as loud all along, then the beat stays where the onsets of the " +
-	"last half minute are strongest (the old beat followed the last 4 s)",
+	"or as loud all along, or for a minute after an opening that marks " +
+	"the beat, then the beat stays where the onsets of the last two " +
+	"minutes are strongest (the old beat followed the last 4 s; the old " +
+	"memory, 30 s and empty at the lock, showed the off-beat for 2 s after " +
+	"the lock and again from 31 s into the minute)",
 	() =>
 {
 	/* 1. 20 s of kicks and snares on the beat, then 6 s of snares on the
@@ -72,6 +86,14 @@ test(
 
 	assert.ok(swung.worst_ms < 40, `swung hats moved the beat `
 		+ `${swung.worst_ms.toFixed(0)} ms`);
+	/* 3. 6 s of kicks on the beat over off-beat ones at a quarter, then a
+	 * minute where the off-beat kicks are the louder (the beat's at 0.7):
+	 * right from the first beat shown, 4 s in, to the end */
+	const long = listen(concat(kicks(6, 1, 0.25), kicks(60, 0.7, 1)), 120,
+		4.5);
+
+	assert.ok(long.worst_ms < 40, `a louder off-beat moved the beat `
+		+ `${long.worst_ms.toFixed(0)} ms`);
 });
 
 test(
@@ -128,5 +150,37 @@ test(
 
 		assert.ok(meters.every((m) => m === 4),
 			`a bar of 4 read ${meters.join("")}`);
+	}
+});
+
+test(
+	"B26 When a steady tempo's period is not a whole number of onset " +
+	"frames, then bpm is the tempo and the period is within 0.1 % of 60 " +
+	"over it after 12 s (the old lock read 185 for 186, 175 for 177 and " +
+	"165 for 166, its period 0.5 to 1.2 % off, and 0.35 % off at 113.4)",
+	() =>
+{
+	/* 1. kick, snare and eighth hats; 186 BPM is 30.24 frames a beat */
+	const kit: t_drum[] = [
+		[0, "kick"], [1, "snare"], [2, "kick"], [3, "snare"],
+		...hats([0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]),
+	];
+
+	for (const bpm of [186, 177, 166, 113.4])
+	{
+		/* 2. a view after every second from 12 s on */
+		const sig = drums(bpm, 14, kit), e = engine_create({});
+
+		for (let i = 0; i < sig.length; i += 2 * RATE)
+		{
+			engine_push(e, sig.subarray(i, i + 2 * RATE));
+			if (i + 2 * RATE < 12 * 2 * RATE)
+				continue;
+			const off = engine_tempo_view(e).period * bpm / 60 - 1;
+
+			assert.equal(engine_snapshot(e).bpm, Math.round(bpm));
+			assert.ok(Math.abs(off) < 0.001, `${bpm} BPM: the period is `
+				+ `${(off * 100).toFixed(2)} % off`);
+		}
 	}
 });
