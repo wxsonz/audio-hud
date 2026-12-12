@@ -681,6 +681,40 @@ test("B16 The spectrogram's module column has bands aligned in time, the "
 	assert.ok(w.log.includes("spec_align false"));
 });
 
+test("B17 The radar's module column has left–right map, the setting marked; "
+	+ "a click asks view.set_radar_map for the other, then apply_view", () =>
+{
+	const { w, win } = make();
+	const open = (id: string) => win.fire("contextmenu",
+		event_on({ dataset: { m: id } }, { clientX: 30, clientY: 20 }));
+	const click = () =>
+	{
+		const m = /data-c="(\d+)">[●○] left–right map</
+			.exec(w.dom.ctx.html());
+
+		assert.ok(m);
+		w.dom.ctx.fire("mousedown", event_on({ dataset: { c: m[1] } }));
+	};
+
+	/* 1. off by default; other modules have no such item */
+	open("radar");
+	assert.match(w.dom.ctx.html(), /○ left–right map</);
+	open("spec");
+	assert.doesNotMatch(w.dom.ctx.html(), /left–right map/);
+	/* 2. a click saves it on (the view's request) and re-applies the view;
+		marked next time; a second click turns it off */
+	open("radar");
+	const from = w.log.length;
+
+	click();
+	assert.equal(w.stored.get("radar.map"), "on");
+	assert.ok(w.log.slice(from).includes("apply_view"));
+	open("radar");
+	assert.match(w.dom.ctx.html(), /● left–right map</);
+	click();
+	assert.equal(w.stored.get("radar.map"), "off");
+});
+
 test("B13 The audio column's contrast item says even or as the theme; a "
 	+ "click asks for the other and repaints the spectrogram", () =>
 {

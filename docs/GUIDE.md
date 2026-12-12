@@ -75,6 +75,7 @@ Below it are the modules. Each one can be shown or hidden, moved and resized.
 - The spectrogram's colours come from your terminal theme. By default they are evened out, so brightness climbs steadily with loudness on any theme; choose `contrast: as the theme` in the menu to use the theme's colours exactly as they are.
 - Right-click the tone or balance module to set its smoothing: fast (the default: about half a second, so a change shows within a second or two) or off (every value as it is measured, with no averaging: choppy, but nothing lags).
 - Right-click the spectrogram for "bands aligned in time": a hit is drawn as one upright stroke, about 0.1 s later, instead of a slanted one whose top leads; off by default.
+- Right-click the radar for "left–right map": beside or under the rings, each band is a dash placed by where it sits between the speakers and by its pitch; off by default, per window.
 
 ## Troubleshooting
 

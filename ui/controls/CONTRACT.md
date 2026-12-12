@@ -37,6 +37,7 @@ Turn key presses, clicks and menus into requests to the folders that own the sta
 - **B14** The layout column ends with one item per place (`places()`), the window's own (`place()`) marked, and `new place (copy of this one)`; a click on another place asks `go_place(name)`, on its own place nothing, on the last `new_place()`.
 - **B15** The help is a head line (name, what it measures, how to close) and five cards: look around, sound, layout, mouse, visualizers; every key of B1 is on it as a key cap, its text escaped; the visualizers card names modules as words, not caps.
 - **B16** The module column of `spec` has `bands aligned in time`, marked when the page's setting is on (`view.spec_align()`); a click asks `set_spec_align` for the other value (ui/main saves it and posts it to the worker). Other modules have no such item.
+- **B17** The module column of `radar` has `left–right map`, marked when the setting is on (`view.radar_map()`); a click asks `view.set_radar_map` for the other value, then `apply_view()` (the radar's box changes shape). Other modules have no such item.
 
 ## Rules here
 - FLOW-2: requests, not reaches. A key never writes another folder's data.

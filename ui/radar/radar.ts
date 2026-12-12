@@ -1,14 +1,20 @@
 // ui/radar: the stereo radar. Each band is an arc at its direction and level;
-// the trail fades between frames. Contract: CONTRACT.md.
+// the trail fades between frames. With the left-right map on, the module's
+// box also holds that picture (radar_map.ts). Contract: CONTRACT.md.
 import type { t_drawer } from "../../shared/index.ts";
 import {
-	FMIN, LOG_SPAN, RADAR_BANDS, RADAR_FLOOR,
+	FMIN, LOG_SPAN, RADAR_BANDS, RADAR_FLOOR, RADAR_MAP_SHARE,
 } from "../../shared/index.ts";
 import type {
 	t_feed_view, t_surface_view, t_theme_view, t_view_view,
 } from "../../shared/ui_context.ts";
 import { lib_clamp, lib_ease } from "../../lib/index.ts";
 import { format_hz, format_num, format_signed } from "../format/index.ts";
+import {
+	radar_map_band_at, radar_map_bg, radar_map_dash, radar_map_dots,
+	radar_map_plot,
+} from "./radar_map.ts";
+import type { t_map_rect } from "./radar_map.ts";
 
 export type t_radar_deps =
 {
@@ -36,14 +42,17 @@ type t_radar_state =
 	view: t_view_view;
 };
 
-/* the square in device pixels: centre, outer radius, and whether it is small */
+/* the square in device pixels: its side and left edge, the centre, the
+ * outer radius, whether it is small; and the map's part of the canvas */
 type t_geom =
 {
 	size: number;
+	x0: number;
 	cx: number;
 	cy: number;
 	r: number;
 	small: boolean;
+	map: t_map_rect | null;
 };
 
 /* where one band is drawn: radius, centre angle and half-width of the arc */
@@ -59,22 +68,57 @@ const SPOKES = 8;
 const READOUT_REACH_CSS = 14;
 const EXPLAIN = "radar · angle = where a band sits (front = mono, sides = "
 	+ "panned, back = out of phase) · radius = level";
+const EXPLAIN_MAP = "left–right map · across = where a band sits between "
+	+ "the speakers · up = its pitch · a wide dash = spread wide · dotted = "
+	+ "out of phase";
+/* the dot and the gap of a band out of phase, css px */
+const MAP_DOT = 3;
+/* the map's trail fades slower than the radar's: it shows where a sound
+ * has been in the last second */
+const MAP_FADE_S = 0.5;
 
 /* a square below 260 css px loses the ring labels and shortens the labels */
-function radar_geom(size: number, dpr: number): t_geom
+function radar_square(size: number, dpr: number): t_geom
 {
 	const small = size < 260 * dpr;
 	const margin = (small ? 16 : 30) * dpr;
 
 	return {
-		size, cx: size / 2, cy: size / 2, r: Math.max(0, size / 2 - margin),
-		small,
+		size, x0: 0, cx: size / 2, cy: size / 2,
+		r: Math.max(0, size / 2 - margin), small, map: null,
 	};
+}
+
+/* The canvas w x h cut in two: the square first (at the top of a high
+ * canvas, at the left of a wide one, centred across), the map in the rest.
+ * The square is as large as leaves the map RADAR_MAP_SHARE of its side. */
+function radar_with_map(w: number, h: number, dpr: number): t_geom
+{
+	/* 1. the square's side, and where it starts across the canvas */
+	const high = h >= w;
+	const far = high ? h : w, near = high ? w : h;
+	const size = Math.round(Math.min(near, far / (1 + RADAR_MAP_SHARE)));
+	const off = (near - size) / 2;
+	const g = radar_square(size, dpr);
+
+	/* 2. the map under a high canvas's square, beside a wide one's */
+	if (high)
+	{
+		return {
+			...g, x0: off, cx: off + size / 2,
+			map: { x: 0, y: size, w, h: h - size },
+		};
+	}
+	return { ...g, cy: off + size / 2, map: { x: size, y: 0, w: w - size, h } };
 }
 
 function radar_geom_of(s: t_radar_state): t_geom
 {
-	return radar_geom(s.canvas.width, s.surface.dpr());
+	const dpr = s.surface.dpr();
+
+	if (!s.view.radar_map())
+		return radar_square(s.canvas.width, dpr);
+	return radar_with_map(s.canvas.width, s.canvas.height, dpr);
 }
 
 /* 0 at the floor, 1 at the outer ring: the radius of a level in dB */
@@ -145,15 +189,53 @@ function radar_arcs(s: t_radar_state): void
 	}
 }
 
+/* one dash per band on the map, over its own slower trail */
+function radar_draw_map(s: t_radar_state, m: t_map_rect, dt_s: number): void
+{
+	/* 1. the trail of the map's part */
+	const c = s.ctx;
+	const rad = s.feed.radar();
+	const gain = s.view.spec_gain_db();
+	const stereo = s.theme.palette_name() === "stereo";
+	const band_cols = s.theme.band_colors();
+	const dpr = s.surface.dpr();
+	const plot = radar_map_plot(m, dpr);
+
+	c.globalCompositeOperation = "destination-out";
+	c.fillStyle = `rgba(0,0,0,${lib_ease(dt_s, MAP_FADE_S)})`;
+	c.fillRect(m.x, m.y, m.w, m.h);
+	c.globalCompositeOperation = "source-over";
+	/* 2. the dashes in the band's colour, dotted when out of phase */
+	for (let b = 0; b < RADAR_BANDS; b++)
+	{
+		const dash = radar_map_dash(plot, b, {
+			x: rad.x[b], y: rad.y[b], frac: radar_frac(rad.lev[b] + gain),
+		});
+
+		if (!dash)
+			continue;
+		c.globalAlpha = dash.alpha;
+		c.fillStyle = radar_stroke(s, b, stereo, band_cols);
+		if (rad.y[b] >= 0)
+			c.fillRect(...dash.box);
+		else
+		{
+			for (const dot of radar_map_dots(dash.box, MAP_DOT * dpr))
+				c.fillRect(...dot);
+		}
+	}
+	c.globalAlpha = 1;
+}
+
 /* fade the old trail, then draw this frame's arcs on top of it */
 function radar_draw(s: t_radar_state, dt_s: number): void
 {
 	/* 1. the trail: destination-out at ease(dt, 0.16) */
-	const { size } = radar_geom_of(s);
+	const { size, x0, cy, map } = radar_geom_of(s);
 
 	s.ctx.globalCompositeOperation = "destination-out";
 	s.ctx.fillStyle = `rgba(0,0,0,${lib_ease(dt_s, 0.16)})`;
-	s.ctx.fillRect(0, 0, size, size);
+	s.ctx.fillRect(x0, cy - size / 2, size, size);
 	s.ctx.globalCompositeOperation = "source-over";
 
 	/* 2. the arcs: thicker on big squares, round ends, 85 % alpha */
@@ -162,6 +244,9 @@ function radar_draw(s: t_radar_state, dt_s: number): void
 	s.ctx.globalAlpha = 0.85;
 	radar_arcs(s);
 	s.ctx.globalAlpha = 1;
+	/* 3. the left-right map, when it is on */
+	if (map)
+		radar_draw_map(s, map, dt_s);
 }
 
 /* the dB rings, with their labels on big squares only */
@@ -221,9 +306,9 @@ function radar_draw_labels(s: t_radar_state, g: t_geom): void
 		g.small ? "BACK" : "BACK · out of phase", g.cx, g.cy + g.r + off);
 	/* 2. the sides, at the middle height */
 	c.textAlign = "left";
-	c.fillText("L", 3 * dpr, g.cy);
+	c.fillText("L", g.x0 + 3 * dpr, g.cy);
 	c.textAlign = "right";
-	c.fillText("R", g.size - 3 * dpr, g.cy);
+	c.fillText("R", g.x0 + g.size - 3 * dpr, g.cy);
 }
 
 /* the background: rings, spokes and labels, drawn once per size */
@@ -231,14 +316,24 @@ function radar_draw_bg(s: t_radar_state): void
 {
 	/* 1. the clear canvas and the line and font style */
 	const g = radar_geom_of(s);
+	const dpr = s.surface.dpr();
+	const roles = s.theme.roles();
 
-	s.bg_ctx.clearRect(0, 0, g.size, g.size);
-	s.bg_ctx.lineWidth = s.surface.dpr();
+	s.bg_ctx.clearRect(0, 0, s.bg_canvas.width, s.bg_canvas.height);
+	s.bg_ctx.lineWidth = dpr;
 	s.bg_ctx.font = s.surface.font(9);
 	/* 2. the rings, the spokes, the labels */
 	radar_draw_rings(s, g);
 	radar_draw_spokes(s, g);
 	radar_draw_labels(s, g);
+	/* 3. the map's own background */
+	if (g.map)
+	{
+		radar_map_bg(s.bg_ctx, radar_map_plot(g.map, dpr), {
+			dpr, rule: roles.surface1, strong: roles.surface2,
+			text: roles.subtle,
+		});
+	}
 }
 
 /* size both canvases square to their css height (ui/layout fits the box),
@@ -246,17 +341,20 @@ function radar_draw_bg(s: t_radar_state): void
 	a new size clears them, as the old layout did */
 function radar_resize(s: t_radar_state): void
 {
-	/* 1. the side in device pixels, from the css height of the canvas */
-	const side = Math.max(
-		1, Math.round(s.canvas.clientHeight * s.surface.dpr()));
+	/* 1. the side in device pixels, from the css height of the canvas;
+		with the map on the box is not a square: its width too */
+	const dpr = s.surface.dpr();
+	const h = Math.max(1, Math.round(s.canvas.clientHeight * dpr));
+	const w = s.view.radar_map()
+		? Math.max(1, Math.round(s.canvas.clientWidth * dpr)) : h;
 
-	/* 2. set both only when the side changed (setting clears them) */
-	if (s.canvas.width !== side || s.canvas.height !== side)
+	/* 2. set both only when the size changed (setting clears them) */
+	if (s.canvas.width !== w || s.canvas.height !== h)
 	{
-		s.canvas.width = side;
-		s.canvas.height = side;
-		s.bg_canvas.width = side;
-		s.bg_canvas.height = side;
+		s.canvas.width = w;
+		s.canvas.height = h;
+		s.bg_canvas.width = w;
+		s.bg_canvas.height = h;
 	}
 	radar_draw_bg(s);
 }
@@ -286,12 +384,38 @@ function radar_band_text(s: t_radar_state, b: number): string
 	return `${hz}Hz · ${radar_side(deg)} · phase ${phase} · ${level} dB`;
 }
 
+function radar_in(m: t_map_rect, x: number, y: number): boolean
+{
+	return x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h;
+}
+
+/* hover text on the map: the band of the row under the pointer when it is
+	heard, else what the map is */
+function radar_map_readout(
+	s: t_radar_state, m: t_map_rect, x: number, y: number): string
+{
+	const plot = radar_map_plot(m, s.surface.dpr());
+	const b = radar_map_band_at(plot, x, y);
+	const rad = s.feed.radar();
+
+	/* a band is named when it is drawn: the same test as its dash */
+	if (b < 0 || !radar_map_dash(plot, b, {
+		x: rad.x[b], y: rad.y[b],
+		frac: radar_frac(rad.lev[b] + s.view.spec_gain_db()),
+	}))
+		return EXPLAIN_MAP;
+	return radar_band_text(s, b);
+}
+
 /* hover text for a point in device pixels: the nearest arc within 14 css px,
 	else the explanation */
 function radar_readout(s: t_radar_state, x: number, y: number): string
 {
-	/* 1. the nearest arc end to the point */
+	/* 1. on the map: the band of that row, else the nearest arc end */
 	const g = radar_geom_of(s);
+
+	if (g.map && radar_in(g.map, x, y))
+		return radar_map_readout(s, g.map, x, y);
 	let best = -1;
 	let best_d = READOUT_REACH_CSS * s.surface.dpr();
 

@@ -510,3 +510,46 @@ test("B12 a line that cannot hold its modules is dealt into more lines; a"
 	assert.equal(used(), 1);
 	assert.equal(rig.page.el("radar").style.width, "167px");
 });
+
+test("B13 with the radar's map on, fit makes its box longer by half along"
+	+ " the free direction of its line, as far as the others of the line"
+	+ " keep their least size; off, a square as before", () =>
+{
+	/* 1. the map on or off as the test says */
+	const map = { on: true };
+	const rig = make_rig({
+		view: { ...fake_view(), radar_map: () => map.on },
+	});
+	const main = rig.page.main;
+	const radar = rig.page.el("radar");
+	const box = (w: number, h: number): string[] =>
+	{
+		main.clientWidth = w;
+		main.clientHeight = h;
+		rig.ui.fit();
+		return [radar.style.width, radar.style.height];
+	};
+
+	/* 2. top to bottom: the side across, one and a half sides down */
+	assert.deepEqual(box(420, 1200), ["420px", "630px"]);
+	/* 3. side by side: one and a half sides along, the side across */
+	assert.deepEqual(box(1700, 150), ["225px", "150px"]);
+	/* 4. off: the squares of B8 */
+	map.on = false;
+	assert.deepEqual(box(420, 1200), ["420px", "420px"]);
+	assert.deepEqual(box(1700, 150), ["150px", "150px"]);
+
+	/* 5. a crowded line (B12, 1400 x 300, 9 others): the long side is what
+		the others leave, 1400 - 9 * 137 = 167, the side 167 / 1.5 */
+	const crowd = make_rig({
+		view: { ...fake_view(), nerd_level: () => 1, radar_map: () => true },
+		player: { ...fake_player(), ee_active: () => true },
+	});
+
+	crowd.page.main.clientWidth = 1400;
+	crowd.page.main.clientHeight = 300;
+	crowd.ui.fit();
+	const st = crowd.page.el("radar").style;
+
+	assert.deepEqual([st.width, st.height], ["167px", "111px"]);
+});

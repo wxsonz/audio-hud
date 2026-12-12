@@ -226,6 +226,17 @@ export function board_add(
 	return true;
 }
 
+/* the radar's whole cell in css px, [w, h] (1px border off): with the
+ * left-right map the module fills it */
+export function board_box_px(
+	c: t_grid_cell, mw: number, mh: number): [number, number]
+{
+	return [
+		Math.max(0, Math.floor((c.w * mw) / GRID) - 1),
+		Math.max(0, Math.floor((c.h * mh) / GRID) - 1),
+	];
+}
+
 /* the side in css px of the square radar inside its cell (1px border off) */
 export function board_square_px(c: t_grid_cell, mw: number, mh: number): number
 {

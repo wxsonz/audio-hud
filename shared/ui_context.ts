@@ -164,6 +164,8 @@ export type t_view_view =
 	offset_ms: () => number;
 	/* frames drawn in the last second */
 	fps: () => number;
+	/* the radar module also shows the left-right map (saved; off at first) */
+	radar_map: () => boolean;
 };
 
 /* what ui/page gives a tile folder per tile id */

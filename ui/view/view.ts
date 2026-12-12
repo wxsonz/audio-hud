@@ -18,6 +18,7 @@ export type t_view = t_view_view &
 	/* the spectrogram's bands aligned in time (saved; off by default) */
 	spec_align: () => boolean;
 	set_spec_align: (on: boolean) => void;
+	set_radar_map: (on: boolean) => void;
 	/* read tilt, gain, smoothing and alignment from the store again (another
 	 * window changed them, ui/look) */
 	reload_look: () => void;
@@ -43,6 +44,7 @@ type t_view_state =
 	tilt: boolean;
 	smooth: string;
 	align: boolean;
+	radar_map: boolean;
 	gain: number;
 	offset: number;
 	fps: number;
@@ -96,6 +98,7 @@ export function view_create(store: t_store): t_view
 		tilt: store.get("tilt") !== "0",
 		smooth: view_smooth_of(store.get("smooth")),
 		align: store.get("align") === "on",
+		radar_map: store.get("radar.map") === "on",
 		gain: view_read_number(store, "gain"),
 		offset: view_read_number(store, "offset"),
 		fps: 0,
@@ -111,6 +114,7 @@ export function view_create(store: t_store): t_view
 		tilt: () => s.tilt,
 		tone_smooth: () => s.smooth,
 		spec_align: () => s.align,
+		radar_map: () => s.radar_map,
 		spec_gain_db: () => s.gain,
 		offset_ms: () => s.offset,
 		fps: () => s.fps,
@@ -159,6 +163,11 @@ export function view_create(store: t_store): t_view
 		{
 			s.align = on;
 			store.set("align", on ? "on" : "off");
+		},
+		set_radar_map: (on) =>
+		{
+			s.radar_map = on;
+			store.set("radar.map", on ? "on" : "off");
 		},
 		add_spec_gain_db: (d) =>
 		{

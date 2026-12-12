@@ -4,6 +4,7 @@ import type
 {
 	t_grid_cell, t_layout, t_layout_file, t_slot, t_sources,
 } from "../../shared/index.ts";
+import { RADAR_MAP_SHARE } from "../../shared/index.ts";
 import type
 {
 	t_player_view, t_view_view,
@@ -29,7 +30,7 @@ import
 {
 	board_add, board_area, board_aspect, board_arrange, board_clear,
 	board_freeze, board_on, board_remove, board_scale, board_shown,
-	board_square_px, board_swap_visible,
+	board_box_px, board_square_px, board_swap_visible,
 } from "./layout_board.ts";
 import { GRID } from "./layout_grid.ts";
 import type { t_cells, t_side } from "./layout_grid.ts";
@@ -380,20 +381,41 @@ export function layout_create(deps: t_layout_deps): t_layout_ui
 
 		if (!grid_on() && used !== dealt)
 			apply();
-		const radar = cells().radar;
-		const px = grid_on() && radar
-			? board_square_px(radar, main.clientWidth, main.clientHeight)
-			: layout_square_room(
-				layout_square_px(
-					vert, main.clientWidth, main.clientHeight, used),
-				square_others(), room().along, room().min_px);
-		const side = `${px}px`;
+		const [w, h] = radar_box(vert, used);
 		const st = deps.dom.radar_wrap.style;
 
-		if (st.width !== side)
-			st.width = side;
-		if (st.height !== side)
-			st.height = side;
+		if (st.width !== `${w}px`)
+			st.width = `${w}px`;
+		if (st.height !== `${h}px`)
+			st.height = `${h}px`;
+	}
+
+	/* The radar's box in css px: a square; with its left-right map, longer
+	 * by RADAR_MAP_SHARE along the free direction of its line (its whole
+	 * cell on the grid), and the others of its line still keep their
+	 * least size. */
+	function radar_box(vert: boolean, used: number): [number, number]
+	{
+		const main = deps.dom.main;
+		const radar = cells().radar;
+		const long = deps.view.radar_map() ? 1 + RADAR_MAP_SHARE : 1;
+
+		if (grid_on() && radar && long > 1)
+			return board_box_px(radar, main.clientWidth, main.clientHeight);
+		if (grid_on() && radar)
+		{
+			const px = board_square_px(
+				radar, main.clientWidth, main.clientHeight);
+
+			return [px, px];
+		}
+		const alone = layout_square_px(
+			vert, main.clientWidth, main.clientHeight, used);
+		const far = layout_square_room(
+			alone * long, square_others(), room().along, room().min_px);
+		const side = Math.round(far / long);
+
+		return vert ? [side, far] : [far, side];
 	}
 
 	/* the grid lines over #main, and the cell a carried module would take */

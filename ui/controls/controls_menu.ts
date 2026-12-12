@@ -151,6 +151,23 @@ function align_items(deps: t_controls_deps, id: string): t_menu_item[]
 	}];
 }
 
+/* the radar's second picture, the left-right map, on or off: one item */
+function map_items(deps: t_controls_deps, id: string): t_menu_item[]
+{
+	if (id !== "radar")
+		return [];
+	const on = deps.view.radar_map();
+
+	return [{
+		label: "left–right map", on,
+		act: () =>
+		{
+			deps.view.set_radar_map(!on);
+			deps.apply_view();
+		},
+	}];
+}
+
 /* glance, numbers and wide of one module (the spectrogram has no numbers) */
 function depth_items(deps: t_controls_deps, id: string): t_menu_item[]
 {
@@ -203,6 +220,7 @@ function column_module(
 	items.push(...depth_items(deps, id));
 	items.push(...smooth_items(deps, id));
 	items.push(...align_items(deps, id));
+	items.push(...map_items(deps, id));
 	items.push({
 		label: "only in nerd mode", key: "o", on: !!sl?.nerd, act: act("o"),
 	});

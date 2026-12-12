@@ -170,13 +170,13 @@ test("B10 grid: freeze from px boxes, hidden halves, holes filled to draw",
 
 type t_rig = { ui: t_layout_ui; page: t_fake_page; changes: number[] };
 
-function rig(vertical = false): t_rig
+function rig(vertical = false, view = fake_view()): t_rig
 {
 	/* 1. a layout owner on a 1200 x 300 fake page */
 	const page = fake_page();
 	const changes: number[] = [];
 	const ui = layout_create({
-		dom: page.dom, view: fake_view(), player: fake_player(),
+		dom: page.dom, view, player: fake_player(),
 		fetch_json: async () => ({}), put_json: async () => undefined,
 		get_sources: () => ({ mode: "all", apps: [] }),
 		queue_layout: () => undefined,
@@ -363,4 +363,24 @@ test("B11 every apply glides what moved from its old box, not the held one",
 	r.ui.hold("");
 	r.ui.arrange({ kind: "swap", a: "spec", b: "loud" });
 	assert.equal(loud.animations.length, 1);
+});
+
+test("B13 board: with the radar's map on, the radar fills its whole cell; "
+	+ "off, the square inside it", () =>
+{
+	/* 1. a frozen row of 8 on 1200 x 300: the radar's cell is 3 x 24 units,
+		150 x 300 px */
+	const map = { on: true };
+	const r = rig(false, { ...fake_view(), radar_map: () => map.on });
+	const st = r.page.el("radar").style;
+
+	lay_out_row(r);
+	r.ui.freeze();
+	assert.deepEqual(r.ui.cells().radar, c(3, 0, 3, 24));
+	/* 2. on: the cell, 1 px border off; off: the square of its width */
+	r.ui.fit();
+	assert.deepEqual([st.width, st.height], ["149px", "299px"]);
+	map.on = false;
+	r.ui.fit();
+	assert.deepEqual([st.width, st.height], ["149px", "149px"]);
 });

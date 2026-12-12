@@ -115,3 +115,18 @@ No number changed; what changed is where things are written and how the modules 
 | Scale `scale`, full view | the top left of the bars | no mode name on the first bar: the header has it |
 | Tone `tone` | "tilt … dB/oct" at the bottom left | readable, the spectrum's line does not run through it |
 | Balance `bal`, full view, with a play log | a value next to the white tick of your library's median | the value is clear of the tick (before: the tick struck through it); a down bar's value is under its bar |
+
+## After the radar's left–right map of 2026-12-12
+Play a song you know well with a mono bass and wide cymbals or pads. Right-click the radar. Look at a strip (side by side, about 1700 x 300) and a column layout (`v` until top to bottom, or a window higher than wide).
+
+| Where | What to look at | What "right" looks like |
+|---|---|---|
+| Radar's menu | the module column of the radar | one item `left–right map`, ○ at first, ● after a click; no such item on another module |
+| Radar, column layout | the map on | the module is half as long again: the rings on top, the map under them, the same width |
+| Radar, strip | the map on | the rings at the left, the map beside them; the others of the line keep their width when the line is crowded (the radar is smaller first) |
+| Radar map | the bass and the highs | the bass is a thin stack of short dashes on the middle line; wide highs (cymbals, reverb) are wide, fainter dashes; a panned instrument sits off the middle on its side |
+| Radar map | a band out of phase (a phase-flipped test track, or a wide synth) | its dash is dotted |
+| Radar map | the trail | the dashes fade in about half a second, slower than the rings |
+| Radar map | hover over a row | the hover line names that band (Hz, side, phase, dB), as on an arc; over a silent row or the margin, what the map is |
+| Radar map | the labels | `L`, `left · right by pitch`, `R` over the plot; 100, 1k, 10k at the left on their rules |
+| Radar, map off | the radar | exactly as before: a square, the same rings and labels |

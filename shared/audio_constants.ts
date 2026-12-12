@@ -15,6 +15,9 @@ export const LOG_SPAN = Math.log(FMAX / FMIN);
 export const RADAR_BANDS = 72;
 /* dB: a radar band below this is silent */
 export const RADAR_FLOOR = -66;
+/* with its left-right map the radar module is this much longer than its
+ * square: ui/layout sizes the box, ui/radar cuts it */
+export const RADAR_MAP_SHARE = 0.5;
 /* necklace bins per step */
 export const NECK_SUB = 4;
 /* onset function rate: 93.75 Hz */

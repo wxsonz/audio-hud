@@ -17,6 +17,7 @@ Invariants are at the end.
 | `LOG_SPAN` | number | ln | shared | eng, ui | `ln(FMAX / FMIN)` |
 | `RADAR_BANDS` | number | bands | shared | eng, ui | log bands of the radar (72) |
 | `RADAR_FLOOR` | number | dB | shared | eng, ui | a radar band below this is silent (-66) |
+| `RADAR_MAP_SHARE` | number | share | shared | ui layout, radar | with its left–right map the radar module is this much longer than its square (0.5): ui/layout sizes the box, ui/radar cuts it |
 | `NECK_SUB` | number | bins | shared | eng | necklace bins per step (4) |
 | `ORATE` | number | Hz | shared | eng, ui | onset-function rate, `RATE / HOP` = 93.75 |
 | `OLEN` | number | values | shared | eng | 8 s of onset function |
@@ -208,7 +209,7 @@ The owner writes, everyone else reads through the view (FLOW-1). Methods return 
 | `t_library_view` | view | - | ui/playlog | tiles, controls | per-track means, library percentiles and medians, last play |
 | `t_theme_view` | view | colour | ui/theme | every drawing folder | roles, ok/warn/bad, rgba, direction and frequency colours, palette lookup |
 | `t_surface_view` | view | device px | ui/surface | every drawing folder | pixel ratio, font, canvas fitting, tag chips, frequency axis helpers |
-| `t_view_view` | view | - | ui/view | tiles, spectrogram, layout, faces, controls | nerd level, depth per module, pause, tilt, gain, beat offset, fps |
+| `t_view_view` | view | - | ui/view | tiles, spectrogram, layout, faces, controls | nerd level, depth per module, pause, tilt, gain, beat offset, fps, the radar's left–right map (`radar_map`; the page saves it as `radar.map`, `on` / `off`, per window: not a look key) |
 | `t_tone_display t_loudness_history t_ee_curve t_stream_state` | shapes | - | ui/feed | tiles | the return types of `tone_display`, `loudness_history`, `ee_curve`, `stream_status` of `t_feed_view` |
 | `t_tag` | shape | px | callers of `surface.tag` | ui/surface | one label chip: text, x, y, colour, alignment |
 | `t_tile_deps` | bundle | - | ui/main | the tile folders | a tile's canvas, context and the views above |

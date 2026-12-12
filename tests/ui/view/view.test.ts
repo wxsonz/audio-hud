@@ -209,3 +209,29 @@ test("B10 When set_spec_align(on) is called, then it is saved as on or off; "
 	assert.equal(view_create(fake_store({ align: "on" })).spec_align(), true);
 	assert.equal(view_create(fake_store({ align: "1" })).spec_align(), false);
 });
+
+test("B11 When set_radar_map(on) is called, then it is saved as radar.map on "
+	+ "or off; anything else stored, or none, reads as off; reload_look "
+	+ "leaves it", () =>
+{
+	/* 1. off by default; each call saved under radar.map */
+	const st = fake_store({});
+	const v = view_create(st);
+
+	assert.equal(v.radar_map(), false);
+	v.set_radar_map(true);
+	assert.equal(v.radar_map(), true);
+	assert.equal(st.data.get("radar.map"), "on");
+	v.set_radar_map(false);
+	assert.equal(v.radar_map(), false);
+	assert.equal(st.data.get("radar.map"), "off");
+	/* 2. read from the store at start */
+	assert.equal(view_create(fake_store({ "radar.map": "on" })).radar_map(),
+		true);
+	assert.equal(view_create(fake_store({ "radar.map": "1" })).radar_map(),
+		false);
+	/* 3. not a look key: another window's change is not read again */
+	st.data.set("radar.map", "on");
+	v.reload_look();
+	assert.equal(v.radar_map(), false);
+});

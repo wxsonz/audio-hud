@@ -71,6 +71,7 @@ function make_view(opts: t_opts): t_view_view
 	return {
 		nerd_level: () => 0,
 		depth: () => 0,
+		radar_map: () => false,
 		paused: () => opts.paused ?? false,
 		tilt: () => opts.tilt ?? true,
 		spec_gain_db: () => opts.gain ?? 0,

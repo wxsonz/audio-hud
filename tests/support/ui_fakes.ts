@@ -165,6 +165,7 @@ export function fake_view(): t_view_view
 		spec_gain_db: () => 0,
 		offset_ms: () => 0,
 		fps: () => 0,
+		radar_map: () => false,
 	};
 }
 

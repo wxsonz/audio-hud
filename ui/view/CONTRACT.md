@@ -1,14 +1,14 @@
 # CONTRACT: ui/view/
 
 ## Job
-Hold the user's view choices (nerd level, depth per module, focus, pause, spectrogram tilt, gain and band alignment, beat offset, help) and remember them.
+Hold the user's view choices (nerd level, depth per module, focus, pause, spectrogram tilt, gain and band alignment, the radar's left–right map, beat offset, help) and remember them.
 
 ## Owns
-- `view.ts`; the localStorage keys `nerd`, `tilt`, `gain`, `offset`, `smooth`, `align`
+- `view.ts`; the localStorage keys `nerd`, `tilt`, `gain`, `offset`, `smooth`, `align`, `radar.map`
 
 ## Publishes (others may use this, and only this)
 - `view_create(store) -> t_view`: `t_view` = `t_view_view` plus the requests below
-- requests: `set_nerd_level(n)`, `next_nerd_level()`, `set_depth(id, d)`, `reset_depths()`, `set_paused(b)`, `toggle_tilt()`, `tone_smooth()` / `set_tone_smooth(name)`, `spec_align()` / `set_spec_align(on)`, `reload_look()` (tilt, gain, smoothing and alignment read from the store again), `add_spec_gain_db(d)`, `shift_offset_ms(d)`, `set_fps(n)`, `focus()` / `set_focus(i)`, `help_on()` / `toggle_help()` / `close_help()`
+- requests: `set_nerd_level(n)`, `next_nerd_level()`, `set_depth(id, d)`, `reset_depths()`, `set_paused(b)`, `toggle_tilt()`, `tone_smooth()` / `set_tone_smooth(name)`, `spec_align()` / `set_spec_align(on)`, `radar_map()` / `set_radar_map(on)`, `reload_look()` (tilt, gain, smoothing and alignment read from the store again), `add_spec_gain_db(d)`, `shift_offset_ms(d)`, `set_fps(n)`, `focus()` / `set_focus(i)`, `help_on()` / `toggle_help()` / `close_help()`
 - `hint_seen() -> boolean`, `mark_hint_seen()`: the first-run tip was shown (the `hint` key, saved as `1`)
 - `view_max_depth(id) -> number`: 0 for `radar track chain`, else 2
 
@@ -28,6 +28,7 @@ Hold the user's view choices (nerd level, depth per module, focus, pause, spectr
 - **B8** When `set_tone_smooth(name)` is called, then `tone_smooth()` is that name and the store holds `smooth=<name>`; a name not in `TONE_SMOOTH`, stored or given, reads as the first row (`fast`), the default.
 - **B9** When the store's `tilt`, `gain`, `smooth` and `align` change underneath (another window, ui/look) and `reload_look()` is called, then `tilt()`, `spec_gain_db()`, `tone_smooth()` and `spec_align()` read the new values, by the same rules as at start; nothing is written.
 - **B10** When `set_spec_align(on)` is called, then `spec_align()` is `on` and the store holds `align=on` or `align=off`; a stored value other than `on`, or none, reads as off, the default.
+- **B11** When `set_radar_map(on)` is called, then `radar_map()` is `on` and the store holds `radar.map=on` or `radar.map=off`; any other stored value, or none, reads as off, the default. It is the window's own (the module's shape): not a look key, so `reload_look()` does not read it.
 
 ## Rules here
 - FLOW-1: nobody else writes these. Callers ask (`controls`), this folder applies.
