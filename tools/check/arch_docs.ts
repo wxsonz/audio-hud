@@ -6,7 +6,7 @@ import { ROOT, belongs, list_files, read_text } from "./check_core.ts";
 import type { t_finding } from "./check_core.ts";
 
 const CONTRACT_MAX_LINES = 80;
-const AREAS = ["server", "ui", "dsp"];
+const AREAS = ["server", "ui", "tui", "dsp"];
 
 function missing(file: string, text: string): t_finding
 {

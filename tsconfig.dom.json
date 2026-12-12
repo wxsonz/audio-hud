@@ -5,7 +5,7 @@
 		"types": ["node"]
 	},
 	"include": [
-		"ui", "shared", "dsp", "lib", "tests/ui", "tests/support", "tests/golden/ui_*",
+		"ui", "tui", "shared", "dsp", "lib", "tests/ui", "tests/tui", "tests/support", "tests/golden/ui_*",
 		"tests/golden/subject_ui_*", "tests/golden/golden.ts",
 		"tests/golden/signals.ts"
 	],

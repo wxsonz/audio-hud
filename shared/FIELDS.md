@@ -214,6 +214,21 @@ The owner writes, everyone else reads through the view (FLOW-1). Methods return 
 | `t_tag` | shape | px | callers of `surface.tag` | ui/surface | one label chip: text, x, y, colour, alignment |
 | `t_tile_deps` | bundle | - | ui/main | the tile folders | a tile's canvas, context and the views above |
 
+## Terminal front end (shared/tui.ts, decision 016: proposed, the `tui/` folders are not written yet)
+
+| Field | Type | Unit | Writer | Readers | Meaning |
+|---|---|---|---|---|---|
+| `CELL_W`, `CELL_H`, `TUI_DPR` | number | device px | shared | tui raster, glyph | one terminal cell is 12 x 24 device px; a row of cells is 9 css px, so the pixel ratio is 24 / 9 |
+| `GLYPH_SETS`, `t_glyph_set` | table | - | shared | tui glyph, the user | how a cell shows a picture: `sext` (2x3, default), `oct` (2x4), `quad` (2x2), `half` (1x2), `braille` (2x4 dots) |
+| `COLOUR_OWN`, `ATTR_BOLD`, `ATTR_DIM` | number | - | shared | tui term | a colour is 0xRRGGBB, `COLOUR_OWN` (-1) the terminal's own fg or bg; attribute bits of a cell |
+| `t_grid` | shape | cells | tui term | tui glyph, frame, term | the screen or a part of it, row after row: code point (`ch`, 0 = right half of a wide character), `fg`, `bg`, `attr` |
+| `t_box` | shape | cells | tui deal | tui frame, glyph | a rectangle of cells: `col`, `row`, `cols`, `rows` |
+| `t_pixels` | shape | device px | tui raster | tui glyph | a picture's RGBA, straight alpha, row after row; alpha 0 where nothing was drawn |
+| `t_raster_text` | shape | cells | tui raster | tui glyph | one `fillText` of a picture, placed on its cell grid: `col`, `row`, `text`, `fg`, `bold` |
+| `t_run` | shape | - | tui term | tui frame | a run of text in one style: `text`, `fg`, `attr` |
+| `t_key` | shape | cells | tui term | tui main | a key (`name`) or a mouse event (`kind`, `col`, `row`, `button`) |
+| `t_tui_colours` | shape | colour | tui world | tui frame, term | the frame's colours from the theme's roles: `fg`, `dim`, `hot`, `warn`, `bad`, `line` |
+
 ## Types covered above
 
 `t_quality t_chord_hit t_roman t_neck_names t_prog t_mode t_neck t_chord_step`: the theory answers inside `t_stats` (`roman`, `func`, `kind`, `timeline`, `prog`, `mode`, `neck`, `chordQ`). `t_method t_ok_reply t_request_bodies t_reply_bodies t_update_setting`: the shapes of the HTTP table above. `t_slot t_sources t_grid_cell`: the layout file rows above. `t_look_file t_look_event t_boot`: the look settings and the boot id (`look` and `boot` events, `PUT /look`). `t_now t_chain_plugin t_vis t_theme_changed t_update_info t_event_name t_event_payload`: the server events above. `t_bal_band t_width_band t_tone_smooth`: the rows of `BAL`, `WIDTH_BANDS` and `TONE_SMOOTH` (name, long-term s, balance s, centroid s). `t_cell t_speed t_tile_view t_tile t_drawer`: what a tile folder hands to the page (`shared/tile.ts`): `p` 0..3 is the priority of a face cell (0 printed on the picture, 1 headline, 2 detail, 3 deep); `speed` is `fast` (60 fps cap) or `slow` (30 fps cap); `em` (the header words, text) and `nums` (the one-line numbers, html) of a `t_tile_view` are arrays of parts, the most important first: the page shows the leading parts that fit, each whole, and drops the rest from the right; `level` 0 ok, 1 warn, 2 alert. `t_lane_json t_track_summary`: the play log rows above. `t_to_worker t_stream_status t_dsp_load`: the worker rows above.

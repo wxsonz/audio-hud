@@ -4,7 +4,9 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 export const ROOT = join(import.meta.dirname, "..", "..");
-const CODE_DIRS = ["server", "ui", "dsp", "shared", "lib", "tools", "tests"];
+const CODE_DIRS = [
+	"server", "ui", "tui", "dsp", "shared", "lib", "tools", "tests",
+];
 
 export type t_finding =
 {
@@ -30,7 +32,7 @@ export function folder_of(path: string): string
 			return kind;
 		return folder_of(parts.slice(1).join("/"));
 	}
-	if (parts[0] === "server" || parts[0] === "ui" || parts[0] === "dsp")
+	if (["server", "ui", "tui", "dsp"].includes(parts[0]))
 		return parts.length <= 2 ? parts[0] : `${parts[0]}/${parts[1]}`;
 	return parts[0] ?? "";
 }

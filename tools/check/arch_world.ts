@@ -21,6 +21,14 @@ const UI_BANS: readonly t_ban[] = [
 	[/\bperformance\.now\b|\bDate\.now\b|\bMath\.random\b/, "clock or random"],
 	[/\bconsole\./, "console"],
 ];
+/* the terminal front end (decision 016): like the page, and Node's own
+ * world (process, its streams) only in tui/main.ts */
+const TUI_BANS: readonly t_ban[] = [
+	...UI_BANS,
+	[/\bprocess\./, "process: only tui/main.ts"],
+	[/\bfetch\s*\(/, "fetch: only tui/main.ts"],
+	[/\bsetTimeout\b|\bsetInterval\b/, "timer: only tui/main.ts"],
+];
 const SERVER_BANS: readonly t_ban[] = [
 	[/\bprocess\.env\b/, "process.env: only server/main.ts reads it"],
 	[/\bconsole\./, "console: only server/main.ts prints"],
@@ -36,6 +44,8 @@ function bans_for(file: string): readonly t_ban[]
 
 	if (area === "ui" && !edge)
 		return UI_BANS;
+	if (area === "tui" && file !== "tui/main.ts")
+		return TUI_BANS;
 	if (area === "server" && file !== "server/main.ts")
 		return SERVER_BANS;
 	return [];

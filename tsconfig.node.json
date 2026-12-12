@@ -8,6 +8,6 @@
 		"server", "tools", "shared", "dsp", "lib", "tests"
 	],
 	"exclude": [
-		"shared/ui_context.ts", "tests/support", "tests/ui", "tests/golden/ui_*", "tests/golden/subject_ui_*"
+		"shared/ui_context.ts", "tests/support", "tests/ui", "tests/tui", "tests/golden/ui_*", "tests/golden/subject_ui_*"
 	]
 }

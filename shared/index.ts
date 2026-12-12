@@ -9,4 +9,5 @@ export * from "./look_json.ts";
 export * from "./track_log.ts";
 export * from "./http_routes.ts";
 export type * from "./tile.ts";
+export * from "./tui.ts";
 // ui_context.ts has DOM types: ui folders import it by path, see CONTRACT.md
