@@ -12,7 +12,7 @@ type t_handler = (e: { data: string }) => void;
 
 /* a fake /events source and every callback of the deps, recorded */
 function make_rig(overrides: { embedded?: boolean; launcher_tap?: string;
-	saved_tap?: string } = {})
+	saved_tap?: string; only?: string } = {})
 {
 	/* 1. the recorders */
 	const handlers = new Map<string, t_handler>();
@@ -38,6 +38,7 @@ function make_rig(overrides: { embedded?: boolean; launcher_tap?: string;
 		post: (msg) => void posts.push(msg),
 		store: lib_store_create("hud", storage),
 		launcher_tap: overrides.launcher_tap ?? "",
+		only: overrides.only ?? "",
 		embedded: overrides.embedded ?? false,
 		mark_all: () => void calls.push("mark_all"),
 		now_ms: () => env.now,
@@ -313,4 +314,33 @@ test("B9 an update event is handed to on_update as its JSON text, a look "
 		['update:{"version":"1.2.0","url":"u"}']);
 	assert.deepEqual(calls.filter((c) => c.startsWith("look:")),
 		['look:{"tilt":"0"}']);
+});
+
+test("B10 ?only= apps are the sources for good; what is asked is only "
+	+ "kept to be saved", () =>
+{
+	const { player, posts } = make_rig({ only: "Spotify,,../x, mpv" });
+	const only: t_sources = { mode: "only", apps: ["spotify", "mpv"] };
+	const asked: t_sources = { mode: "except", apps: ["firefox"] };
+	const start = { t: "start", q: "tap=apps&only=spotify%2Cmpv" };
+
+	/* 1. the names, lower case, without what is no app's name */
+	assert.equal(player.sources_locked(), true);
+	assert.deepEqual(player.sources(), only);
+	assert.deepEqual(player.saved_sources(), { mode: "all", apps: [] });
+	/* 2. asked for other sources: the capture starts with its own */
+	player.set_sources(asked);
+	assert.deepEqual(player.sources(), only);
+	assert.deepEqual(player.saved_sources(), asked);
+	assert.deepEqual(posts.slice(0, 2), [{ t: "reset" }, start]);
+	/* 3. no usable name, or none: as before */
+	for (const text of ["", "../x", " , "])
+	{
+		const free = make_rig({ only: text }).player;
+
+		assert.equal(free.sources_locked(), false, text);
+		free.set_sources(asked);
+		assert.deepEqual(free.sources(), asked);
+		assert.deepEqual(free.saved_sources(), asked);
+	}
 });

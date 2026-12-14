@@ -196,8 +196,13 @@ function src_mark(key: string, src: t_sources): string
 	return src.mode === "only" ? "● " : "✕ ";
 }
 
-function src_tip(src: t_sources): string
+function src_tip(src: t_sources, locked: boolean): string
 {
+	if (locked)
+	{
+		return `this window listens only to ${src.apps.join(", ")}: its `
+			+ "address says so (?only=)";
+	}
 	if (src.mode === "all")
 		return "listening to everything on the tap";
 	if (src.mode === "only")
@@ -215,9 +220,13 @@ export function src_render(
 	/* 1. the list */
 	const el = deps.dom.picker;
 	const src = deps.player.sources();
+	const locked = deps.nowplaying.sources_locked();
 	const items = src_items(deps);
 	let html = `<div class="hd">sources · enter listen to · x leave out`
 		+ " · esc</div>";
+
+	if (locked)
+		html = `<div class="hd">sources · fixed for this window · esc</div>`;
 
 	spick.sel = lib_clamp(spick.sel, 0, items.length - 1);
 	items.forEach((it, i) =>
@@ -238,7 +247,7 @@ export function src_render(
 
 	el.style.left = `${Math.max(2, v.w - w - 4)}px`;
 	el.style.top = `${r.bottom + 2}px`;
-	deps.hover.show(src_tip(src), v.w - w - 330, r.bottom + 30);
+	deps.hover.show(src_tip(src, locked), v.w - w - 330, r.bottom + 30);
 }
 
 /* enter listens to the app, x leaves it out; the first item is all apps */
@@ -248,7 +257,7 @@ function src_toggle(
 {
 	const it = src_items(deps)[i];
 
-	if (!it)
+	if (!it || deps.nowplaying.sources_locked())
 		return;
 	/* 1. the new sources */
 	const cur = deps.player.sources();

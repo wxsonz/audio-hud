@@ -71,7 +71,7 @@ export type t_main_env =
 	doc: Document;
 	win: Window;
 	storage: t_storage | null;
-	/* location.search: ?tap=, ?embed and ?place= */
+	/* location.search: ?tap=, ?embed, ?place= and ?only= */
 	search: string;
 	/* location.href and navigator.userAgent: for copy diagnostics */
 	href: () => string;
@@ -290,6 +290,7 @@ export function main_start(env: t_main_env): t_main
 		post: worker.post,
 		store,
 		launcher_tap: params.get("tap") ?? "",
+		only: params.get("only") ?? "",
 		embedded: params.has("embed"),
 		mark_all: () =>
 		{
@@ -367,7 +368,7 @@ export function main_start(env: t_main_env): t_main
 		fetch_json: (url) => main_fetch_json(env, main_place_url(url, place)),
 		put_json: (url, body) => main_send_json(env, "PUT",
 			main_place_url(url, place), body),
-		get_sources: () => nowplaying.sources(),
+		get_sources: () => nowplaying.saved_sources(),
 		queue_layout,
 		on_change: apply_view,
 		set_timer: env.set_timer,

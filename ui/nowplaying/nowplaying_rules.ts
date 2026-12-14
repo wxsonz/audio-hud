@@ -6,6 +6,20 @@ import type
 } from "../../shared/index.ts";
 import { lib_is_finite } from "../../lib/index.ts";
 
+/* an app's name in ?only=, lower case; and how many apps it may name */
+const ONLY_PATTERN = /^[a-z0-9][a-z0-9 ._-]{0,63}$/;
+const ONLY_MAX = 8;
+
+/* the apps of a window's ?only= value, lower case; what is no app's name is
+ * dropped (CODE-6: checked where it comes in) */
+export function nowplaying_only_apps(text: string): string[]
+{
+	return text.toLowerCase().split(",")
+		.map((name) => name.trim())
+		.filter((name) => ONLY_PATTERN.test(name))
+		.slice(0, ONLY_MAX);
+}
+
 /* tap=track, or tap=apps with the only/except list */
 export function nowplaying_source_query(
 	tap: string, sources: t_sources): string

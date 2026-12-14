@@ -155,6 +155,7 @@ Invariants are at the end.
 | `/layout` | `t_layout_file` | - | layout (disk), ui layout (content) | ui layout | the saved layouts |
 | `PUT /look?place=` body | `t_look_file` | - | ui look, ui main (new place) | server look | the page's look keys; merged over the place's file (`look.json` for main, `look.<place>.json` else), unknown keys and values over `LOOK_VALUE_MAX` dropped |
 | `?place=` | string | - | launcher, ui main | server layout, server look, ui look | a place: `PLACE_PATTERN` (lowercase letters, digits, dashes, at most 32); absent is `main` |
+| `?only=` | string | - | whoever opens the page (tui-hud's Spotify pane) | ui nowplaying (through ui main) | the window's own sources: app names, comma separated (lower-cased; each `[a-z0-9][a-z0-9 ._-]*`, at most 64 long, at most 8); the capture is only those apps and no picker or layout file changes it; absent: the place's sources |
 | `/log`, `/track`, `/library` | `t_play_record`, `t_track_reply`, `t_library_reply` | - | tracklog | ui playlog | see below |
 
 ## Layout file (shared/layout_json.ts)

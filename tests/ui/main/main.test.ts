@@ -82,6 +82,23 @@ test("start-up: the sources of the layout file choose the capture", async () =>
 	assert.deepEqual(starts, [{ t: "start", q: "tap=apps&only=spotify" }]);
 });
 
+test("?only=: the window listens to its own apps whatever the layout file "
+	+ "says, and saves the file's sources as they were", async () =>
+{
+	const sources = { mode: "except", apps: ["mpv"] };
+	const h = await started({
+		search: "?embed=1&only=spotify",
+		layout: { cur: 0, layouts: [], sources },
+	});
+
+	assert.deepEqual(h.posts.filter((m) => m.t === "start"),
+		[{ t: "start", q: "tap=apps&only=spotify" }]);
+	h.fire("keydown", { key: "v", preventDefault: () => undefined });
+	h.drain();
+	assert.deepEqual(
+		(h.bodies["PUT /layout"] as { sources: unknown }).sources, sources);
+});
+
 test("start-up: the launcher's ?tap= wins and nerd mode opens the heard "
 	+ "stream", async () =>
 {

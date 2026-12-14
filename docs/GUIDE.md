@@ -35,6 +35,7 @@ Needs Node 26 or newer, PipeWire, D-Bus and a Chromium-family browser. `./audio-
 - If port 7787 is taken, the next ports are tried. To choose a port, set `PORT=`.
 - The browser is the first of chromium, chrome, brave or edge on the PATH. To pick one, set `AUDIO_HUD_BROWSER=/path/to/browser ./audio-hud`.
 - Close the window (or press Ctrl+C) to stop.
+- A window opened with `?only=spotify` in its address (the Spotify pane of tui-hud is) listens to that app alone, whatever the source picker of another window chose: its own picker shows the choice and cannot change it, and the place's saved sources stay as they were. Several apps: `?only=spotify,mpv`.
 
 `./install.sh` adds an **audio-hud** entry to the app menu, with a "what you hear" action.
 `./install.sh --autostart` also starts it when you sign in.

@@ -212,7 +212,7 @@ export type t_fake_world =
 	stats: { v: ReturnType<t_controls_deps["feed"]["stats"]> };
 	player: { sources: { mode: "all" | "only" | "except"; apps: string[] };
 		tap: string; apps: { app: string; corked: boolean }[];
-		graph: boolean };
+		graph: boolean; locked: boolean };
 };
 
 /* the whole deps on fakes; every request of an owner lands in `log` */
@@ -241,6 +241,7 @@ export function fake_world(): t_fake_world
 		tap: "track",
 		apps: [] as { app: string; corked: boolean }[],
 		graph: false,
+		locked: false,
 	};
 
 	/* 2. the deps */
@@ -262,6 +263,8 @@ export function fake_world(): t_fake_world
 				player.sources = s as typeof player.sources;
 			},
 			restart_source: () => log.push("nowplaying.restart_source"),
+			sources_locked: () => player.locked,
+			saved_sources: () => player.sources,
 		},
 		hover: {
 			show: (t: string, x: number, y: number) =>
